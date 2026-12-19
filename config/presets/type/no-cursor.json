@@ -34,7 +34,14 @@
     "outEnd": 6,
     "blinkStart": 0,
     "blinkEnd": 0,
-    "applyTextColor": false
+    "applyTextColor": false,
+    "twProgress": 0,
+    "typeBlur": 0,
+    "blurOut": true,
+    "liveText": true,
+    "customCursor": "",
+    "noOut": false,
+    "applyTypography": false
   },
   "faIcon": "ph-bold ph-text-aa"
 }

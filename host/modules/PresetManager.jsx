@@ -1418,6 +1418,7 @@ function _extractTypeValues(layer) {
     
     var hasTextColor = findEffectControl(fx, "Text Color") !== null;
     var values = {
+        twProgress: _getSliderValue(fx, "TW Progress", 0),
         twAuto: _getCheckboxValue(fx, "TW Auto", true),
         twReverse: _getCheckboxValue(fx, "TW Reverse", false),
         wordMode: _getCheckboxValue(fx, "Word Mode", false),
@@ -1436,12 +1437,15 @@ function _extractTypeValues(layer) {
         liveText: _getCheckboxValue(fx, "Live Text", true), // N-04
         applyTextColor: hasTextColor,
         textColor: hasTextColor ? _getColorValue(fx, "Text Color", [1, 1, 1]) : null,
+        applyTypography: false,
+        typography: (typeof extractLayerTypography === "function") ? extractLayerTypography(layer) : null,
         easingType: _getSliderValue(fx, "Easing Type", 1),
         easingStrength: _getSliderValue(fx, "Easing Strength", 100),
         inStart: null,
         inEnd: null,
         outStart: null,
         outEnd: null,
+        noOut: false,
         blinkStart: null,
         blinkEnd: null
     };
@@ -1460,6 +1464,9 @@ function _extractTypeValues(layer) {
             else if (comment === "BLINK_END") values.blinkEnd = time;
             else if (comment && comment.indexOf("CURSOR_CHAR:") === 0) values.customCursor = comment.substring(12);
         }
+    }
+    if (values.outStart === null || values.outEnd === null || values.outStart < 0 || values.outEnd < 0) {
+        values.noOut = true;
     }
     return values;
 }
@@ -1510,6 +1517,17 @@ function _extractBoxValues(layer, comp) {
         var bLayerExt = bIdExt ? findBoxLayerById(comp, bIdExt) : null;
         if (bLayerExt) {
             values.parentToText = (bLayerExt.parent === layer);
+            // اكتشاف hideWhenEmpty الحقيقي من تعبير Fill Opacity على طبقة الصندوق
+            try {
+                var fillOpProp = bLayerExt.property("ADBE Root Vectors Group")
+                    .property("Box").property("ADBE Vectors Group")
+                    .property("Fill").property("ADBE Vectors Group")
+                    .property("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Opacity");
+                if (fillOpProp && fillOpProp.expression) {
+                    var exprStr = String(fillOpProp.expression);
+                    values.hideWhenEmpty = (exprStr.indexOf("sourceRectAtTime") !== -1 || exprStr.indexOf("hideWhenEmpty") !== -1 || exprStr.indexOf("isEmpty") !== -1);
+                }
+            } catch(_eHwe) {}
         }
     } catch(_eExP) {}
     
@@ -2324,6 +2342,8 @@ function _applyTypePreset(layer, values) {
         liveText: (values.liveText !== undefined) ? values.liveText : true,
         applyTextColor: presetWantsColor ? true : keepPrevColor,
         textColor: presetWantsColor ? (values.textColor || null) : (keepPrevColor ? prevTextColor : null),
+        applyTypography: (values.applyTypography === true),
+        typography: (values.applyTypography === true && values.typography) ? values.typography : null,
         easingType: (values.easingType != null) ? values.easingType : 1,
         easingStrength: (values.easingStrength != null) ? values.easingStrength : 100,
         inStart: values.inStart,

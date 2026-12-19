@@ -986,11 +986,93 @@ TEXTORO.UI.Modals = (function() {
         }
 
         function onModuleToggle() {
-            updatePresetSaveCategory();
+            var chkSaveTC = document.getElementById('chkSaveTextColor');
+        var chkSaveTyp = document.getElementById('chkSaveTypography');
+        var hasLayerTC = !!(data && data.values && data.values.type && data.values.type.applyTextColor);
+        if (chkSaveTC) chkSaveTC.checked = hasLayerTC;
+        if (chkSaveTyp) chkSaveTyp.checked = false;
+
+        updatePresetSaveCategory();
         }
         if (chkType) chkType.addEventListener('change', onModuleToggle);
         if (chkBox) chkBox.addEventListener('change', onModuleToggle);
         if (chkMotion) chkMotion.addEventListener('change', onModuleToggle);
+        var chkSaveTC = document.getElementById('chkSaveTextColor');
+        var chkSaveTyp = document.getElementById('chkSaveTypography');
+        if (chkSaveTC) chkSaveTC.addEventListener('change', refreshPresetSavePreview);
+        if (chkSaveTyp) chkSaveTyp.addEventListener('change', refreshPresetSavePreview);
+    }
+
+    function _buildDraftPresetFromSaveModal() {
+        var chkType = document.getElementById('chkModuleType');
+        var chkBox = document.getElementById('chkModuleBox');
+        var chkMotion = document.getElementById('chkModuleMotion');
+        var chkSaveTC = document.getElementById('chkSaveTextColor');
+        var chkSaveTyp = document.getElementById('chkSaveTypography');
+        var srcVals = (presetSaveData && presetSaveData.values) ? presetSaveData.values : {};
+
+        var includeType = !!(chkType && chkType.checked && srcVals.type);
+        var includeBox = !!(chkBox && chkBox.checked && srcVals.box);
+        var includeMotion = !!(chkMotion && chkMotion.checked && srcVals.motion);
+
+        var typeClone = null;
+        if (includeType) {
+            typeClone = {};
+            for (var tk in srcVals.type) {
+                if (Object.prototype.hasOwnProperty.call(srcVals.type, tk)) {
+                    typeClone[tk] = srcVals.type[tk];
+                }
+            }
+            var wantTC = !!(chkSaveTC && chkSaveTC.checked);
+            typeClone.applyTextColor = wantTC;
+            if (!wantTC) typeClone.textColor = null;
+            else if (!typeClone.textColor) typeClone.textColor = [1, 1, 1];
+
+            var wantTyp = !!(chkSaveTyp && chkSaveTyp.checked);
+            typeClone.applyTypography = wantTyp;
+            if (!wantTyp) typeClone.typography = null;
+        }
+
+        var cat = '';
+        if (includeType && includeBox && includeMotion) cat = 'templates';
+        else if ((includeType && includeBox) || (includeType && includeMotion) || (includeBox && includeMotion)) cat = 'compound';
+        else if (includeType) cat = 'type';
+        else if (includeBox) cat = 'box';
+        else if (includeMotion) cat = 'motion';
+
+        var values = {};
+        if (cat === 'templates') {
+            values = { type: typeClone, box: srcVals.box || null, motion: srcVals.motion || null };
+        } else if (cat === 'compound') {
+            if (includeType) values.type = typeClone;
+            if (includeBox) values.box = srcVals.box;
+            if (includeMotion) values.motion = srcVals.motion;
+        } else if (cat === 'type') {
+            values = typeClone || {};
+        } else if (cat === 'box') {
+            values = srcVals.box || {};
+        } else if (cat === 'motion') {
+            values = srcVals.motion || {};
+        }
+        return { category: cat, values: values };
+    }
+
+    function refreshPresetSavePreview() {
+        var hostEl = document.getElementById('presetSavePreviewWrap');
+        var optRow = document.getElementById('presetSaveTypeOptions');
+        var chkType = document.getElementById('chkModuleType');
+        var showTypeOpts = !!(chkType && chkType.checked);
+        if (optRow) optRow.style.display = showTypeOpts ? '' : 'none';
+        if (!hostEl) return;
+        hostEl.textContent = '';
+        if (!TEXTORO.Panels || !TEXTORO.Panels.Presets || typeof TEXTORO.Panels.Presets.buildPresetPreview !== 'function') return;
+        var draft = _buildDraftPresetFromSaveModal();
+        if (!draft.category) return;
+        var onHover = { enter: null, leave: null };
+        var stage = TEXTORO.Panels.Presets.buildPresetPreview(draft, onHover);
+        hostEl.appendChild(stage);
+        hostEl.onmouseenter = function() { if (typeof onHover.enter === 'function') onHover.enter(); };
+        hostEl.onmouseleave = function() { if (typeof onHover.leave === 'function') onHover.leave(); };
     }
 
     /**
@@ -1065,6 +1147,7 @@ TEXTORO.UI.Modals = (function() {
             okBtn.style.pointerEvents = isValid ? 'auto' : 'none';
         }
 
+        refreshPresetSavePreview();
         return { category: cat, modules: activeModules };
     }
 
@@ -1131,6 +1214,12 @@ TEXTORO.UI.Modals = (function() {
             nameInput.value = cleanBase ? cleanBase + ' Preset' : 'Custom Preset';
         }
 
+        var chkSaveTC = document.getElementById('chkSaveTextColor');
+        var chkSaveTyp = document.getElementById('chkSaveTypography');
+        var hasLayerTC = !!(data && data.values && data.values.type && data.values.type.applyTextColor);
+        if (chkSaveTC) chkSaveTC.checked = hasLayerTC;
+        if (chkSaveTyp) chkSaveTyp.checked = false;
+
         updatePresetSaveCategory();
 
         presetSaveModal.style.display = 'flex';
@@ -1162,34 +1251,8 @@ TEXTORO.UI.Modals = (function() {
             return;
         }
 
-        var chkType = document.getElementById('chkModuleType');
-        var chkBox = document.getElementById('chkModuleBox');
-        var chkMotion = document.getElementById('chkModuleMotion');
-        var srcVals = (presetSaveData && presetSaveData.values) ? presetSaveData.values : {};
-
-        var includeType = chkType && chkType.checked && srcVals.type;
-        var includeBox = chkBox && chkBox.checked && srcVals.box;
-        var includeMotion = chkMotion && chkMotion.checked && srcVals.motion;
-
-        var finalValues = {};
-        if (cat === 'templates') {
-            finalValues = {
-                type: srcVals.type || null,
-                box: srcVals.box || null,
-                motion: srcVals.motion || null
-            };
-        } else if (cat === 'compound') {
-            finalValues = {};
-            if (includeType) finalValues.type = srcVals.type;
-            if (includeBox) finalValues.box = srcVals.box;
-            if (includeMotion) finalValues.motion = srcVals.motion;
-        } else if (cat === 'type') {
-            finalValues = srcVals.type || {};
-        } else if (cat === 'box') {
-            finalValues = srcVals.box || {};
-        } else if (cat === 'motion') {
-            finalValues = srcVals.motion || {};
-        }
+        var draft = _buildDraftPresetFromSaveModal();
+        var finalValues = draft.values;
 
         // Automatic primary icon based on active modules
         var primaryIcon = 'ph-bold ph-textbox';

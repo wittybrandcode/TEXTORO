@@ -492,6 +492,73 @@
         tMot.selected = false;
 
         // ════════════════════════════════════════════════════════════════
+        // 6b. Preset Full Round-Trip Parity Test (Extract -> Apply -> Verify 100% fidelity)
+        // ════════════════════════════════════════════════════════════════
+        for (var dsi2 = 1; dsi2 <= comp23976.numLayers; dsi2++) comp23976.layer(dsi2).selected = false;
+        var tRtSrc = comp23976.layers.addText("\u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0644\u0628\u0631\u064A\u0633\u062A");
+        tRtSrc.selected = true;
+        applyTypewriter(JSON.stringify({
+            direction: "rtl", twAuto: false, twProgress: 65, typeBlur: 20, blurOut: false,
+            applyTextColor: true, textColor: "#ffaa00",
+            applyTypography: true, typography: { fontSize: 72, tracking: 45, fauxBold: true }
+        }));
+        tRtSrc.selected = true;
+        createBox(JSON.stringify({
+            use4Corners: true, cornerTL: 40, cornerTR: 10, cornerBR: 30, cornerBL: 0,
+            strokeWidth: 8, strokeTop: true, strokeRight: false, strokeBottom: true, strokeLeft: false,
+            strokeAlign: 1, strokeCap: 2, boxOpacity: 85, trimEnd: 75, hideWhenEmpty: false, parentToText: false
+        }));
+        tRtSrc.selected = true;
+        applyMotion(JSON.stringify({
+            syncMode: 0, animatePosition: true, posFromX: -120, posToX: 25,
+            easingType: 6, springStiffness: 260, springDamping: 14, springMass: 1.5
+        }));
+        tRtSrc.selected = true;
+        var inspRt = safeJSONParse(inspectLayerForPreset(), null);
+        var rtExtractOk = !!(inspRt && inspRt.success && inspRt.data && inspRt.data.values &&
+            inspRt.data.values.type && inspRt.data.values.box && inspRt.data.values.motion &&
+            Math.abs(inspRt.data.values.type.twProgress - 65) < 0.01 &&
+            inspRt.data.values.type.twAuto === false &&
+            inspRt.data.values.box.hideWhenEmpty === false &&
+            inspRt.data.values.box.parentToText === false &&
+            inspRt.data.values.motion.syncMode === 0);
+        record(rtExtractOk, "L3: inspectLayerForPreset captures twAuto=false, twProgress=65, hideWhenEmpty=false, parentToText=false & syncMode=0",
+            inspRt ? (inspRt.data ? ("twP=" + inspRt.data.values.type.twProgress + " twA=" + inspRt.data.values.type.twAuto + " hwe=" + inspRt.data.values.box.hideWhenEmpty + " ptt=" + inspRt.data.values.box.parentToText + " sm=" + inspRt.data.values.motion.syncMode) : ("err=" + inspRt.error)) : "null");
+        tRtSrc.selected = false;
+
+        if (rtExtractOk) {
+            // Opt in to typography and apply extracted preset to a brand-new clean target layer
+            inspRt.data.values.type.applyTypography = true;
+            var mockPreset = { name: "RoundTripVal", category: "templates", values: inspRt.data.values };
+            var tRtDst = comp23976.layers.addText("\u0637\u0628\u0642\u0629 \u062C\u062F\u064A\u062F\u0629");
+            _applyPresetToSingleLayer(tRtDst, comp23976, "templates", mockPreset, null, false);
+            var fxDst = tRtDst.property("ADBE Effect Parade");
+            var docDst = tRtDst.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
+            var bDst = findBoxLayerById(comp23976, getBaseId(tRtDst));
+            var rtApplyOk = (
+                Math.abs(fxDst.property("TW Progress").property(1).value - 65) < 0.01 &&
+                fxDst.property("TW Auto").property(1).value === 0 &&
+                Math.abs(fxDst.property("Type Blur").property(1).value - 20) < 0.01 &&
+                fxDst.property("Blur Out").property(1).value === 0 &&
+                Math.abs(fxDst.property("Box Opacity").property(1).value - 85) < 0.01 &&
+                Math.abs(fxDst.property("Stroke Align").property(1).value - 1) < 0.01 &&
+                fxDst.property("Stroke Top").property(1).value === 1 &&
+                fxDst.property("Stroke Right").property(1).value === 0 &&
+                Math.abs(fxDst.property("Trim End").property(1).value - 75) < 0.01 &&
+                Math.abs(fxDst.property("Spring Stiffness").property(1).value - 260) < 0.01 &&
+                Math.abs(fxDst.property("Motion Sync Mode").property(1).value - 0) < 0.01 &&
+                Math.abs(docDst.fontSize - 72) < 0.1 &&
+                Math.abs(docDst.tracking - 45) < 0.1 &&
+                docDst.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT &&
+                bDst !== null && bDst.parent === null
+            );
+            record(rtApplyOk, "L4: Full Template Preset Round-Trip reproduces 100% of Type, Typography, Box & Motion values in AE",
+                "twP=" + fxDst.property("TW Progress").property(1).value + " fs=" + docDst.fontSize + " tr=" + docDst.tracking + " bOp=" + fxDst.property("Box Opacity").property(1).value + " unp=" + (bDst && bDst.parent === null));
+            scanExpressionErrors(tRtDst, "RoundTripText");
+            if (bDst) scanExpressionErrors(bDst, "RoundTripBox");
+        }
+
+        // ════════════════════════════════════════════════════════════════
         // 7. Dual Expression Engine Verification (javascript-1.0 & extendscript)
         // ════════════════════════════════════════════════════════════════
         var origEngine = "";

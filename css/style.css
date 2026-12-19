@@ -2466,6 +2466,31 @@ button.copied {
     color: #ffffff !important;
 }
 
+.preset-save-preview-window {
+    height: 84px !important;
+    min-height: 84px !important;
+    width: 100% !important;
+    background: #09090e !important;
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+    background-size: 10px 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    overflow: hidden !important;
+    margin-bottom: 6px !important;
+    box-sizing: border-box !important;
+}
+
+.preset-save-options-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin-top: 4px !important;
+}
+
+
 
 
 /* >>> MODULE: 02-components/tooltips-context.css <<< */
@@ -2856,7 +2881,7 @@ button.copied {
     position: relative !important;
 }
 
-/* Box Preset Preview Shape (Parametric Live Canvas) */
+/* Box Preset Preview Shape (Parametric Live SVG Canvas) */
 .preview-box-shape {
     padding: 8px 18px;
     display: inline-flex !important;
@@ -2864,11 +2889,30 @@ button.copied {
     justify-content: center !important;
     box-sizing: border-box !important;
     position: relative !important;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
+    overflow: visible !important;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.preview-box-svg {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+}
+
+.preview-box-content {
+    position: relative !important;
+    z-index: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .preset-item:hover .preview-box-shape {
-    transform: scale(1.05) !important;
+    transform: scale(1.04) !important;
 }
 
 .preview-box-text,
@@ -2889,6 +2933,8 @@ button.copied {
     align-items: center !important;
     justify-content: center !important;
     font-family: inherit !important;
+    position: relative !important;
+    z-index: 1 !important;
 }
 
 .preview-cursor {
@@ -2900,13 +2946,12 @@ button.copied {
     animation: preview-cursor-blink 0.8s steps(1) infinite !important;
 }
 
-/* Motion Preview Stage - Centered Idle State */
+/* Motion Preview Stage - Driven smoothly by canonical JS Physics/Easing rAF */
 .preview-motion-wrap {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    transform: translateY(0) scale(1) rotate(0deg) !important;
-    opacity: 1 !important;
+    will-change: transform, opacity !important;
 }
 
 /* Motion Keyframes - ONLY TRIGGERED ON HOVER! */

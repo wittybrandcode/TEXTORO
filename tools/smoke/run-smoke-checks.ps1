@@ -100,6 +100,14 @@ Write-Host '[SMOKE] Running Backward Compatibility & Legacy Migration checks...'
 node "$PSScriptRoot/check-backward-compat.js"
 if ($LASTEXITCODE -ne 0) { throw 'Backward compatibility check failed.' }
 
+Write-Host '[SMOKE] Running Preset & WYSIWYG Parity checks...'
+node "$PSScriptRoot/check-preset-parity.js"
+if ($LASTEXITCODE -ne 0) { throw 'Preset parity check failed.' }
+
+Write-Host '[SMOKE] Running Architecture Guardian & Methodology Enforcement checks...'
+node "$PSScriptRoot/check-architecture-guardian.js"
+if ($LASTEXITCODE -ne 0) { throw 'Architecture guardian check failed.' }
+
 Write-Host '[SMOKE] Running Production Readiness gates...'
 node "$PSScriptRoot/check-production-readiness.js"
 if ($LASTEXITCODE -ne 0) { throw 'Production readiness check failed.' }

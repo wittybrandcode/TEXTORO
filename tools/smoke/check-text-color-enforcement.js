@@ -339,8 +339,8 @@ const previewStyleMatch = presetsPanel.match(/function applyTypewriterStyles[\s\
 assert(Boolean(previewStyleMatch), 'Extracted applyTypewriterStyles body');
 if (previewStyleMatch) {
     assert(
-        previewStyleMatch[0].includes('typeVals.applyTextColor !== false && typeVals.textColor != null'),
-        'PresetsPanel.applyTypewriterStyles previews preset textColor unless applyTextColor === false'
+        previewStyleMatch[0].includes('typeVals.applyTextColor === true && typeVals.textColor'),
+        'PresetsPanel.applyTypewriterStyles strictly requires applyTextColor === true for 100% WYSIWYG parity with AE'
     );
 }
 

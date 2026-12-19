@@ -308,8 +308,25 @@ function getCompInfo() {
 function getSelectedTextLayer(comp) {
     var sel = comp.selectedLayers;
     if (sel.length === 0) return null;
-    if (sel[0] instanceof TextLayer) return sel[0];
-    if (sel[0].parent && (sel[0].parent instanceof TextLayer)) return sel[0].parent;
+    for (var i = 0; i < sel.length; i++) {
+        if (sel[i] instanceof TextLayer) return sel[i];
+    }
+    for (var j = 0; j < sel.length; j++) {
+        if (sel[j].parent && (sel[j].parent instanceof TextLayer)) return sel[j].parent;
+        try {
+            var fx = sel[j].property("ADBE Effect Parade");
+            if (fx) {
+                var tt = fx.property("Target Text");
+                if (tt) {
+                    var targetIdx = tt.property(1).value;
+                    if (targetIdx >= 1 && targetIdx <= comp.numLayers) {
+                        var targetLayer = comp.layer(targetIdx);
+                        if (targetLayer instanceof TextLayer) return targetLayer;
+                    }
+                }
+            }
+        } catch (_eTT) {}
+    }
     return null;
 }
 
@@ -330,16 +347,31 @@ function getSelectedLayers(comp) {
 function getSelectedTextLayers(comp) {
     var sel = comp.selectedLayers;
     var textLayers = [];
+    function _pushUnique(tl) {
+        if (!tl || !(tl instanceof TextLayer)) return;
+        for (var j = 0; j < textLayers.length; j++) {
+            if (textLayers[j] === tl) return;
+        }
+        textLayers.push(tl);
+    }
     for (var i = 0; i < sel.length; i++) {
         if (sel[i] instanceof TextLayer) {
-            textLayers.push(sel[i]);
+            _pushUnique(sel[i]);
         } else if (sel[i].parent && (sel[i].parent instanceof TextLayer)) {
-            var p = sel[i].parent;
-            var found = false;
-            for (var j = 0; j < textLayers.length; j++) {
-                if (textLayers[j] === p) { found = true; break; }
-            }
-            if (!found) textLayers.push(p);
+            _pushUnique(sel[i].parent);
+        } else {
+            try {
+                var fx = sel[i].property("ADBE Effect Parade");
+                if (fx) {
+                    var tt = fx.property("Target Text");
+                    if (tt) {
+                        var targetIdx = tt.property(1).value;
+                        if (targetIdx >= 1 && targetIdx <= comp.numLayers) {
+                            _pushUnique(comp.layer(targetIdx));
+                        }
+                    }
+                }
+            } catch (_eTTL) {}
         }
     }
     return textLayers;
@@ -649,6 +681,43 @@ function enforceTextDocumentProperties(textLayer, opts) {
         }
     }
 
+    // 3b. فرض خصائص الخط والتنسيق الاختيارية عند التفعيل الصريح (applyTypography === true)
+    if (opts.applyTypography === true && opts.typography && typeof opts.typography === "object") {
+        var typ = opts.typography;
+        if (typ.font && typeof typ.font === "string" && typ.font.length > 0) {
+            try { doc.font = typ.font; changed = true; } catch(_eTypFont) {}
+        }
+        if (typ.fontSize !== undefined && typ.fontSize !== null) {
+            var fsNum = parseFloat(typ.fontSize);
+            if (!isNaN(fsNum) && isFinite(fsNum) && fsNum > 0) {
+                try { doc.fontSize = fsNum; changed = true; } catch(_eTypFS) {}
+            }
+        }
+        if (typ.tracking !== undefined && typ.tracking !== null) {
+            var trNum = parseFloat(typ.tracking);
+            if (!isNaN(trNum) && isFinite(trNum)) {
+                try { doc.tracking = trNum; changed = true; } catch(_eTypTr) {}
+            }
+        }
+        if (typ.justification !== undefined && typ.justification !== null) {
+            try {
+                var jVal = typ.justification;
+                if (typeof jVal === "string" && typeof ParagraphJustification !== "undefined") {
+                    if (jVal === "left") jVal = ParagraphJustification.LEFT_JUSTIFY;
+                    else if (jVal === "center") jVal = ParagraphJustification.CENTER_JUSTIFY;
+                    else if (jVal === "right") jVal = ParagraphJustification.RIGHT_JUSTIFY;
+                }
+                if (typeof jVal === "number") {
+                    doc.justification = jVal;
+                    changed = true;
+                }
+            } catch(_eTypJ) {}
+        }
+        if (typ.fauxBold !== undefined) { try { doc.fauxBold = !!typ.fauxBold; changed = true; } catch(_eTFB) {} }
+        if (typ.fauxItalic !== undefined) { try { doc.fauxItalic = !!typ.fauxItalic; changed = true; } catch(_eTFI) {} }
+        if (typ.allCaps !== undefined) { try { doc.allCaps = !!typ.allCaps; changed = true; } catch(_eTAC) {} }
+    }
+
     // 4. فرض لون التعبئة الأساسي في TextDocument (لمنع تسرّب لون AE اللزج)
     var wantsColor = (opts.applyTextColor === true) || (opts.isNewLayer === true && opts.applyTextColor !== false && opts.textColor !== undefined);
     if (wantsColor) {
@@ -674,6 +743,50 @@ function enforceTextDocumentProperties(textLayer, opts) {
         try { textProp.expressionEnabled = true; } catch(_eRe1) {}
     }
     return result;
+}
+
+/**
+ * استخراج خصائص الخط والتنسيق الأساسية من طبقة نصية بأمان (لخيار Include Typography في البريسات)
+ * @param {Layer} textLayer
+ * @returns {Object|null}
+ */
+function extractLayerTypography(textLayer) {
+    try {
+        if (!textLayer || !(textLayer instanceof TextLayer)) return null;
+        var tp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (!tp) return null;
+        var sampleT = 0;
+        try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eT) {}
+        var doc = null;
+        try { doc = tp.valueAtTime(sampleT, true); } catch(_eVT) { doc = tp.value; }
+        if (!doc) return null;
+        var justStr = "left";
+        try {
+            if (typeof ParagraphJustification !== "undefined") {
+                if (doc.justification === ParagraphJustification.RIGHT_JUSTIFY) justStr = "right";
+                else if (doc.justification === ParagraphJustification.CENTER_JUSTIFY) justStr = "center";
+                else justStr = "left";
+            }
+        } catch(_eJ) {}
+        var out = {
+            font: "",
+            fontSize: 50,
+            tracking: 0,
+            justification: justStr,
+            fauxBold: false,
+            fauxItalic: false,
+            allCaps: false
+        };
+        try { if (doc.font) out.font = String(doc.font); } catch(_eF) {}
+        try { if (typeof doc.fontSize === "number" && isFinite(doc.fontSize)) out.fontSize = doc.fontSize; } catch(_eFS) {}
+        try { if (typeof doc.tracking === "number" && isFinite(doc.tracking)) out.tracking = doc.tracking; } catch(_eTr) {}
+        try { out.fauxBold = !!doc.fauxBold; } catch(_eFB) {}
+        try { out.fauxItalic = !!doc.fauxItalic; } catch(_eFI) {}
+        try { out.allCaps = !!doc.allCaps; } catch(_eAC) {}
+        return out;
+    } catch(_eET) {
+        return null;
+    }
 }
 
 /**

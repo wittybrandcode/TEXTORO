@@ -34,7 +34,15 @@
       "outStart": 5,
       "outEnd": 6,
       "blinkStart": 0,
-      "blinkEnd": 8
+      "blinkEnd": 8,
+      "twProgress": 0,
+      "typeBlur": 0,
+      "blurOut": true,
+      "liveText": true,
+      "customCursor": "",
+      "noOut": false,
+      "applyTextColor": true,
+      "applyTypography": false
     },
     "box": {
       "paddingLeft": 25,
@@ -66,7 +74,18 @@
       "trimEnd": 100,
       "trimOffset": 0,
       "pathOffset": 0,
-      "lockBoxSize": false
+      "lockBoxSize": false,
+      "strokeTop": true,
+      "strokeRight": true,
+      "strokeBottom": true,
+      "strokeLeft": true,
+      "strokeAlign": 0,
+      "strokeCap": 1,
+      "strokeJoin": 1,
+      "boxOpacity": 100,
+      "parentToText": true,
+      "autoResize": true,
+      "hideWhenEmpty": true
     }
   },
   "faIcon": "ph-bold ph-frame-corners"

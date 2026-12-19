@@ -1,30 +1,41 @@
 /**
  * TEXTORO - Presets Operations Module
- * عمليات Presets
- * @version 3.3.0
+ * عمليات Presets الموحدة (Single Apply / Save / Delete Pipeline)
+ * @version 3.4.0
  */
 
 TEXTORO.Ops = TEXTORO.Ops || {};
 
 TEXTORO.Ops.Presets = (function() {
     'use strict';
-    
+
     /**
-     * تطبيق Preset من Hub
+     * تطبيع اسم فئة البريست إلى الفئات القياسية الخمس (type | box | motion | compound | templates)
      */
-    function applyFromHub(preset) {
+    function normalizeCategory(cat) {
+        var c = String(cat || '').toLowerCase().trim();
+        if (c === 'toro') return 'templates';
+        if (c === 'mix') return 'compound';
+        if (c === 'motion-full') return 'motion';
+        return c;
+    }
+
+    /**
+     * بوابة التطبيق الموحدة لجميع البريسات (تحترم syncMode المحفوظ وتمر عبر معاملات applyPreset)
+     * @param {Object} preset
+     * @param {Object} [extraOpts] - { onlyModule, withTypewriter }
+     */
+    function applyPreset(preset, extraOpts) {
         if (!preset) {
             TEXTORO.UI.StatusBar.error('Error: No preset selected');
             return;
         }
-        
         var category = preset.category;
         if (!category) {
             TEXTORO.UI.StatusBar.error('Error: Preset has no category');
             return;
         }
-        
-        var opts = {};
+        var opts = { category: category };
         if (preset.fileName) {
             opts.fileName = preset.fileName;
         } else if (preset.id) {
@@ -33,48 +44,67 @@ TEXTORO.Ops.Presets = (function() {
             TEXTORO.UI.StatusBar.error('Error: Preset has no identifier');
             return;
         }
-        var normCat = (category === 'toro') ? 'templates' : ((category === 'mix') ? 'compound' : ((category === 'motion-full') ? 'motion' : category));
-        opts.category = category;
-        if (normCat === 'box' && TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.getWithTypewriter === 'function') {
-            opts.withTypewriter = TEXTORO.Panels.Presets.getWithTypewriter();
+
+        extraOpts = extraOpts || {};
+        var normCat = normalizeCategory(category);
+        var onlyModule = extraOpts.onlyModule || null;
+
+        if (onlyModule) {
+            opts.onlyModule = onlyModule;
+            opts.withTypewriter = false;
+            opts.syncWithMarkers = false;
+        } else {
+            if (normCat === 'box') {
+                if (extraOpts.withTypewriter !== undefined) {
+                    opts.withTypewriter = !!extraOpts.withTypewriter;
+                } else if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.getWithTypewriter === 'function') {
+                    opts.withTypewriter = !!TEXTORO.Panels.Presets.getWithTypewriter();
+                } else {
+                    opts.withTypewriter = false;
+                }
+            }
+            if (normCat === 'motion') {
+                var savedSync = (preset.values && preset.values.syncMode !== undefined && preset.values.syncMode !== null)
+                    ? Number(preset.values.syncMode) : 2;
+                opts.syncMode = isNaN(savedSync) ? 2 : savedSync;
+                opts.syncWithMarkers = (opts.syncMode === 1 || opts.syncMode === 2);
+                opts.syncWithText = (opts.syncMode === 1);
+            }
         }
-        
-        var scriptName = '';
-        switch (normCat) {
-            case 'type':
-            case 'box':
-            case 'compound':
-            case 'templates':
-                scriptName = 'applyPreset';
-                break;
-            case 'motion':
-                scriptName = (preset.values && (preset.values.in || preset.values.out)) ? 'applyMotionPreset' : 'applyPreset';
-                opts.syncWithMarkers = true;
-                opts.syncMode = (preset.values && preset.values.syncMode !== undefined) ? preset.values.syncMode : 2;
-                opts.syncWithText = (Number(opts.syncMode) === 1 || opts.syncMode === true);
-                break;
-            default:
-                scriptName = 'applyPreset';
-        }
-        
-        TEXTORO.UI.StatusBar.set('Applying ' + (preset.name || 'preset') + '...', '');
-        
-        TEXTORO.log('applyPresetFromHub: ' + scriptName + ' with opts: ' + JSON.stringify(opts));
-        
-        TEXTORO.HostBridge.run(scriptName, opts, function(res) {
-            if (res.success) {
-                TEXTORO.UI.StatusBar.success('Applied: ' + (preset.name || 'preset'));
+
+        var label = onlyModule
+            ? ((onlyModule === 'type') ? 'Text' : ((onlyModule === 'box') ? 'Box' : 'Motion'))
+            : '';
+        var pName = preset.name || 'preset';
+        TEXTORO.UI.StatusBar.set(
+            onlyModule ? ('Transferring ' + label + ' from ' + pName + '...') : ('Applying ' + pName + '...'),
+            ''
+        );
+
+        TEXTORO.log('applyPreset unified: opts=' + JSON.stringify(opts));
+
+        TEXTORO.HostBridge.run('applyPreset', opts, function(res) {
+            if (res && res.success) {
+                TEXTORO.UI.StatusBar.success(
+                    onlyModule ? ('Transferred ' + label + ' from: ' + pName) : ('Applied: ' + pName)
+                );
             } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + (res.error || 'Failed to apply'));
+                TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed to apply'));
             }
         });
     }
-    
+
+    /**
+     * Alias للتوافق الخلفي مع الاستدعاءات القديمة
+     */
+    function applyFromHub(preset) {
+        applyPreset(preset);
+    }
+
     /**
      * تأكيد وحذف Preset
      */
     function confirmDelete(preset) {
-        // DATA-01: الحذف بالـ id فقط (§4.2)
         if (!preset.id || preset.builtin) {
             TEXTORO.UI.StatusBar.error(preset.builtin ? 'Cannot delete built-in preset' : 'Invalid preset id');
             return;
@@ -83,9 +113,9 @@ TEXTORO.Ops.Presets = (function() {
             title: 'Delete Preset',
             message: 'Delete "' + preset.name + '"?',
             onConfirm: function() {
-                TEXTORO.HostBridge.run('deletePreset', { 
-                    category: preset.category, 
-                    id: preset.id 
+                TEXTORO.HostBridge.run('deletePreset', {
+                    category: preset.category,
+                    id: preset.id
                 }, function(res) {
                     if (res.success) {
                         TEXTORO.UI.StatusBar.success('Deleted: ' + preset.name);
@@ -99,7 +129,7 @@ TEXTORO.Ops.Presets = (function() {
             }
         });
     }
-    
+
     /**
      * حفظ Preset من الطبقة بنظام المعاينة الذكي
      */
@@ -121,7 +151,6 @@ TEXTORO.Ops.Presets = (function() {
 
             TEXTORO.UI.StatusBar.set('', '');
 
-            // Open the smart studio modal with auto-detected modules and preferred category
             TEXTORO.UI.Modals.showPresetSave(inspectData, function(savePayload) {
                 if (!savePayload) return;
 
@@ -130,23 +159,16 @@ TEXTORO.Ops.Presets = (function() {
                 TEXTORO.HostBridge.run('savePreset', savePayload, function(saveRes) {
                     if (saveRes.success) {
                         TEXTORO.UI.StatusBar.success('Preset saved: ' + savePayload.name);
-                        
-                        // Switch main tab to PRESETS panel so user immediately sees it
+
                         if (TEXTORO.UI && TEXTORO.UI.TabManager && typeof TEXTORO.UI.TabManager.switchTo === 'function') {
                             TEXTORO.UI.TabManager.switchTo('presets');
                         }
-
-                        // Clear search filter so the newly saved preset is not hidden by query
                         if (TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.clearSearch === 'function') {
                             TEXTORO.Panels.Presets.clearSearch();
                         }
-                        
-                        // Switch tab to the preset's category so it is IMMEDIATELY VISIBLE
                         if (TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.setFilter === 'function') {
                             TEXTORO.Panels.Presets.setFilter(savePayload.category);
                         }
-                        
-                        // Reload and highlight the newly saved preset
                         if (TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.load === 'function') {
                             TEXTORO.Panels.Presets.load(true, savePayload.name);
                         }
@@ -157,16 +179,16 @@ TEXTORO.Ops.Presets = (function() {
             }, preferredCategory);
         });
     }
-    
-    // Public API
+
     return {
+        normalizeCategory: normalizeCategory,
+        applyPreset: applyPreset,
         applyFromHub: applyFromHub,
         confirmDelete: confirmDelete,
         saveFromLayer: saveFromLayer
     };
 })();
 
-// Aliases للتوافق
 function applyPresetFromHub(preset) { TEXTORO.Ops.Presets.applyFromHub(preset); }
 function confirmDeletePreset(preset) { TEXTORO.Ops.Presets.confirmDelete(preset); }
 function savePresetFromLayer(category) { TEXTORO.Ops.Presets.saveFromLayer(category); }

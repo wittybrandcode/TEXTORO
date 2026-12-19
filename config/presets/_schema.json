@@ -1,5 +1,5 @@
 {
-  "_comment": "TEXTORO Presets Schema - v3.0.0",
+  "_comment": "TEXTORO Presets Schema - v3.1.0",
   "_description": "Canonical technical structure for TEXTORO preset JSON documents",
   "canonicalCategories": [
     "type",
@@ -42,6 +42,7 @@
       "values"
     ],
     "values": {
+      "twProgress": "number 0-100 - Manual typewriter progress percentage (used when twAuto is false)",
       "twAuto": "boolean - Automatic character-by-character timing (Required)",
       "twReverse": "boolean - Reverse typewriter deletion mode",
       "wordMode": "boolean - Word-by-word reveal instead of character-by-character",
@@ -58,6 +59,8 @@
       "liveText": "boolean - Enable live text editing directly from AE Source Text",
       "applyTextColor": "boolean - Override text layer fill color via Color Control animator",
       "textColor": "array [R,G,B] 0-1 or hex string - Text color",
+      "applyTypography": "boolean - Opt-in override of font, fontSize, tracking, justification & faux styles (default false)",
+      "typography": "object|null - Optional { font, fontSize, tracking, justification, fauxBold, fauxItalic, allCaps }",
       "typeBlur": "number 0-100 - Cinematic blur intensity on character reveal",
       "blurOut": "boolean - Enable smooth blur settle during OUT delete phase",
       "easingType": "number 0-3 - Easing curve: 0: Linear, 1: Ease Out, 2: Ease In, 3: Ease In-Out",
@@ -66,6 +69,7 @@
       "inEnd": "number - IN animation completion time in seconds",
       "outStart": "number|null - OUT animation start time in seconds (-1 or null to disable)",
       "outEnd": "number|null - OUT animation completion time in seconds (-1 or null to disable)",
+      "noOut": "boolean - Explicitly disable OUT animation",
       "blinkStart": "number - Blink initiation time in seconds",
       "blinkEnd": "number - Blink termination time in seconds"
     }

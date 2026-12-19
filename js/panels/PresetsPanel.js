@@ -597,59 +597,75 @@ TEXTORO.Panels.Presets = (function() {
     /**
      * Typewriter Animation Controller for on-hover preview
      */
-    function playTypewriterHover(textEl, fullText, isWordMode, speedMs) {
+    /**
+     * Typewriter WYSIWYG Animation Controller (rAF + real Easing / Blur / Reverse / Word Mode)
+     */
+    function _cancelElRaf(el, prop) {
+        if (el && el[prop]) {
+            cancelAnimationFrame(el[prop]);
+            el[prop] = null;
+        }
+    }
+
+    function playTypewriterHover(textEl, fullText, typeVals) {
         if (!textEl) return;
+        _cancelElRaf(textEl, '_twRaf');
         if (textEl._twInterval) {
             clearInterval(textEl._twInterval);
-            var oldIdx = _activeHoverIntervals.indexOf(textEl._twInterval);
-            if (oldIdx > -1) _activeHoverIntervals.splice(oldIdx, 1);
             textEl._twInterval = null;
         }
-        
-        if (isWordMode) {
-            var words = fullText.split(' ');
-            textEl.textContent = '';
-            var wIdx = 0;
-            textEl._twInterval = setInterval(function() {
-                if (wIdx < words.length) {
-                    textEl.textContent = words.slice(0, wIdx + 1).join(' ');
-                    wIdx++;
-                } else {
-                    clearInterval(textEl._twInterval);
-                    var rmIdx = _activeHoverIntervals.indexOf(textEl._twInterval);
-                    if (rmIdx > -1) _activeHoverIntervals.splice(rmIdx, 1);
-                    textEl._twInterval = null;
-                }
-            }, 220);
-            _activeHoverIntervals.push(textEl._twInterval);
-        } else {
-            textEl.textContent = '';
-            var charIdx = 0;
-            var step = speedMs || 50;
-            textEl._twInterval = setInterval(function() {
-                if (charIdx <= fullText.length) {
-                    textEl.textContent = fullText.substring(0, charIdx);
-                    charIdx++;
-                } else {
-                    clearInterval(textEl._twInterval);
-                    var rmIdx2 = _activeHoverIntervals.indexOf(textEl._twInterval);
-                    if (rmIdx2 > -1) _activeHoverIntervals.splice(rmIdx2, 1);
-                    textEl._twInterval = null;
-                }
-            }, step);
-            _activeHoverIntervals.push(textEl._twInterval);
+
+        typeVals = typeVals || {};
+        var isWordMode = !!typeVals.wordMode;
+        var isReverse = !!(typeVals.twReverse || typeVals.reverse);
+        var eType = (typeVals.easingType != null) ? Number(typeVals.easingType) : 1;
+        var eStr = (typeVals.easingStrength != null) ? Number(typeVals.easingStrength) : 100;
+        var blurPx = (typeVals.typeBlur != null && typeVals.typeBlur > 0) ? Math.min(12, typeVals.typeBlur * 0.25) : 0;
+
+        var rawDur = (typeVals.inStart != null && typeVals.inEnd != null && typeVals.inEnd > typeVals.inStart)
+            ? (typeVals.inEnd - typeVals.inStart) : 0.9;
+        var durMs = Math.max(350, Math.min(1800, rawDur * 550));
+        var units = isWordMode ? fullText.split(' ') : fullText.split('');
+        var total = units.length;
+        var startTs = null;
+
+        function step(ts) {
+            if (startTs === null) startTs = ts;
+            var tNorm = Math.min(1, (ts - startTs) / durMs);
+            var p = (typeof window !== 'undefined' && typeof window.easeVal === 'function')
+                ? window.easeVal(tNorm, eType, eStr, 180, 18, 1, 0, durMs / 1000)
+                : tNorm;
+            p = Math.max(0, Math.min(1, p));
+
+            var count = isReverse
+                ? Math.max(0, Math.round(total * (1 - p)))
+                : Math.min(total, Math.round(total * p));
+            textEl.textContent = isWordMode ? units.slice(0, count).join(' ') : units.slice(0, count).join('');
+
+            if (blurPx > 0) {
+                var curB = isReverse ? (blurPx * p) : (blurPx * (1 - p));
+                textEl.style.filter = curB > 0.15 ? ('blur(' + curB.toFixed(1) + 'px)') : '';
+            }
+
+            if (tNorm < 1) {
+                textEl._twRaf = requestAnimationFrame(step);
+            } else {
+                textEl._twRaf = null;
+                textEl.style.filter = '';
+            }
         }
+        textEl._twRaf = requestAnimationFrame(step);
     }
 
     function stopTypewriterHover(textEl, fullText) {
         if (!textEl) return;
+        _cancelElRaf(textEl, '_twRaf');
         if (textEl._twInterval) {
             clearInterval(textEl._twInterval);
-            var idx = _activeHoverIntervals.indexOf(textEl._twInterval);
-            if (idx > -1) _activeHoverIntervals.splice(idx, 1);
             textEl._twInterval = null;
         }
         textEl.textContent = fullText;
+        textEl.style.filter = '';
     }
 
     /**
@@ -671,73 +687,187 @@ TEXTORO.Panels.Presets = (function() {
     }
 
     /**
-     * Helper to apply realistic box styling to preview shape with true parametric fidelity
+     * Build SVG rounded rectangle path with CSS-clamped independent 4 corners
+     */
+    function _buildSvgRoundedRectPath(x, y, w, h, rtl, rtr, rbr, rbl) {
+        if (w <= 0 || h <= 0) return '';
+        var s = 1;
+        if (rtl + rtr > w) s = Math.min(s, w / (rtl + rtr));
+        if (rbl + rbr > w) s = Math.min(s, w / (rbl + rbr));
+        if (rtl + rbl > h) s = Math.min(s, h / (rtl + rbl));
+        if (rtr + rbr > h) s = Math.min(s, h / (rtr + rbr));
+        rtl = Math.max(0, rtl * s);
+        rtr = Math.max(0, rtr * s);
+        rbr = Math.max(0, rbr * s);
+        rbl = Math.max(0, rbl * s);
+        var x2 = x + w, y2 = y + h;
+        return 'M ' + (x + rtl).toFixed(2) + ' ' + y.toFixed(2) +
+            ' L ' + (x2 - rtr).toFixed(2) + ' ' + y.toFixed(2) +
+            (rtr > 0 ? (' A ' + rtr.toFixed(2) + ' ' + rtr.toFixed(2) + ' 0 0 1 ' + x2.toFixed(2) + ' ' + (y + rtr).toFixed(2)) : '') +
+            ' L ' + x2.toFixed(2) + ' ' + (y2 - rbr).toFixed(2) +
+            (rbr > 0 ? (' A ' + rbr.toFixed(2) + ' ' + rbr.toFixed(2) + ' 0 0 1 ' + (x2 - rbr).toFixed(2) + ' ' + y2.toFixed(2)) : '') +
+            ' L ' + (x + rbl).toFixed(2) + ' ' + y2.toFixed(2) +
+            (rbl > 0 ? (' A ' + rbl.toFixed(2) + ' ' + rbl.toFixed(2) + ' 0 0 1 ' + x.toFixed(2) + ' ' + (y2 - rbl).toFixed(2)) : '') +
+            ' L ' + x.toFixed(2) + ' ' + (y + rtl).toFixed(2) +
+            (rtl > 0 ? (' A ' + rtl.toFixed(2) + ' ' + rtl.toFixed(2) + ' 0 0 1 ' + (x + rtl).toFixed(2) + ' ' + y.toFixed(2)) : '') +
+            ' Z';
+    }
+
+    function _renderSvgBoxGeometry(svgEl, w, h, vals) {
+        var SVG_NS = 'http://www.w3.org/2000/svg';
+        svgEl.textContent = '';
+        if (w <= 0 || h <= 0) return;
+
+        var scaleRad = 0.42;
+        var po = (vals.pathOffset != null) ? Number(vals.pathOffset) * scaleRad : 0;
+        var fw = Math.max(0, w + 2 * po);
+        var fh = Math.max(0, h + 2 * po);
+        var fx = (w - fw) / 2;
+        var fy = (h - fh) / 2;
+
+        var rTL, rTR, rBR, rBL;
+        if (vals.use4Corners) {
+            rTL = Math.max(0, ((vals.cornerTL != null ? vals.cornerTL : 0) * scaleRad) + po);
+            rTR = Math.max(0, ((vals.cornerTR != null ? vals.cornerTR : 0) * scaleRad) + po);
+            rBR = Math.max(0, ((vals.cornerBR != null ? vals.cornerBR : 0) * scaleRad) + po);
+            rBL = Math.max(0, ((vals.cornerBL != null ? vals.cornerBL : 0) * scaleRad) + po);
+        } else {
+            var uR = Math.max(0, ((vals.cornerRadius != null ? vals.cornerRadius : 0) * scaleRad) + po);
+            rTL = rTR = rBR = rBL = uR;
+        }
+
+        svgEl.setAttribute('viewBox', '0 0 ' + w.toFixed(1) + ' ' + h.toFixed(1));
+
+        // 1. Fill Layer
+        var rgb = parsePresetColor(vals.fillColor, 20, 20, 28);
+        var fillOp = (vals.fillOpacity != null) ? Math.max(0, Math.min(100, Number(vals.fillOpacity))) / 100 : 0.85;
+        if (fw > 0 && fh > 0 && fillOp > 0.02) {
+            var fillPath = document.createElementNS(SVG_NS, 'path');
+            fillPath.setAttribute('d', _buildSvgRoundedRectPath(fx, fy, fw, fh, rTL, rTR, rBR, rBL));
+            fillPath.setAttribute('fill', 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + fillOp.toFixed(3) + ')');
+            svgEl.appendChild(fillPath);
+        }
+
+        // 2. Stroke Layer (Sequential Path Offset -> Fill Collapse -> Clamped Align + Sides + Dash/Trim + Cap/Join)
+        var rawSw = (vals.strokeWidth != null) ? Math.max(0, Number(vals.strokeWidth)) : 0;
+        var sw = rawSw > 0 ? Math.min(10, Math.max(1.2, rawSw * 0.55)) : 0;
+        var sOp = (vals.strokeOpacity != null) ? Math.max(0, Math.min(100, Number(vals.strokeOpacity))) / 100 : 1;
+        var sT = (vals.strokeTop !== false);
+        var sR = (vals.strokeRight !== false);
+        var sB = (vals.strokeBottom !== false);
+        var sL = (vals.strokeLeft !== false);
+        var hasAnySide = sT || sR || sB || sL;
+
+        if (fw > 0 && fh > 0 && sw > 0 && sOp > 0.02 && hasAnySide) {
+            var sAlign = (vals.strokeAlign != null) ? Math.round(Number(vals.strokeAlign)) : 0;
+            var effSw = (sAlign === 1) ? Math.min(sw, Math.min(fw, fh)) : sw;
+            var shift = (sAlign === 1) ? (-effSw / 2) : ((sAlign === 2) ? (effSw / 2) : 0);
+            var sx = fx - shift;
+            var sy = fy - shift;
+            var swW = Math.max(0, fw + 2 * shift);
+            var swH = Math.max(0, fh + 2 * shift);
+            var srTL = Math.max(0, rTL + shift);
+            var srTR = Math.max(0, rTR + shift);
+            var srBR = Math.max(0, rBR + shift);
+            var srBL = Math.max(0, rBL + shift);
+
+            var sRgb = parsePresetColor(vals.strokeColor, 255, 255, 255);
+            var sCol = 'rgba(' + sRgb[0] + ',' + sRgb[1] + ',' + sRgb[2] + ',' + sOp.toFixed(3) + ')';
+            var capMap = { 1: 'butt', 2: 'round', 3: 'square' };
+            var joinMap = { 1: 'miter', 2: 'round', 3: 'bevel' };
+            var lineCap = capMap[Math.round(vals.strokeCap || 1)] || 'butt';
+            var lineJoin = joinMap[Math.round(vals.strokeJoin || 1)] || 'miter';
+
+            var pathsD = [];
+            if (sT && sR && sB && sL) {
+                pathsD.push(_buildSvgRoundedRectPath(sx, sy, swW, swH, srTL, srTR, srBR, srBL));
+            } else {
+                var sx2 = sx + swW, sy2 = sy + swH;
+                var clampS = 1;
+                if (srTL + srTR > swW) clampS = Math.min(clampS, swW / (srTL + srTR));
+                if (srBL + srBR > swW) clampS = Math.min(clampS, swW / (srBL + srBR));
+                if (srTL + srBL > swH) clampS = Math.min(clampS, swH / (srTL + srBL));
+                if (srTR + srBR > swH) clampS = Math.min(clampS, swH / (srTR + srBR));
+                srTL *= clampS; srTR *= clampS; srBR *= clampS; srBL *= clampS;
+                if (sT) pathsD.push('M ' + (sx + srTL).toFixed(2) + ' ' + sy.toFixed(2) + ' L ' + (sx2 - srTR).toFixed(2) + ' ' + sy.toFixed(2));
+                if (sR) pathsD.push('M ' + sx2.toFixed(2) + ' ' + (sy + srTR).toFixed(2) + ' L ' + sx2.toFixed(2) + ' ' + (sy2 - srBR).toFixed(2));
+                if (sB) pathsD.push('M ' + (sx2 - srBR).toFixed(2) + ' ' + sy2.toFixed(2) + ' L ' + (sx + srBL).toFixed(2) + ' ' + sy2.toFixed(2));
+                if (sL) pathsD.push('M ' + sx.toFixed(2) + ' ' + (sy2 - srBL).toFixed(2) + ' L ' + sx.toFixed(2) + ' ' + (sy + srTL).toFixed(2));
+            }
+
+            var tStart = (vals.trimStart != null) ? Math.max(0, Math.min(100, Number(vals.trimStart))) : 0;
+            var tEnd = (vals.trimEnd != null) ? Math.max(0, Math.min(100, Number(vals.trimEnd))) : 100;
+            var tOff = (vals.trimOffset != null) ? ((Number(vals.trimOffset) / 360) * 100) : 0;
+            var hasTrim = (tStart > 0.01 || tEnd < 99.99);
+            var dashLen = (vals.strokeDash != null) ? Math.max(0, Number(vals.strokeDash) * 0.5) : 0;
+            var gapLen = (vals.strokeGap != null && vals.strokeGap > 0) ? Math.max(1, Number(vals.strokeGap) * 0.5) : dashLen;
+
+            for (var pi = 0; pi < pathsD.length; pi++) {
+                if (!pathsD[pi]) continue;
+                var sp = document.createElementNS(SVG_NS, 'path');
+                sp.setAttribute('d', pathsD[pi]);
+                sp.setAttribute('fill', 'none');
+                sp.setAttribute('stroke', sCol);
+                sp.setAttribute('stroke-width', effSw.toFixed(2));
+                sp.setAttribute('stroke-linecap', lineCap);
+                sp.setAttribute('stroke-linejoin', lineJoin);
+                if (hasTrim) {
+                    var lo = Math.min(tStart, tEnd);
+                    var hi = Math.max(tStart, tEnd);
+                    var span = Math.max(0, hi - lo);
+                    sp.setAttribute('pathLength', '100');
+                    sp.setAttribute('stroke-dasharray', span.toFixed(2) + ' ' + (100 - span + 0.01).toFixed(2));
+                    sp.setAttribute('stroke-dashoffset', (-(lo + tOff)).toFixed(2));
+                } else if (dashLen > 0) {
+                    sp.setAttribute('stroke-dasharray', dashLen.toFixed(1) + ' ' + gapLen.toFixed(1));
+                }
+                svgEl.appendChild(sp);
+            }
+        } else if (fillOp <= 0.02) {
+            // Subtle dashed guide when both fill and stroke are invisible
+            var guide = document.createElementNS(SVG_NS, 'path');
+            guide.setAttribute('d', _buildSvgRoundedRectPath(1, 1, Math.max(0, w - 2), Math.max(0, h - 2), rTL, rTR, rBR, rBL));
+            guide.setAttribute('fill', 'none');
+            guide.setAttribute('stroke', 'rgba(255,255,255,0.28)');
+            guide.setAttribute('stroke-width', '1.2');
+            guide.setAttribute('stroke-dasharray', '4 3');
+            svgEl.appendChild(guide);
+        }
+    }
+
+    /**
+     * Helper to apply realistic SVG parametric box styling (never mutates textEl)
      */
     function applyBoxStyles(el, vals, textEl) {
         if (!vals) return;
-        
-        // Scale factors to map AE comp pixels (1920x1080, font ~48px) to CEP preview stage (height 102px, font ~18.5px)
-        var scaleRad = 0.42;
+        var SVG_NS = 'http://www.w3.org/2000/svg';
         var scalePadY = 0.52;
         var scalePadX = 0.62;
 
-        // 1. Proportional Padding
         var pTop = vals.paddingTop != null ? Math.min(Math.max(vals.paddingTop * scalePadY, 6), 20) : 9;
         var pBottom = vals.paddingBottom != null ? Math.min(Math.max(vals.paddingBottom * scalePadY, 6), 20) : 9;
         var pLeft = vals.paddingLeft != null ? Math.min(Math.max(vals.paddingLeft * scalePadX, 12), 48) : 22;
         var pRight = vals.paddingRight != null ? Math.min(Math.max(vals.paddingRight * scalePadX, 12), 48) : 22;
-        var padVal = Math.round(pTop) + 'px ' + Math.round(pRight) + 'px ' + Math.round(pBottom) + 'px ' + Math.round(pLeft) + 'px';
-        el.style.setProperty('padding', padVal, 'important');
+        el.style.setProperty('padding', Math.round(pTop) + 'px ' + Math.round(pRight) + 'px ' + Math.round(pBottom) + 'px ' + Math.round(pLeft) + 'px', 'important');
 
-        // Estimate current box height (font 18.5px * 1.2 line-height = 22.2px + pTop + pBottom)
-        var estimatedBoxH = 22.2 + pTop + pBottom;
-        var maxAllowedRadius = Math.floor(estimatedBoxH / 2);
-
-        // 2. Corner Radii (Proportionately scaled to match AE rounded rectangle geometry)
-        if (vals.use4Corners) {
-            var tl = vals.cornerTL != null ? Math.min(Math.max(Math.round(vals.cornerTL * scaleRad), 0), maxAllowedRadius) : 0;
-            var tr = vals.cornerTR != null ? Math.min(Math.max(Math.round(vals.cornerTR * scaleRad), 0), maxAllowedRadius) : 0;
-            var br = vals.cornerBR != null ? Math.min(Math.max(Math.round(vals.cornerBR * scaleRad), 0), maxAllowedRadius) : 0;
-            var bl = vals.cornerBL != null ? Math.min(Math.max(Math.round(vals.cornerBL * scaleRad), 0), maxAllowedRadius) : 0;
-            var radStr = tl + 'px ' + tr + 'px ' + br + 'px ' + bl + 'px';
-            el.style.setProperty('border-radius', radStr, 'important');
-        } else {
-            var rawRad = vals.cornerRadius != null ? vals.cornerRadius : 0;
-            var rad = Math.min(Math.max(Math.round(rawRad * scaleRad), 0), maxAllowedRadius);
-            el.style.setProperty('border-radius', rad + 'px', 'important');
-        }
-
-        // 3. Background Fill & Overall Box Opacity
         var boxOp = (vals.boxOpacity != null) ? Math.max(0, Math.min(100, Number(vals.boxOpacity))) / 100 : 1;
         el.style.setProperty('opacity', String(boxOp), 'important');
-        var rgb = parsePresetColor(vals.fillColor, 20, 20, 28);
-        var fillOp = (vals.fillOpacity != null) ? (vals.fillOpacity / 100) : 0.85;
-        var bgVal = (fillOp <= 0.02) ? 'transparent' : 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + fillOp + ')';
-        el.style.setProperty('background-color', bgVal, 'important');
+        el.style.setProperty('background-color', 'transparent', 'important');
+        el.style.setProperty('border', 'none', 'important');
 
-        // 4. Border Stroke (supports individual sides & Inside/Center/Outside alignment)
-        var sWidth = vals.strokeWidth || 0;
-        var sOp = (vals.strokeOpacity != null) ? (vals.strokeOpacity / 100) : 1;
-        var sTop = (vals.strokeTop !== false);
-        var sRight = (vals.strokeRight !== false);
-        var sBottom = (vals.strokeBottom !== false);
-        var sLeft = (vals.strokeLeft !== false);
-        var hasAnySide = sTop || sRight || sBottom || sLeft;
-        var sAlign = (vals.strokeAlign != null) ? parseInt(vals.strokeAlign, 10) : 0;
-        el.style.setProperty('box-sizing', sAlign === 2 ? 'content-box' : 'border-box', 'important');
-        if (sWidth > 0 && sOp > 0.05 && hasAnySide) {
-            var sRgb = parsePresetColor(vals.strokeColor, 255, 255, 255);
-            var sStyle = (vals.strokeDash && vals.strokeDash > 0) ? 'dashed' : 'solid';
-            var borderW = Math.min(Math.max(Math.round(sWidth * 0.6), 1.5), 4);
-            var borderColor = 'rgba(' + sRgb[0] + ',' + sRgb[1] + ',' + sRgb[2] + ',' + sOp + ')';
-            var borderWidths = (sTop ? borderW : 0) + 'px ' + (sRight ? borderW : 0) + 'px ' + (sBottom ? borderW : 0) + 'px ' + (sLeft ? borderW : 0) + 'px';
-            el.style.setProperty('border-style', sStyle, 'important');
-            el.style.setProperty('border-color', borderColor, 'important');
-            el.style.setProperty('border-width', borderWidths, 'important');
-        } else {
-            var fallbackBorder = (fillOp <= 0.02) ? '1.5px dashed rgba(255, 255, 255, 0.35)' : 'none';
-            el.style.setProperty('border', fallbackBorder, 'important');
-        }
+        var svgEl = document.createElementNS(SVG_NS, 'svg');
+        svgEl.setAttribute('class', 'preview-box-svg');
+        el.insertBefore(svgEl, el.firstChild);
+
+        var estW = 92 + pLeft + pRight;
+        var estH = 22.2 + pTop + pBottom;
+        _renderSvgBoxGeometry(svgEl, estW, estH, vals);
+
+        requestAnimationFrame(function() {
+            if (el.offsetWidth > 4 && el.offsetHeight > 4) {
+                _renderSvgBoxGeometry(svgEl, el.offsetWidth, el.offsetHeight, vals);
+            }
+        });
     }
 
     /**
@@ -765,7 +895,7 @@ TEXTORO.Panels.Presets = (function() {
 
         if (rawVals.motion && typeof rawVals.motion === 'object') {
             motVals = rawVals.motion;
-        } else if (cat === 'motion' || cat === 'motion-full' || rawVals.animatePosition != null || rawVals.animateScale != null) {
+        } else if (cat === 'motion' || cat === 'motion-full' || rawVals.animatePosition != null || rawVals.animateScale != null || rawVals.in || rawVals.out) {
             motVals = rawVals;
         }
 
@@ -777,17 +907,30 @@ TEXTORO.Panels.Presets = (function() {
     }
 
     /**
-     * تطبيق تنسيقات النصوص ومؤشر الآلة الكاتبة
+     * تطبيق تنسيقات النصوص ومؤشر الآلة الكاتبة (WYSIWYG صارم مطابق لـ AE)
      */
     function applyTypewriterStyles(textEl, cursorEl, typeVals) {
         if (!typeVals) return;
-        
-        if (textEl && (typeVals.applyTextColor === true || (typeVals.applyTextColor !== false && typeVals.textColor != null)) && typeVals.textColor) {
+
+        // مطابقة حرفية لـ PresetManager._applyTypePreset: لا تلوين إلا عند applyTextColor === true
+        if (textEl && typeVals.applyTextColor === true && typeVals.textColor) {
             var tRgb = parsePresetColor(typeVals.textColor, 255, 255, 255);
             textEl.style.setProperty('color', 'rgb(' + tRgb[0] + ',' + tRgb[1] + ',' + tRgb[2] + ')', 'important');
         }
+        if (textEl && typeVals.boxRTL) {
+            textEl.dir = 'rtl';
+        }
+        if (textEl && typeVals.applyTypography === true && typeVals.typography) {
+            var typ = typeVals.typography;
+            if (typ.fauxItalic) textEl.style.fontStyle = 'italic';
+            if (typ.allCaps) textEl.style.textTransform = 'uppercase';
+            if (typ.tracking != null) textEl.style.letterSpacing = (Math.max(-2, Math.min(8, Number(typ.tracking) * 0.02))) + 'px';
+        }
 
         if (cursorEl) {
+            if (typeVals.typeBlur != null && typeVals.typeBlur > 0) {
+                cursorEl.style.display = 'none';
+            }
             if (typeVals.cursorColor) {
                 var cRgb = parsePresetColor(typeVals.cursorColor, 16, 185, 129);
                 cursorEl.style.setProperty('color', 'rgb(' + cRgb[0] + ',' + cRgb[1] + ',' + cRgb[2] + ')', 'important');
@@ -805,54 +948,115 @@ TEXTORO.Panels.Presets = (function() {
     }
 
     /**
-     * Compute true kinematic motion parameters directly from preset values
+     * Normalize flat or nested { in, out } motion preset values & compute real kinematics
      */
-    function getMotionKinematics(vals) {
-        vals = vals || {};
-        var fromX = 0;
-        var fromY = 0;
-        var fromScale = 1;
-        var fromRot = 0;
-        var fromOp = 1;
-        var duration = (vals.inEnd && vals.inEnd > 0) ? Math.min(Math.max(vals.inEnd, 0.45), 1.1) : 0.75;
-        var ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    function _normalizeMotionValues(raw) {
+        var m = {};
+        if (!raw || typeof raw !== 'object') return m;
+        if (raw.in && typeof raw.in === 'object') {
+            for (var ik in raw.in) if (Object.prototype.hasOwnProperty.call(raw.in, ik)) m[ik] = raw.in[ik];
+        }
+        if (raw.out && typeof raw.out === 'object') {
+            if (raw.out.enabled === false) m.outEnable = false;
+            for (var ok in raw.out) if (Object.prototype.hasOwnProperty.call(raw.out, ok) && ok !== 'enabled') m[ok] = raw.out[ok];
+        }
+        for (var k in raw) if (Object.prototype.hasOwnProperty.call(raw, k) && k !== 'in' && k !== 'out') m[k] = raw[k];
+        return m;
+    }
 
-        if (vals.animatePosition) {
-            fromX = (vals.posFromX != null) ? Math.max(-100, Math.min(100, vals.posFromX)) : 0;
-            fromY = (vals.posFromY != null) ? Math.max(-60, Math.min(60, vals.posFromY)) : 0;
-        }
-        if (vals.animateScale) {
-            fromScale = (vals.scaleFrom != null) ? (vals.scaleFrom / 100) : 1;
-        }
-        if (vals.animateRotation) {
-            fromRot = (vals.rotFrom != null) ? vals.rotFrom : 0;
-        }
-        if (vals.animateOpacity) {
-            fromOp = (vals.opacityFrom != null) ? (vals.opacityFrom / 100) : 1;
-        }
+    function getMotionKinematics(rawVals) {
+        var vals = _normalizeMotionValues(rawVals);
+        var scalePos = function(v, lim) { return Math.max(-lim, Math.min(lim, (Number(v) || 0) * 0.45)); };
+        var duration = (vals.inStart != null && vals.inEnd != null && vals.inEnd > vals.inStart)
+            ? Math.min(Math.max(vals.inEnd - vals.inStart, 0.35), 1.4) : 0.75;
+        var outDuration = (vals.outStart != null && vals.outEnd != null && vals.outEnd > vals.outStart)
+            ? Math.min(Math.max(vals.outEnd - vals.outStart, 0.25), 0.9) : 0.4;
 
-        var eType = vals.easingType != null ? vals.easingType : 1;
-        switch (eType) {
-            case 0: ease = 'linear'; break;
-            case 1: ease = 'cubic-bezier(0.16, 1, 0.3, 1)'; break;
-            case 2: ease = 'cubic-bezier(0.7, 0, 0.84, 0)'; break;
-            case 3: ease = 'cubic-bezier(0.65, 0, 0.35, 1)'; break;
-            case 4: ease = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; break;
-            case 5: ease = 'cubic-bezier(0.175, 0.885, 0.32, 1.35)'; break;
-            case 6: ease = 'cubic-bezier(0.25, 1.3, 0.5, 1)'; break;
-            case 7: ease = 'cubic-bezier(0.18, 1.45, 0.38, 1)'; break;
-            default: ease = 'cubic-bezier(0.16, 1, 0.3, 1)'; break;
-        }
+        var fromX = vals.animatePosition ? scalePos(vals.posFromX, 90) : 0;
+        var fromY = vals.animatePosition ? scalePos(vals.posFromY, 44) : 0;
+        var toX = vals.animatePosition ? scalePos(vals.posToX, 90) : 0;
+        var toY = vals.animatePosition ? scalePos(vals.posToY, 44) : 0;
+
+        var fromScale = vals.animateScale ? ((vals.scaleFrom != null ? Number(vals.scaleFrom) : 100) / 100) : 1;
+        var toScale = vals.animateScale ? ((vals.scaleTo != null ? Number(vals.scaleTo) : 100) / 100) : 1;
+
+        var fromRot = vals.animateRotation ? (Number(vals.rotFrom) || 0) : 0;
+        var toRot = vals.animateRotation ? (Number(vals.rotTo) || 0) : 0;
+
+        var fromOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityFrom != null ? Number(vals.opacityFrom) : 0)) / 100) : 1;
+        var toOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityTo != null ? Number(vals.opacityTo) : 100)) / 100) : 1;
+
+        var hasOut = (vals.outEnable !== false) && (vals.outStart == null || Number(vals.outStart) >= 0);
 
         return {
-            fromX: fromX,
-            fromY: fromY,
-            fromScale: fromScale,
-            fromRot: fromRot,
-            fromOp: fromOp,
+            fromX: fromX, fromY: fromY, toX: toX, toY: toY,
+            fromScale: fromScale, toScale: toScale,
+            fromRot: fromRot, toRot: toRot,
+            fromOp: fromOp, toOp: toOp,
             duration: duration,
-            ease: ease
+            outDuration: outDuration,
+            hasOut: hasOut,
+            eType: (vals.easingType != null) ? Number(vals.easingType) : 1,
+            eStr: (vals.easingStrength != null) ? Number(vals.easingStrength) : 100,
+            spK: (vals.springStiffness != null) ? Number(vals.springStiffness) : 180,
+            spC: (vals.springDamping != null) ? Number(vals.springDamping) : 18,
+            spM: (vals.springMass != null) ? Number(vals.springMass) : 1.0,
+            spV: (vals.springVelocityBoost != null) ? Number(vals.springVelocityBoost) : 0
         };
+    }
+
+    function _playCanonicalMotion(motionWrap, k, reverseOut) {
+        _cancelElRaf(motionWrap, '_motRaf');
+        var isSpring = (k.eType === 6 || k.eType === 7);
+        var isUndamped = isSpring && k.spC <= 0 && !reverseOut;
+        var durSec = reverseOut ? k.outDuration : k.duration;
+        if (isSpring && !reverseOut && typeof window !== 'undefined' && typeof window.solveSettlingTime === 'function') {
+            var str = Math.max(0.05, k.eStr / 100);
+            var st = window.solveSettlingTime(k.spK * str * str, k.spC * str, k.spM, k.spV * str);
+            if (isFinite(st) && st > durSec) durSec = Math.min(2.2, st);
+        }
+        var startTs = null;
+
+        function applyFrame(p) {
+            var x = reverseOut ? (k.toX + (k.fromX - k.toX) * p) : (k.fromX + (k.toX - k.fromX) * p);
+            var y = reverseOut ? (k.toY + (k.fromY - k.toY) * p) : (k.fromY + (k.toY - k.fromY) * p);
+            var sc = reverseOut ? (k.toScale + (k.fromScale - k.toScale) * p) : (k.fromScale + (k.toScale - k.fromScale) * p);
+            var rt = reverseOut ? (k.toRot + (k.fromRot - k.toRot) * p) : (k.fromRot + (k.toRot - k.fromRot) * p);
+            var op = reverseOut ? (k.toOp + (k.fromOp - k.toOp) * p) : (k.fromOp + (k.toOp - k.fromOp) * p);
+            motionWrap.style.transform = 'translate(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px) scale(' + Math.max(0.01, sc).toFixed(3) + ') rotate(' + rt.toFixed(2) + 'deg)';
+            motionWrap.style.opacity = String(Math.max(0, Math.min(1, op)).toFixed(3));
+        }
+
+        function tick(ts) {
+            if (startTs === null) startTs = ts;
+            var elapsedSec = (ts - startTs) / 1000;
+            var p;
+            if (isUndamped && typeof window !== 'undefined' && typeof window.solveSpring === 'function') {
+                var str0 = Math.max(0.05, k.eStr / 100);
+                p = window.solveSpring(elapsedSec, k.spK * str0 * str0, 0, k.spM, k.spV * str0);
+                applyFrame(p);
+                motionWrap._motRaf = requestAnimationFrame(tick);
+                return;
+            }
+            var tNorm = Math.min(1, elapsedSec / Math.max(0.05, durSec));
+            if (typeof window !== 'undefined' && typeof window.easeVal === 'function') {
+                p = window.easeVal(tNorm, k.eType, k.eStr, k.spK, k.spC, k.spM, k.spV, durSec);
+            } else {
+                p = 1 - Math.pow(1 - tNorm, 3);
+            }
+            applyFrame(p);
+            if (tNorm < 1) {
+                motionWrap._motRaf = requestAnimationFrame(tick);
+            } else {
+                motionWrap._motRaf = null;
+                if (reverseOut) {
+                    // Return gently to idle presentation pose after showing OUT
+                    motionWrap.style.transform = 'translate(0px, 0px) scale(1) rotate(0deg)';
+                    motionWrap.style.opacity = '1';
+                }
+            }
+        }
+        motionWrap._motRaf = requestAnimationFrame(tick);
     }
 
     /**
@@ -873,7 +1077,7 @@ TEXTORO.Panels.Presets = (function() {
     }
 
     /**
-     * Build realistic live preview window stage with true parametric composition
+     * Build realistic live WYSIWYG preview window stage (SVG Box + Canonical Physics + True TW)
      */
     function buildPresetPreview(preset, onHover) {
         var stage = document.createElement('div');
@@ -884,30 +1088,31 @@ TEXTORO.Panels.Presets = (function() {
         var boxVals = subVals.box;
         var motionVals = subVals.motion;
 
-        // 1. Text & Typewriter Element
+        // 1. Text & Typewriter Element (Arabic RTL aware!)
         var isWordMode = !!(typeVals && typeVals.wordMode);
-        var fullText = isWordMode ? 'TEXT ORO' : 'TEXTORO';
+        var isRTL = !!(typeVals && typeVals.boxRTL);
+        var fullText = isRTL ? (isWordMode ? '\u0646\u0635 \u0639\u0631\u0628\u064A' : '\u062A\u064A\u0643\u0633\u062A\u0648\u0631\u0648') : (isWordMode ? 'TEXT ORO' : 'TEXTORO');
         
         var textEl = document.createElement('span');
         textEl.className = 'preview-type-text';
         textEl.textContent = fullText;
 
         var cursorEl = null;
-        var showCursor = typeVals ? (typeVals.showCursor !== false) : false;
+        var hasBlur = !!(typeVals && typeVals.typeBlur != null && typeVals.typeBlur > 0);
+        var showCursor = typeVals ? (!hasBlur && typeVals.showCursor !== false) : false;
         if (showCursor) {
             cursorEl = document.createElement('span');
             cursorEl.className = 'preview-cursor';
-            var cGlyph = getCursorGlyph(typeVals.cursorType, typeVals.customCursor);
-            cursorEl.textContent = cGlyph;
+            cursorEl.textContent = getCursorGlyph(typeVals.cursorType, typeVals.customCursor);
         }
 
         if (typeVals) {
             applyTypewriterStyles(textEl, cursorEl, typeVals);
         }
 
-        // Wrap text and cursor
         var textContainer = document.createElement('div');
         textContainer.className = 'preview-type-wrap';
+        if (isRTL) textContainer.dir = 'rtl';
         if (typeVals && typeVals.cursorBefore && cursorEl) {
             textContainer.appendChild(cursorEl);
             textContainer.appendChild(textEl);
@@ -916,20 +1121,22 @@ TEXTORO.Panels.Presets = (function() {
             if (cursorEl) textContainer.appendChild(cursorEl);
         }
 
-        var twSpeed = (typeVals && typeVals.randomSpeed && typeVals.randomSpeed > 10) ? 25 : 50;
         var hasTwAnimation = !!typeVals;
 
-        // 2. Box Decorator (if Box module is present)
+        // 2. Parametric SVG Box Decorator
         var coreElement = textContainer;
         if (boxVals) {
             var boxEl = document.createElement('div');
             boxEl.className = 'preview-box-shape';
+            var contentWrap = document.createElement('div');
+            contentWrap.className = 'preview-box-content';
+            contentWrap.appendChild(textContainer);
+            boxEl.appendChild(contentWrap);
             applyBoxStyles(boxEl, boxVals, textEl);
-            boxEl.appendChild(textContainer);
             coreElement = boxEl;
         }
 
-        // 3. Motion Kinematics Wrapper (if Motion module is present)
+        // 3. Canonical Physics Motion Wrapper (rAF driven by shared/easing.js)
         if (motionVals) {
             var k = getMotionKinematics(motionVals);
             var motionWrap = document.createElement('div');
@@ -938,35 +1145,26 @@ TEXTORO.Panels.Presets = (function() {
             stage.appendChild(motionWrap);
 
             onHover.enter = function() {
-                if (hasTwAnimation) {
-                    playTypewriterHover(textEl, fullText, isWordMode, twSpeed);
-                }
-                motionWrap.style.transition = 'none';
-                motionWrap.style.transform = 'translate(' + k.fromX + 'px, ' + k.fromY + 'px) scale(' + k.fromScale + ') rotate(' + k.fromRot + 'deg)';
-                motionWrap.style.opacity = k.fromOp;
-                
-                requestAnimationFrame(function() {
-                    motionWrap.style.transition = 'transform ' + k.duration + 's ' + k.ease + ', opacity ' + k.duration + 's ease-out';
-                    motionWrap.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
-                    motionWrap.style.opacity = '1';
-                });
+                if (hasTwAnimation) playTypewriterHover(textEl, fullText, typeVals);
+                _playCanonicalMotion(motionWrap, k, false);
             };
 
             onHover.leave = function() {
-                if (hasTwAnimation) {
-                    stopTypewriterHover(textEl, fullText);
+                if (hasTwAnimation) stopTypewriterHover(textEl, fullText);
+                if (k.hasOut) {
+                    _playCanonicalMotion(motionWrap, k, true);
+                } else {
+                    _cancelElRaf(motionWrap, '_motRaf');
+                    motionWrap.style.transform = 'translate(0px, 0px) scale(1) rotate(0deg)';
+                    motionWrap.style.opacity = '1';
                 }
-                motionWrap.style.transition = 'transform 0.25s ease-out, opacity 0.25s ease-out';
-                motionWrap.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
-                motionWrap.style.opacity = '1';
             };
         } else {
-            // No motion module: static presentation with typewriter on hover
             stage.appendChild(coreElement);
 
             if (hasTwAnimation) {
                 onHover.enter = function() {
-                    playTypewriterHover(textEl, fullText, isWordMode, twSpeed);
+                    playTypewriterHover(textEl, fullText, typeVals);
                 };
                 onHover.leave = function() {
                     stopTypewriterHover(textEl, fullText);
@@ -1140,130 +1338,49 @@ TEXTORO.Panels.Presets = (function() {
     }
     
     /**
-     * تطبيق Motion Full preset (بريست كامل IN+OUT)
-     */
-    function applyMotionFull(preset) {
-        if (!preset || !preset.values) {
-            TEXTORO.UI.StatusBar.error('Invalid preset');
-            return;
-        }
-        
-        var opts = {
-            category: 'motion-full',
-            mode: 'both', // دائماً both للبريسات الكاملة
-            syncWithMarkers: true, // ربط الحركة بالعلامات مفروض دائماً
-            syncWithText: (preset.values && (Number(preset.values.syncMode) === 1 || preset.values.syncMode === true)) ? true : false,
-            syncMode: (preset.values && preset.values.syncMode !== undefined) ? preset.values.syncMode : 2
-        };
-        
-        if (preset.fileName) {
-            opts.fileName = preset.fileName;
-        } else if (preset.id) {
-            opts.id = preset.id;
-        }
-        
-        var statusMsg = 'Applying ' + preset.name;
-        if (opts.syncWithMarkers) {
-            statusMsg += ' (synced with markers)';
-        }
-        TEXTORO.UI.StatusBar.set(statusMsg + '...', '');
-        
-        TEXTORO.HostBridge.run('applyMotionPreset', opts, function(res) {
-            if (res.success) {
-                TEXTORO.UI.StatusBar.success('Applied: ' + preset.name);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + (res.error || 'Failed'));
-            }
-        });
-    }
-    
-    /**
-     * بناء tooltip
-     */
-    function buildTooltip(preset) {
-        var lines = [preset.name];
-        lines.push(preset.builtin ? 'Built-in' : 'Custom');
-        var rawCat = (preset.category || '').toLowerCase();
-        var normCat = (rawCat === 'toro') ? 'templates' : ((rawCat === 'mix') ? 'compound' : ((rawCat === 'motion-full') ? 'motion' : rawCat));
-        lines.push('Category: ' + normCat);
-        if (preset.description) lines.push(preset.description);
-        lines.push('Click to apply • Star to favorite');
-        return lines.join('\n');
-    }
-    
-    /**
-     * تطبيق خاصية وحدة معينة فقط (Text أو Box أو Motion) من القالب
+     * تطبيق خاصية وحدة معينة فقط (Text أو Box أو Motion) من القالب عبر بوابة التطبيق الموحدة
      */
     function applyModule(preset, moduleType) {
         if (!preset) {
             TEXTORO.UI.StatusBar.error('No preset selected');
             return;
         }
-        
-        var label = (moduleType === 'type') ? 'Text' : ((moduleType === 'box') ? 'Box' : 'Motion');
-        var opts = {
-            category: preset.category,
-            onlyModule: moduleType,
-            withTypewriter: false,
-            syncWithMarkers: false
-        };
-        
-        if (preset.fileName) {
-            opts.fileName = preset.fileName;
-        } else if (preset.id) {
-            opts.id = preset.id;
+        if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.applyPreset === 'function') {
+            TEXTORO.Ops.Presets.applyPreset(preset, { onlyModule: moduleType, withTypewriter: false });
+            return;
         }
-        
-        TEXTORO.UI.StatusBar.set('Transferring ' + label + ' from ' + preset.name + '...', '');
-        
-        TEXTORO.HostBridge.run('applyPreset', opts, function(res) {
-            if (res.success) {
-                TEXTORO.UI.StatusBar.success('Transferred ' + label + ' from: ' + preset.name);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + (res.error || 'Failed'));
-            }
+        TEXTORO.HostBridge.run('applyPreset', {
+            category: preset.category,
+            fileName: preset.fileName || undefined,
+            id: preset.fileName ? undefined : preset.id,
+            onlyModule: moduleType,
+            withTypewriter: false
+        }, function(res) {
+            if (res && res.success) TEXTORO.UI.StatusBar.success('Transferred ' + moduleType);
+            else TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
         });
     }
 
     /**
-     * تطبيق بريست
+     * تطبيق بريست عبر بوابة التطبيق الموحدة
      */
     function apply(preset) {
         if (!preset) {
             TEXTORO.UI.StatusBar.error('No preset selected');
             return;
         }
-        
-        var opts = {
+        if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.applyPreset === 'function') {
+            TEXTORO.Ops.Presets.applyPreset(preset, { withTypewriter: withTypewriter });
+            return;
+        }
+        TEXTORO.HostBridge.run('applyPreset', {
             category: preset.category,
+            fileName: preset.fileName || undefined,
+            id: preset.fileName ? undefined : preset.id,
             withTypewriter: withTypewriter
-        };
-        
-        if (preset.fileName) {
-            opts.fileName = preset.fileName;
-        } else if (preset.id) {
-            opts.id = preset.id;
-        }
-
-        opts.syncWithMarkers = true;
-        
-        var rawCat = (preset.category || '').toLowerCase();
-        var normCat = (rawCat === 'toro') ? 'templates' : ((rawCat === 'mix') ? 'compound' : ((rawCat === 'motion-full') ? 'motion' : rawCat));
-        var isNestedMotionPreset = (normCat === 'motion') && (preset.values && (preset.values.in || preset.values.out));
-        var scriptName = isNestedMotionPreset ? 'applyMotionPreset' : 'applyPreset';
-        if (normCat === 'motion') {
-            opts.syncMode = (preset.values && preset.values.syncMode !== undefined) ? preset.values.syncMode : 2;
-            opts.syncWithText = (Number(opts.syncMode) === 1 || opts.syncMode === true);
-        }
-        
-        TEXTORO.UI.StatusBar.set('Applying ' + preset.name + '...', '');
-        
-        TEXTORO.HostBridge.run(scriptName, opts, function(res) {
-            if (res.success) {
-                TEXTORO.UI.StatusBar.success('Applied: ' + preset.name);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + (res.error || 'Failed'));
-            }
+        }, function(res) {
+            if (res && res.success) TEXTORO.UI.StatusBar.success('Applied: ' + preset.name);
+            else TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
         });
     }
     
@@ -1402,6 +1519,7 @@ TEXTORO.Panels.Presets = (function() {
         init: init,
         load: load,
         render: render,
+        buildPresetPreview: buildPresetPreview,
         apply: apply,
         applySelected: applySelected,
         createFromLayer: createFromLayer,

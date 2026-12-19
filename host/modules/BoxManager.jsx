@@ -76,6 +76,7 @@ function createBox(optsJSON) {
 
         _removeBox(textLayer, comp);
         _createBox(textLayer, comp, opts);
+        try { textLayer.selected = true; } catch(_eSelB) {}
 
         app.endUndoGroup();
         undoStarted = false;
@@ -546,7 +547,9 @@ function _createBox(textLayer, comp, opts) {
             '}';
     } catch(_eOp) {}
     shapeLayer.moveAfter(textLayer);
+    try { shapeLayer.selected = false; } catch(_eDs) {}
     shapeLayer.locked = true;
+    try { textLayer.selected = true; } catch(_eRs) {}
     
     return shapeLayer;
 }

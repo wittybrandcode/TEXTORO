@@ -425,11 +425,13 @@ function _applyTypewriter(textLayer, opts) {
         ? (explicitDir === "rtl")
         : (typeof isArabicText === "function" && isArabicText(originalText));
 
-    // فرض اتجاه الفقرة ومحرك التشكيل والمحاذاة على TextDocument لضمان عدم تغلّب افتراضيات AE
+    // فرض اتجاه الفقرة ومحرك التشكيل والمحاذاة والخط الاختياري على TextDocument لضمان عدم تغلّب افتراضيات AE
     if (typeof enforceTextDocumentProperties === "function") {
         enforceTextDocumentProperties(textLayer, {
             direction: isRTL ? "rtl" : "ltr",
-            enforceJustification: (explicitDir !== null || isRTL)
+            enforceJustification: (explicitDir !== null || isRTL),
+            applyTypography: (opts.applyTypography === true),
+            typography: (opts.applyTypography === true) ? (opts.typography || null) : null
         });
     }
     
@@ -438,10 +440,13 @@ function _applyTypewriter(textLayer, opts) {
     // ─────────────────────────────────────────────────────────────
     if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Creating typewriter controllers...");
     
+    var resolvedTwProgress = _numOrDefault(opts.twProgress, 0);
+    var resolvedTwAuto = (opts.twAuto !== undefined && opts.twAuto !== null) ? !!opts.twAuto : true;
+
     // تحضير القيم للـ Controllers
     var controllerValues = {
-        "TW Progress": 0,
-        "TW Auto": true,
+        "TW Progress": resolvedTwProgress,
+        "TW Auto": resolvedTwAuto,
         "TW Reverse": opts.reverse || false,
         "Word Mode": opts.wordMode || false,
         "Random Speed": _numOrDefault(opts.randomSpeed, 0),
@@ -471,8 +476,8 @@ function _applyTypewriter(textLayer, opts) {
     // Fallback إذا فشل ControllerManager
     if (!useControllerManager) {
         if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Using direct controller creation (fallback)");
-        addSlider(fx, "TW Progress", 0);
-        addCheckbox(fx, "TW Auto", true);
+        addSlider(fx, "TW Progress", resolvedTwProgress);
+        addCheckbox(fx, "TW Auto", resolvedTwAuto);
         addCheckbox(fx, "TW Reverse", opts.reverse || false);
         addCheckbox(fx, "Word Mode", opts.wordMode || false);
         addSlider(fx, "Random Speed", _numOrDefault(opts.randomSpeed, 0));
