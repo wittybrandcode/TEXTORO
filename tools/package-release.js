@@ -69,6 +69,7 @@ const COPY_SPEC = [
 const FORBIDDEN_PATTERNS = [
     /(^|\/)\.debug$/i,
     /(^|\/)\.git(\/|$)/i,
+    /(^|\/)\.agents(\/|$)/i,
     /(^|\/)tools(\/|$)/i,
     /(^|\/)docs(\/|$)/i,
     /(^|\/)css\/(modules|src)(\/|$)/i,

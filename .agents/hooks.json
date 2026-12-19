@@ -1,0 +1,17 @@
+{
+  "textoro-architecture-guardian": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guardian-pre-tool.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
