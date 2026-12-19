@@ -1,0 +1,253 @@
+/* ============================================================
+   TEXTORO TOP BAR & STUDIO NAVIGATION TABS (32px High-Density)
+   ============================================================ */
+
+.header,
+.unified-top-bar {
+    height: 32px !important;
+    min-height: 32px !important;
+    background: #111116 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    padding: 0 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 2px !important;
+    position: relative;
+    z-index: var(--z-header, 1000);
+    width: 100%;
+}
+
+.header-brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    border: none !important;
+    padding: 0 !important;
+    flex-shrink: 0;
+}
+
+.brand-text,
+.header-brand .logo {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.8px !important;
+    color: #e2e2ec !important;
+}
+
+.brand-version,
+.header-brand .ver {
+    font-size: 8.5px !important;
+    font-weight: 600 !important;
+    color: #68687a !important;
+    background: #171720 !important;
+    padding: 1px 3px !important;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.tabs.studio-tab-row,
+.tabs.studio-tabs-row,
+.tabs {
+    display: flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* Inactive Tab Button: Solid Dark Slate */
+.tab.square-icon-btn,
+.studio-tab-btn,
+.square-icon-btn {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    flex: 0 0 26px;
+    background: #1a1a24 !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border-radius: 0 !important;
+    color: #8c8ca0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease !important;
+    padding: 0 !important;
+    font-size: 13.5px !important;
+    user-select: none;
+    position: relative;
+}
+
+.tab.square-icon-btn i,
+.studio-tab-btn i,
+.square-icon-btn i {
+    font-size: 13.5px !important;
+    pointer-events: none !important;
+}
+
+.tab.square-icon-btn:hover,
+.studio-tab-btn:hover {
+    background: #2a2a3c !important;
+    color: #ffffff !important;
+    border-color: rgba(16, 185, 129, 0.55) !important;
+    box-shadow: inset 0 -2px 0 #10b981 !important;
+}
+
+.square-icon-btn:hover {
+    background: #242432 !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Active Tab Button: Solid Emerald Fill with Crisp White Icon */
+.tab.square-icon-btn.active,
+.studio-tab-btn.active,
+.square-icon-btn.active {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+.tab.square-icon-btn.active:hover,
+.studio-tab-btn.active:hover {
+    background: #059669 !important;
+    border-color: #34d399 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+.tab.square-icon-btn.active i,
+.studio-tab-btn.active i,
+.square-icon-btn.active i {
+    color: #ffffff !important;
+    pointer-events: none !important;
+}
+
+/* ============================================================
+   PANEL SECONDARY SUBBAR (Fixed / Sticky Secondary Toolbar)
+   ============================================================ */
+
+.panel-subbar {
+    position: sticky !important;
+    top: -4px !important;
+    z-index: var(--z-subbar, 900) !important;
+    background: var(--bg-base, #0c0c10) !important;
+    padding: 2px 0 5px 0 !important;
+    margin-bottom: 5px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    width: 100% !important;
+    flex-shrink: 0 !important;
+}
+
+.panel-subbar::-webkit-scrollbar {
+    height: 2px !important;
+}
+
+.panel-subbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15) !important;
+}
+
+.presets-sticky-subbar {
+    position: sticky !important;
+    top: -4px !important;
+    z-index: var(--z-subbar, 900) !important;
+    background: var(--bg-base, #0c0c10) !important;
+    padding: 2px 0 5px 0 !important;
+    margin-bottom: 5px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    flex-shrink: 0 !important;
+}
+
+.presets-sticky-subbar .presets-filter {
+    margin-bottom: 4px !important;
+}
+
+.subbar-btn {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    flex: 0 0 26px !important;
+    background: #1a1a24 !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border-radius: 0 !important;
+    color: #8c8ca0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease !important;
+    padding: 0 !important;
+    font-size: 13.5px !important;
+    user-select: none !important;
+}
+
+.subbar-btn i {
+    font-size: 13.5px !important;
+    pointer-events: none !important;
+}
+
+.subbar-btn:hover {
+    background: #242432 !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.subbar-btn.active {
+    background: #10b981 !important;
+    color: #ffffff !important;
+    border-color: #10b981 !important;
+}
+
+.subbar-btn.active i {
+    color: #ffffff !important;
+}
+
+.subbar-btn.active:hover {
+    background: #059669 !important;
+    border-color: #059669 !important;
+}
+
+.subbar-divider {
+    width: 1px !important;
+    height: 18px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    margin: 0 2px !important;
+    flex-shrink: 0 !important;
+}
+
+.subbar-spacer {
+    flex: 1 1 auto !important;
+    min-width: 4px !important;
+}
+
+.subbar-expand-btn {
+    margin-left: 0 !important;
+}
+
+@media (max-width: 315px) {
+    .brand-version,
+    .header-brand .ver {
+        display: none !important;
+    }
+
+    .tabs.studio-tab-row,
+    .tabs.studio-tabs-row,
+    .tabs {
+        gap: 1px !important;
+    }
+
+    .tab.square-icon-btn,
+    .studio-tab-btn {
+        width: 24px !important;
+        min-width: 24px !important;
+        flex: 0 0 24px !important;
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "No Cursor",
+  "id": "no-cursor",
+  "category": "type",
+  "description": "Typewriter text reveal without cursor",
+  "builtin": true,
+  "values": {
+    "twAuto": true,
+    "twReverse": false,
+    "wordMode": false,
+    "randomSpeed": 0,
+    "showCursor": false,
+    "cursorBefore": false,
+    "cursorType": 0,
+    "cursorColor": [
+      1,
+      1,
+      1
+    ],
+    "cursorSpacing": 0,
+    "blinkSpeed": 2,
+    "blinkInHold": false,
+    "boxRTL": false,
+    "textColor": [
+      1,
+      1,
+      1
+    ],
+    "easingType": 1,
+    "easingStrength": 100,
+    "inStart": 0.5,
+    "inEnd": 2.5,
+    "outStart": 5,
+    "outEnd": 6,
+    "blinkStart": 0,
+    "blinkEnd": 0,
+    "applyTextColor": false
+  },
+  "faIcon": "ph-bold ph-text-aa"
+}

@@ -1,0 +1,206 @@
+/* ============================================================
+   TEXTORO PANEL: INSPECTOR (Live Layer Properties Inspector)
+   ============================================================ */
+
+#panel-inspector .studio-card,
+.inspector-card {
+    gap: 4px !important;
+}
+
+.inspector-indicator, .soga-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 0 !important;
+    background: #10b981;
+    display: inline-block;
+}
+
+/* Studio Slate Soga Layer Info Bar */
+.inspector-header, .studio-layer-bar, .soga-header { 
+    background: #131317 !important; 
+    border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+    border-radius: 0 !important; 
+    padding: 6px 10px !important; 
+    margin-bottom: 8px !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: space-between !important;
+    gap: 8px !important; 
+}
+
+.inspector-icon, .studio-layer-icon, .soga-icon { 
+    width: 26px !important; 
+    height: 26px !important; 
+    background: #16161d !important; 
+    border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+    border-radius: 0 !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: center !important; 
+    color: #10b981 !important; 
+    flex-shrink: 0 !important; 
+}
+
+.inspector-icon svg,
+.soga-icon svg,
+.studio-layer-icon svg {
+    stroke: #10b981 !important;
+}
+
+.studio-layer-info {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+}
+
+.studio-layer-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1px !important;
+    min-width: 0 !important;
+}
+
+.inspector-name,
+.soga-name,
+.studio-layer-name { 
+    font-size: 11px !important; 
+    font-weight: 700 !important; 
+    letter-spacing: 0.4px !important;
+    white-space: nowrap !important; 
+    overflow: hidden !important; 
+    text-overflow: ellipsis !important; 
+    color: #ffffff !important;
+}
+
+.studio-layer-badge {
+    font-size: 9px !important;
+    color: #64748b !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    font-weight: 600 !important;
+}
+
+/* Studio Sub-Header (Section dividers within cards) */
+.studio-sub-header {
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.6px !important;
+    text-transform: uppercase !important;
+    color: #64748b !important;
+    margin: 8px 0 4px 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.studio-sub-header:first-child {
+    margin-top: 0 !important;
+}
+
+/* Studio Slate Empty State */
+.inspector-empty,
+.soga-empty,
+.studio-empty-state { 
+    text-align: center !important; 
+    padding: 36px 16px !important; 
+    background: #131317 !important; 
+    border: 1px dashed rgba(255, 255, 255, 0.1) !important; 
+    border-radius: 0 !important; 
+    margin: 10px 0 !important; 
+}
+
+.studio-empty-state .empty-state-icon,
+.inspector-empty .empty-state-icon, .soga-empty .empty-state-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    background: #16161d !important; 
+    color: #10b981 !important; 
+    border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+    margin-bottom: 12px !important; 
+    border-radius: 0 !important; 
+}
+
+.studio-empty-state .empty-state-icon svg,
+.inspector-empty .empty-state-icon svg,
+.soga-empty .empty-state-icon svg {
+    stroke: #10b981 !important;
+}
+
+.studio-empty-state .empty-state-title,
+.inspector-empty .empty-state-title, .soga-empty .empty-state-title {
+    font-size: 11px !important; 
+    font-weight: 700 !important; 
+    letter-spacing: 0.6px !important; 
+    color: #e2e8f0 !important; 
+    margin-bottom: 4px !important; 
+}
+
+.studio-empty-state .empty-state-desc,
+.inspector-empty .empty-state-desc, .soga-empty .empty-state-desc {
+    font-size: 10px !important; 
+    color: #64748b !important; 
+    line-height: 1.5 !important; 
+    max-width: 250px !important; 
+    margin: 0 auto !important; 
+}
+
+/* Inspector Motion Tabs Container */
+.inspector-motion-tabs, .soga-motion-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    width: 100% !important;
+    margin-bottom: 8px !important;
+}
+
+.inspector-motion-tab, .soga-motion-tab {
+    flex: 1 !important;
+    height: 26px !important;
+    padding: 0 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: #181822 !important;
+    color: #8c8ca0 !important;
+    border-radius: 0 !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    outline: none !important;
+}
+
+.inspector-motion-tab svg,
+.soga-motion-tab svg {
+    stroke: currentColor !important;
+    flex-shrink: 0 !important;
+}
+
+.inspector-motion-tab:hover,
+.soga-motion-tab:hover {
+    background: #1f1f2c !important;
+    color: #e2e2ec !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.inspector-motion-tab.active,
+.soga-motion-tab.active,
+.inspector-motion-tab[data-tab="out"].active,
+.soga-motion-tab[data-tab="out"].active {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+.inspector-motion-content, .soga-motion-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

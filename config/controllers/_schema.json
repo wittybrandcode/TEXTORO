@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "textoro-controllers-schema",
+  "title": "TEXTORO Discriminated Controllers Schema",
+  "description": "Strict discriminated schema by controller type (slider, checkbox, color) separating definition, runtime, UI, and expression bindings",
+  "version": "2.0.0",
+
+  "definitions": {
+    "sliderController": {
+      "type": "object",
+      "required": ["type", "default", "min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "slider" },
+        "default": { "type": "number" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "unit": {
+          "type": "string",
+          "enum": ["pixels", "percent", "seconds", "degrees", "speed", "spaces", "enum", "stiffness", "damping", "mass", "velocity"]
+        },
+        "values": { "type": "array", "items": { "type": "number" } },
+        "valueLabels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "group": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "expressionRef": { "type": "string" },
+        "usedInExpressions": { "type": "array", "items": { "type": "string" } },
+        "usedInShared": { "type": "array", "items": { "type": "string" } },
+        "runtimeBinding": { "type": "string" },
+        "uiBinding": { "type": "string" },
+        "expressionBinding": { "type": "string" },
+        "optional": { "type": "boolean" },
+        "conditional": { "type": "boolean" },
+        "condition": { "type": "string" },
+        "dynamic": { "type": "boolean" },
+        "deprecatedLegacy": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+
+    "checkboxController": {
+      "type": "object",
+      "required": ["type", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "checkbox" },
+        "default": { "type": "boolean" },
+        "group": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "expressionRef": { "type": "string" },
+        "usedInExpressions": { "type": "array", "items": { "type": "string" } },
+        "usedInShared": { "type": "array", "items": { "type": "string" } },
+        "runtimeBinding": { "type": "string" },
+        "uiBinding": { "type": "string" },
+        "expressionBinding": { "type": "string" },
+        "optional": { "type": "boolean" },
+        "conditional": { "type": "boolean" },
+        "condition": { "type": "string" },
+        "deprecatedLegacy": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+
+    "colorController": {
+      "type": "object",
+      "required": ["type", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "color" },
+        "default": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 3,
+          "maxItems": 4
+        },
+        "defaultHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "group": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "expressionRef": { "type": "string" },
+        "usedInExpressions": { "type": "array", "items": { "type": "string" } },
+        "runtimeBinding": { "type": "string" },
+        "uiBinding": { "type": "string" },
+        "expressionBinding": { "type": "string" },
+        "optional": { "type": "boolean" },
+        "conditional": { "type": "boolean" },
+        "condition": { "type": "string" },
+        "deprecatedLegacy": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+
+    "controller": {
+      "oneOf": [
+        { "$ref": "#/definitions/sliderController" },
+        { "$ref": "#/definitions/checkboxController" },
+        { "$ref": "#/definitions/colorController" }
+      ]
+    },
+
+    "group": {
+      "type": "object",
+      "required": ["label", "order", "controllers"],
+      "properties": {
+        "label": { "type": "string" },
+        "labelEn": { "type": "string" },
+        "order": { "type": "integer", "minimum": 1 },
+        "controllers": { "type": "array", "items": { "type": "string" } },
+        "conditional": { "type": "boolean" },
+        "condition": { "type": "string" }
+      }
+    }
+  },
+
+  "type": "object",
+  "required": ["category", "version", "controllers"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "category": { "type": "string", "enum": ["typewriter", "box", "motion", "shared"] },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string" },
+    "sourceFile": { "type": "string" },
+    "sourceLines": { "type": "string" },
+    "controllersCount": { "type": "integer", "minimum": 0 },
+    "groups": { "type": "object", "additionalProperties": { "$ref": "#/definitions/group" } },
+    "controllers": { "type": "object", "additionalProperties": { "$ref": "#/definitions/controller" } },
+    "sharedCode": { "type": "object" },
+    "shapeExpressions": { "type": "object" },
+    "markers": { "type": "object" },
+    "animators": { "type": "object" },
+    "expressions": { "type": "object" }
+  }
+}

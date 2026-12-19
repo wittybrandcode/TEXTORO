@@ -1,0 +1,317 @@
+// TEXTORO Box Size Expression v1.8
+// حساب حجم الصندوق مع دعم Unparented (Target Text)، النصوص الضيقة، BiDi الكامل، وتحسين الأداء
+// ═══════════════════════════════════════════════════════════════════
+
+var srcL = null;
+try { if (parent != null && parent.name != "") srcL = parent; } catch(eP) {}
+if (!srcL) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") srcL = _tt; } catch(eT) {} }
+
+if (!srcL) {
+    value;
+} else {
+    var pL = 0, pR = 0, pT = 0, pB = 0;
+    try { pL = Math.max(0, srcL.effect("Padding Left")(1).value); } catch(e) { pL = 40; }
+    try { pR = Math.max(0, srcL.effect("Padding Right")(1).value); } catch(e) { pR = 40; }
+    try { pT = Math.max(0, srcL.effect("Padding Top")(1).value); } catch(e) { pT = 20; }
+    try { pB = Math.max(0, srcL.effect("Padding Bottom")(1).value); } catch(e) { pB = 20; }
+
+    var isLocked = 0;
+    try { isLocked = srcL.effect("Lock Box Size")(1).value; } catch(e) { isLocked = 0; }
+
+    // قراءة جميع Markers في حلقة واحدة فقط (بمؤشرات منطقية لدعم inPoint < 0)
+    var inStart = 0, inEnd = 0, outStart = 0, outEnd = 0;
+    var hasInStart = false, hasInEnd = false, hasOutStart = false, hasOutEnd = false;
+    var fullTxt = "";
+    var m = srcL.marker;
+    if (m && m.numKeys > 0) {
+        for (var i = 1; i <= m.numKeys; i++) {
+            var mc = m.key(i).comment;
+            var mt = m.key(i).time;
+            if (mc == "IN_START") { inStart = mt; hasInStart = true; }
+            else if (mc == "IN_END") { inEnd = mt; hasInEnd = true; }
+            else if (mc == "OUT_START") { outStart = mt; hasOutStart = true; }
+            else if (mc == "OUT_END") { outEnd = mt; hasOutEnd = true; }
+            else if (mc && mc.indexOf("TW_TEXT:") == 0) fullTxt = mc.substring(8);
+        }
+    }
+    var pInPt = 0;
+    try { pInPt = srcL.inPoint; } catch(eInP) {}
+    if (!hasInStart && hasInEnd && inEnd > pInPt) { inStart = pInPt; hasInStart = true; }
+
+    var auto = 1, hasTWCtrl = false;
+    try { auto = srcL.effect("TW Auto")(1).value; hasTWCtrl = true; } catch(e) { auto = 1; }
+    var twProg = 100;
+    if (hasTWCtrl) {
+        try { twProg = srcL.effect("TW Progress")(1).value; } catch(eP2) { twProg = 100; }
+    }
+    var isRev = 0;
+    try { isRev = srcL.effect("TW Reverse")(1).value; } catch(eRev) { isRev = 0; }
+    var frameDur = 0.04;
+    try { frameDur = thisComp.frameDuration; } catch(eFD) { frameDur = 0.04; }
+
+    // حساب الضبابية الحركية الفعالة (Type Blur) لمرحلتي IN و OUT مع سقف settle متناظر
+    var bEff = 0;
+    var tb = 0;
+    try { tb = srcL.effect("Type Blur")(1).value; } catch(e) { tb = 0; }
+    if (tb > 0) {
+        var blurOut = 1;
+        try { blurOut = srcL.effect("Blur Out")(1).value; } catch(e) { blurOut = 1; }
+        if (auto == 1) {
+            var settleTime = 0.15;
+            if (hasInStart || hasInEnd || hasTWCtrl) {
+                var effInS = hasInStart ? inStart : pInPt;
+                var effInE = (hasInEnd && inEnd > effInS) ? inEnd : (effInS + 2);
+                var effOutE = (hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1);
+                if (effInE > effInS && time >= effInS && time < effInE) {
+                    var inSet = Math.min(settleTime, (effInE - effInS) * 0.5);
+                    if (isRev == 1) {
+                        var revInElap = time - effInS;
+                        var revInF = (inSet > 0 && revInElap < inSet) ? (revInElap / inSet) : 1;
+                        bEff = tb * revInF;
+                    } else {
+                        var timeLeft = effInE - time;
+                        var factor = (inSet > 0 && timeLeft < inSet && timeLeft >= 0) ? (timeLeft / inSet) : 1;
+                        bEff = tb * factor;
+                    }
+                } else if (blurOut == 1 && hasOutStart && effOutE > outStart && time >= outStart && time < effOutE) {
+                    var outSet = Math.min(settleTime, (effOutE - outStart) * 0.5);
+                    if (isRev == 1) {
+                        var revOutLeft = effOutE - time;
+                        var revOutF = (outSet > 0 && revOutLeft < outSet && revOutLeft >= 0) ? (revOutLeft / outSet) : 1;
+                        bEff = tb * revOutF;
+                    } else {
+                        var outElapsed = time - outStart;
+                        var outFactor = (outSet > 0 && outElapsed < outSet) ? (outElapsed / outSet) : 1;
+                        bEff = tb * outFactor;
+                    }
+                }
+            }
+        } else {
+            if (twProg > 0 && twProg < 100) {
+                bEff = (isRev == 1) ? ((twProg < 10) ? tb * (twProg / 10) : tb) : ((twProg > 90) ? tb * ((100 - twProg) / 10) : tb);
+            }
+        }
+    }
+
+    var hasSampleFull = (isRev == 1) ? hasInStart : hasInEnd;
+    var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : inEnd;
+
+    // خفض استدعاءات sourceRectAtTime مع Fallback في الوضع اليدوي (TW Auto == 0 أو غياب المرجع)
+    var useLockedFallback = (hasTWCtrl && (auto == 0 || !hasSampleFull));
+    var lockedRect = null;
+    if (useLockedFallback) {
+        try {
+            var lkW = srcL.effect("Locked Width")(1).value;
+            var lkH = srcL.effect("Locked Height")(1).value;
+            var lkL = srcL.effect("Locked Left")(1).value;
+            var lkT = srcL.effect("Locked Top")(1).value;
+            if (lkW > 0 && lkH > 5) lockedRect = { left: lkL, top: lkT, width: lkW, height: lkH };
+        } catch(eLk) {}
+    }
+
+    var liveRect, fullRect;
+    var hasCleanFull = false;
+    var isHoldSteady = (auto == 1 && bEff == 0 && (
+        (isRev == 0 && hasInEnd && time >= inEnd && (!hasOutStart || time < outStart)) ||
+        (isRev == 1 && hasInStart && time < inStart)
+    ));
+    if (isLocked == 1) {
+        if (auto == 1 && hasSampleFull) {
+            fullRect = srcL.sourceRectAtTime(sampleFullT, false);
+            liveRect = fullRect;
+            if (fullRect.width <= 0) {
+                if (!lockedRect && hasTWCtrl) {
+                    try {
+                        var lkW2 = srcL.effect("Locked Width")(1).value;
+                        var lkH2 = srcL.effect("Locked Height")(1).value;
+                        var lkL2 = srcL.effect("Locked Left")(1).value;
+                        var lkT2 = srcL.effect("Locked Top")(1).value;
+                        if (lkW2 > 0 && lkH2 > 5) lockedRect = { left: lkL2, top: lkT2, width: lkW2, height: lkH2 };
+                    } catch(eLk2) {}
+                }
+                if (lockedRect) {
+                    fullRect = lockedRect;
+                    liveRect = lockedRect;
+                    hasCleanFull = true;
+                } else {
+                    liveRect = srcL.sourceRectAtTime(time, false);
+                    fullRect = liveRect;
+                    hasCleanFull = (bEff == 0);
+                }
+            } else {
+                hasCleanFull = true;
+            }
+        } else if (lockedRect) {
+            fullRect = lockedRect;
+            liveRect = lockedRect;
+            hasCleanFull = true;
+        } else if (hasSampleFull && auto == 0) {
+            var pAtLk = twProg;
+            try { pAtLk = srcL.effect("TW Progress")(1).valueAtTime(sampleFullT); } catch(ePLk) {}
+            var lkSampleIsFull = (isRev == 1) ? (pAtLk <= 0) : (pAtLk >= 100);
+            if (lkSampleIsFull) {
+                fullRect = srcL.sourceRectAtTime(sampleFullT, false);
+                liveRect = fullRect;
+                hasCleanFull = (fullRect.width > 0);
+            } else {
+                liveRect = srcL.sourceRectAtTime(time, false);
+                fullRect = liveRect;
+                hasCleanFull = (bEff == 0);
+            }
+        } else {
+            fullRect = srcL.sourceRectAtTime(hasSampleFull ? sampleFullT : time, false);
+            liveRect = fullRect;
+            if (fullRect.width <= 0 && hasSampleFull) {
+                liveRect = srcL.sourceRectAtTime(time, false);
+                fullRect = liveRect;
+                hasCleanFull = (bEff == 0);
+            } else {
+                hasCleanFull = (hasSampleFull || bEff == 0);
+            }
+        }
+    } else if (isHoldSteady) {
+        liveRect = srcL.sourceRectAtTime(time, false);
+        fullRect = liveRect;
+        hasCleanFull = true;
+    } else if (!hasSampleFull || auto == 0) {
+        liveRect = srcL.sourceRectAtTime(time, false);
+        var hasLiveGeo0 = (liveRect.width > 0 || liveRect.height > 0);
+        if (lockedRect) {
+            fullRect = lockedRect;
+            hasCleanFull = true;
+        } else if (hasSampleFull && (hasLiveGeo0 || bEff > 0) && auto == 0) {
+            var pAtSample = twProg;
+            try { pAtSample = srcL.effect("TW Progress")(1).valueAtTime(sampleFullT); } catch(ePS) {}
+            var sampleIsFull = (isRev == 1) ? (pAtSample <= 0) : (pAtSample >= 100);
+            if (sampleIsFull) {
+                fullRect = srcL.sourceRectAtTime(sampleFullT, false);
+                hasCleanFull = (fullRect.width > 0);
+            } else {
+                fullRect = liveRect;
+                hasCleanFull = (bEff == 0);
+            }
+        } else {
+            fullRect = liveRect;
+            hasCleanFull = (bEff == 0);
+        }
+    } else {
+        liveRect = srcL.sourceRectAtTime(time, false);
+        if (liveRect.width > 0 || liveRect.height > 0 || bEff > 0) {
+            fullRect = srcL.sourceRectAtTime(sampleFullT, false);
+            if (fullRect.width <= 0 && hasTWCtrl && !lockedRect) {
+                try {
+                    var lkW3 = srcL.effect("Locked Width")(1).value;
+                    var lkH3 = srcL.effect("Locked Height")(1).value;
+                    var lkL3 = srcL.effect("Locked Left")(1).value;
+                    var lkT3 = srcL.effect("Locked Top")(1).value;
+                    if (lkW3 > 0 && lkH3 > 5) lockedRect = { left: lkL3, top: lkT3, width: lkW3, height: lkH3 };
+                } catch(eLk3) {}
+            }
+            if (fullRect.width <= 0 && lockedRect) {
+                fullRect = lockedRect;
+                hasCleanFull = true;
+            } else {
+                hasCleanFull = (fullRect.width > 0);
+            }
+        } else {
+            fullRect = liveRect;
+            hasCleanFull = (bEff == 0);
+        }
+    }
+
+    var curL = liveRect.left;
+    var curR = liveRect.left + liveRect.width;
+    var curH = liveRect.height;
+    var hasLiveGlyph = (liveRect.width > 0 || liveRect.height > 0);
+    var skipBlurMath = (isLocked == 1 && hasCleanFull && fullRect.width > 0);
+    if (!skipBlurMath && bEff > 0 && hasLiveGlyph) {
+        var dirTxt = "";
+        try { dirTxt = String(srcL.text.sourceText); } catch(eDT) {}
+        var cleanDir = dirTxt.replace(/[\r\n]/g, "");
+        var cleanDirLen = cleanDir.length;
+        var isLiveTxt = 0;
+        try { isLiveTxt = srcL.effect("Live Text")(1).value; } catch(eLT) {}
+        var dirRef = "";
+        if (isLiveTxt == 1) {
+            try { dirRef = String(srcL.text.sourceText.valueAtTime(time, true)); } catch(ePre) { dirRef = dirTxt; }
+        } else {
+            dirRef = fullTxt ? fullTxt : dirTxt;
+        }
+        if (!dirRef) dirRef = dirTxt;
+
+        var headIsLeft = false;
+        var arCnt = 0, latCnt = 0;
+        for (var ci = 0; ci < dirRef.length && ci < 120; ci++) {
+            var code = dirRef.charCodeAt(ci);
+            if ((code >= 0x0590 && code <= 0x05FF) || (code >= 0x0600 && code <= 0x06FF) ||
+                (code >= 0x0750 && code <= 0x077F) || (code >= 0x08A0 && code <= 0x08FF) ||
+                (code >= 0xFB50 && code <= 0xFDFF) || (code >= 0xFE70 && code <= 0xFEFC)) {
+                arCnt++;
+            } else if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+                       (code >= 0x00C0 && code <= 0x024F) || (code >= 0x0370 && code <= 0x04FF)) {
+                latCnt++;
+            }
+        }
+        if (arCnt > latCnt) {
+            headIsLeft = true;
+        } else if (latCnt > arCnt) {
+            headIsLeft = false;
+        } else {
+            try { headIsLeft = (srcL.effect("Box RTL")(1).value == 1); } catch(eBR) { headIsLeft = false; }
+        }
+
+        var trailWs = 0;
+        for (var wi = cleanDirLen - 1; wi >= 0; wi--) {
+            var wc = cleanDir.charAt(wi);
+            if (wc == " " || wc == "\t" || wc == "\u00A0") trailWs++;
+            else break;
+        }
+        var effHeadBlur = bEff;
+        if (trailWs >= 3) effHeadBlur = 0;
+        else if (trailWs == 2) effHeadBlur = bEff * 0.25;
+        else if (trailWs == 1) effHeadBlur = bEff * 0.6;
+
+        var hasFullB = (hasCleanFull && fullRect.width > 0);
+        var fullL = fullRect.left;
+        var fullR = fullRect.left + fullRect.width;
+        if (effHeadBlur > 1.5 && hasFullB && (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1)) {
+            var lastNlIdx = Math.max(dirTxt.lastIndexOf("\r"), dirTxt.lastIndexOf("\n"));
+            if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 3) {
+                var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
+                if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
+                    effHeadBlur = 0;
+                } else if (headIsLeft && Math.abs(liveRect.left - fullL) <= edgeTol) {
+                    effHeadBlur = 0;
+                }
+            }
+        }
+        if (headIsLeft) {
+            curL += effHeadBlur;
+            if (curL > curR) curL = curR;
+        } else {
+            curR -= effHeadBlur;
+            if (curR < curL) curR = curL;
+        }
+        if (hasFullB && curL < fullL) curL = fullL;
+        if (hasFullB && curR > fullR) curR = fullR;
+        if (curR < curL) {
+            if (headIsLeft) curL = curR;
+            else curR = curL;
+        }
+        if (effHeadBlur > 0) {
+            curH = Math.max(0, curH - 2 * bEff);
+        }
+    }
+
+    var w = 0, h = 0;
+    var useCleanFullV = (hasCleanFull && fullRect.height > 5);
+    if (isLocked == 1) {
+        w = (hasCleanFull && fullRect.width > 0) ? fullRect.width : Math.max(0, curR - curL);
+        h = useCleanFullV ? fullRect.height : curH;
+    } else {
+        h = useCleanFullV ? fullRect.height : curH;
+        w = hasLiveGlyph ? Math.max(0, curR - curL) : 0;
+    }
+
+    [w + pL + pR, h + pT + pB];
+}

@@ -1,0 +1,90 @@
+// TEXTORO Cursor Blink Opacity Expression v1.1
+// وميض المؤشر مع دعم التوقيتات السالبة (time < inPoint)، فصل BLINK_START/END عن Blink In Hold، وحماية Reverse Hold
+// ═══════════════════════════════════════════════════════════════════
+
+var showCursor = 1;
+try { showCursor = effect("Show Cursor")(1).value; } catch(e) { showCursor = 1; }
+var typeBlurVal = 0;
+try { typeBlurVal = effect("Type Blur")(1).value; } catch(e) { typeBlurVal = 0; }
+if (typeBlurVal > 0) showCursor = 0;
+
+var blinkSpeed = 2;
+try { blinkSpeed = Math.max(0.1, effect("Blink Speed")(1).value); } catch(e) { blinkSpeed = 2; }
+
+var blinkInHold = 1;
+try { blinkInHold = effect("Blink In Hold")(1).value; } catch(e) { blinkInHold = 1; }
+
+var auto = 1;
+try { auto = effect("TW Auto")(1).value; } catch(e) { auto = 1; }
+var twProg = 0;
+try { twProg = effect("TW Progress")(1).value; } catch(e) { twProg = 0; }
+var isRev = 0;
+try { isRev = effect("TW Reverse")(1).value; } catch(e) { isRev = 0; }
+
+// قراءة Markers بمؤشرات منطقية (تدعم inPoint < 0)
+var inStart = 0, inEnd = 0, outStart = 0, outEnd = 0;
+var blinkStart = 0, blinkEnd = 0;
+var hasInStart = false, hasInEnd = false, hasOutStart = false, hasOutEnd = false;
+var hasBlinkStart = false, hasBlinkEnd = false;
+var m = thisLayer.marker;
+
+if (m && m.numKeys > 0) {
+    for (var i = 1; i <= m.numKeys; i++) {
+        var comment = m.key(i).comment;
+        var t = m.key(i).time - inPoint;
+        if (comment == "IN_START") { inStart = t; hasInStart = true; }
+        else if (comment == "IN_END") { inEnd = t; hasInEnd = true; }
+        else if (comment == "OUT_START") { outStart = t; hasOutStart = true; }
+        else if (comment == "OUT_END") { outEnd = t; hasOutEnd = true; }
+        else if (comment == "BLINK_START") { blinkStart = t; hasBlinkStart = true; }
+        else if (comment == "BLINK_END") { blinkEnd = t; hasBlinkEnd = true; }
+    }
+}
+
+if (showCursor == 0) {
+    100;
+} else {
+    var currentTime = time - inPoint;
+    var effInStart = hasInStart ? inStart : 0;
+    var shouldBlink = false;
+
+    if (auto == 0) {
+        if ((twProg > 0 && twProg < 100) || (blinkInHold == 1 && twProg >= 100 && isRev == 0)) {
+            shouldBlink = true;
+        }
+    } else {
+        var effInEnd = (hasInEnd && inEnd > effInStart) ? inEnd : (effInStart + 2);
+        var inHoldPhase = (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart));
+
+        // 1. وميض أثناء الكتابة (IN phase)
+        if (currentTime >= effInStart && currentTime < effInEnd) {
+            shouldBlink = true;
+        }
+        // 2. وميض أثناء الحذف (OUT phase)
+        if (hasOutStart) {
+            var effOutEnd = (hasOutEnd && outEnd > outStart) ? outEnd : (outStart + 2);
+            if (currentTime >= outStart && currentTime < effOutEnd) {
+                shouldBlink = true;
+            }
+        }
+        // 3. نافذة BLINK_START..BLINK_END الصريحة (مستقلة عن Blink In Hold لمرحلة ما قبل IN وما بعد OUT)
+        if (hasBlinkStart && hasBlinkEnd && currentTime >= blinkStart && currentTime < blinkEnd) {
+            if (!inHoldPhase) {
+                shouldBlink = true;
+            } else if (blinkInHold == 1 && isRev == 0) {
+                shouldBlink = true;
+            }
+        } else if (blinkInHold == 1 && inHoldPhase && isRev == 0) {
+            // 4. وميض في فترة الانتظار الافتراضية (لا يومض المؤشر وحيداً فوق نص فارغ في Reverse Hold)
+            shouldBlink = true;
+        }
+    }
+
+    if (!shouldBlink) {
+        0;
+    } else {
+        var halfPeriod = 0.5 / blinkSpeed;
+        var phaseIdx = Math.floor(currentTime / halfPeriod);
+        (((phaseIdx % 2) + 2) % 2 == 0) ? 100 : 0;
+    }
+}

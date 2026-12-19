@@ -1,0 +1,135 @@
+/* ============================================================
+   TEXTORO TOOLTIPS & CONTEXT MENUS (High-Contrast Industrial)
+   ============================================================ */
+
+/* Crisp Studio Dark Tooltip */
+#tooltip,
+.tt {
+    position: absolute !important;
+    background: #181824 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    padding: 4px 8px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+    border-radius: 0 !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    pointer-events: none !important;
+    z-index: var(--z-tooltip, 20000) !important;
+    display: none;
+}
+
+.tt.show {
+    display: block !important;
+}
+
+.tt::before {
+    content: '' !important;
+    position: absolute !important;
+    width: 6px !important;
+    height: 6px !important;
+    background: #181824 !important;
+    border: none !important;
+    transform: rotate(45deg) !important;
+}
+
+.tt.pos-top::before {
+    bottom: -3px !important;
+    left: 50% !important;
+    margin-left: -3px !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-left: none !important;
+    border-top: none !important;
+}
+
+.tt.pos-bottom::before {
+    top: -3px !important;
+    left: 50% !important;
+    margin-left: -3px !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-right: none !important;
+    border-bottom: none !important;
+}
+
+.tt-key {
+    display: inline-block !important;
+    margin-left: 6px !important;
+    padding: 1px 4px !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #10b981 !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 0 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+}
+
+/* Context Menu */
+.ctx {
+    position: absolute;
+    background: #14141c;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+    z-index: var(--z-tooltip, 20000);
+    padding: 2px 0;
+    min-width: 140px;
+    display: none;
+}
+
+.ctx.show {
+    display: block !important;
+}
+
+.ctx-item {
+    padding: 5px 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s ease, color 0.1s ease;
+}
+
+.ctx-item i {
+    font-size: 11px;
+    width: 14px;
+    text-align: center;
+    color: #8c8ca0;
+}
+
+.ctx-item:hover {
+    background: #20202e;
+    color: #ffffff;
+}
+
+.ctx-item:hover i {
+    color: #10b981;
+}
+
+.ctx-item.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.ctx-item.danger:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.ctx-item.danger:hover i {
+    color: #ffffff;
+}
+
+.ctx-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.06);
+    margin: 2px 0;
+}

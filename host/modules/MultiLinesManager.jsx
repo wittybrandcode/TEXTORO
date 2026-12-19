@@ -1,0 +1,541 @@
+/**
+ * TEXTORO - Multi-Lines Manager Module
+ * إدارة تقسيم الأسطر المتعددة
+ * v1.0.0
+ * 
+ * Dependencies: Config.jsx, Utilities.jsx, TypewriterManager.jsx, BoxManager.jsx
+ */
+
+_debugLog("[TEXTORO] Loading MultiLinesManager module...");
+
+// Module load flag
+var MULTILINESMANAGER_MODULE_LOADED = true;
+
+// ═══════════════════════════════════════════════════════════════════
+// MULTI-SELECTION HELPERS
+// ═══════════════════════════════════════════════════════════════════
+
+// NOTE: getSelectedTextLayers() is defined in Utilities.jsx (Single Source of Truth)
+// All modules should use the shared function from Utilities.jsx
+
+/**
+ * التحقق من عدد طبقات النص المحددة
+ */
+function getMultiSelectionInfo() {
+    try {
+        var comp = getActiveComp();
+        if (!comp) return success("", { count: 0 });
+        
+        var layers = getSelectedTextLayers(comp);
+        return success("", { count: layers.length });
+        
+    } catch(e) {
+        return success("", { count: 0 });
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SPLIT TEXT TO LAYERS
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * تقسيم النص المتعدد الأسطر إلى طبقات منفصلة
+ */
+function splitTextToLayers(optsJSON) {
+    var manageUndo = false;
+    try {
+        var opts = safeJSONParse(optsJSON, null);
+        if (!opts) return error("Invalid options JSON");
+        
+        var comp = getActiveComp();
+        if (!comp) return error("Open a composition first");
+        
+        var sourceLayer = getSelectedTextLayer(comp);
+        if (!sourceLayer) return error("Select a text layer");
+        
+        var textProp = sourceLayer.property("ADBE Text Properties").property("ADBE Text Document");
+        var fxSrc = sourceLayer.property("ADBE Effect Parade");
+        var liveCtrlSrc = (fxSrc && typeof findEffectControl === "function") ? findEffectControl(fxSrc, "Live Text") : null;
+        var isLiveSrc = liveCtrlSrc ? (liveCtrlSrc.property(1).value == 1) : false;
+
+        var wasExprEnabled = false;
+        var fullText = "";
+        try {
+            try {
+                if (textProp.expressionEnabled) {
+                    wasExprEnabled = true;
+                    textProp.expressionEnabled = false;
+                }
+            } catch(_eDis) {}
+            var textDoc = textProp.value;
+            if (isLiveSrc && textProp) {
+                try {
+                    var liveDocSrc = textProp.valueAtTime(comp.time, true);
+                    if (liveDocSrc && liveDocSrc.text !== undefined && liveDocSrc.text !== null && String(liveDocSrc.text).length > 0) {
+                        fullText = String(liveDocSrc.text);
+                    }
+                } catch(_eLiveSrc) {}
+            }
+            if (!fullText && typeof getOriginalText === "function") {
+                var origComment = getOriginalText(sourceLayer);
+                if (origComment && origComment.length > 0) fullText = origComment;
+            }
+            if (!fullText && typeof getTextFromMarker === "function") {
+                var origMarker = getTextFromMarker(sourceLayer.property("ADBE Marker"));
+                if (origMarker && origMarker.length > 0) fullText = origMarker;
+            }
+            if (!fullText) fullText = textDoc.text || "";
+        } finally {
+            if (wasExprEnabled) {
+                try { textProp.expressionEnabled = true; } catch(_eRe) {}
+            }
+        }
+        
+        var lines = fullText.split(/\r\n|\r|\n/);
+        var validLines = [];
+        for (var i = 0; i < lines.length; i++) {
+            if (lines[i].length > 0) validLines.push(lines[i]);
+        }
+        
+        if (validLines.length < 2) {
+            return error("Text does not contain multiple lines");
+        }
+        
+        manageUndo = !opts._skipUndo;
+        if (manageUndo) app.beginUndoGroup("TEXTORO - Split Lines");
+        
+        var lineSpacing = toFiniteNumber(opts.lineSpacing, 10);
+        var alignment = opts.alignment || "center";
+        var deleteOriginal = opts.deleteOriginal === true;
+        
+        var srcTransform = sourceLayer.property("ADBE Transform Group");
+        var sourcePos = srcTransform.property("ADBE Position").value;
+        var sourceAnchor = srcTransform.property("ADBE Anchor Point").value;
+        var sourceScale = srcTransform.property("ADBE Scale").value;
+        var sourceOp = srcTransform.property("ADBE Opacity").value;
+        var sourceRot = 0;
+        try { sourceRot = srcTransform.property("ADBE Rotate Z").value; } catch(_eRot) {}
+        var sampleT = sourceLayer.inPoint;
+        var sourceRect = sourceLayer.sourceRectAtTime(sampleT, false);
+        if (sourceRect.width <= 1 && typeof _getFullTextRect === "function") {
+            sourceRect = _getFullTextRect(sourceLayer, comp);
+        }
+        var srcCenterX = sourcePos[0] + (sourceRect.left + sourceRect.width / 2 - sourceAnchor[0]);
+        var srcLeftX = sourcePos[0] + (sourceRect.left - sourceAnchor[0]);
+        var srcRightX = sourcePos[0] + (sourceRect.left + sourceRect.width - sourceAnchor[0]);
+        var srcTopY = sourcePos[1] + (sourceRect.top - sourceAnchor[1]);
+
+        var createdLayerRefs = [];
+        var lineRects = [];
+        // إنشاء الطبقات بنسخ كامل خصائص الخط قبل القياس
+        for (var i = validLines.length - 1; i >= 0; i--) {
+            var newLayer = comp.layers.addText(validLines[i]);
+            newLayer.name = sourceLayer.name + "_L" + (i + 1);
+            try {
+                newLayer.startTime = sourceLayer.startTime;
+                newLayer.inPoint = sourceLayer.inPoint;
+                newLayer.outPoint = sourceLayer.outPoint;
+            } catch(_eTm) {}
+            
+            var newTextProp = newLayer.property("ADBE Text Properties").property("ADBE Text Document");
+            var newDoc = newTextProp.value;
+            newDoc.font = textDoc.font;
+            newDoc.fontSize = textDoc.fontSize;
+            try {
+                if (textDoc.applyFill !== false && textDoc.fillColor) {
+                    newDoc.fillColor = textDoc.fillColor;
+                }
+            } catch(_eFillCopy) {}
+            try {
+                if (textDoc.strokeWidth > 0) {
+                    newDoc.strokeColor = textDoc.strokeColor;
+                    newDoc.strokeWidth = textDoc.strokeWidth;
+                }
+            } catch(e) { /* Stroke properties may not exist */ }
+            newDoc.tracking = textDoc.tracking;
+            newDoc.leading = textDoc.leading;
+            newDoc.justification = textDoc.justification;
+            newTextProp.setValue(newDoc);
+            if (sourceLayer.threeDLayer) {
+                try { newLayer.threeDLayer = true; } catch(_e3dML) {}
+            }
+            var newTr = newLayer.property("ADBE Transform Group");
+            try { newTr.property("ADBE Scale").setValue(sourceScale); } catch(_eSc) {}
+            try { newTr.property("ADBE Opacity").setValue(sourceOp); } catch(_eOp) {}
+            try { newTr.property("ADBE Rotate Z").setValue(sourceRot); } catch(_eRt) {}
+            createdLayerRefs.unshift(newLayer);
+        }
+
+        // قياس الأبعاد الفعلية للطبقات المنشأة بالخط الصحيح وتوزيع المواضع بدقة
+        var currentTopY = srcTopY;
+        for (var m = 0; m < createdLayerRefs.length; m++) {
+            var lyr = createdLayerRefs[m];
+            var lr = lyr.sourceRectAtTime(lyr.inPoint, false);
+            var lTr = lyr.property("ADBE Transform Group");
+            var lAnch = lTr.property("ADBE Anchor Point").value;
+            var xPos;
+            if (alignment === "left") {
+                xPos = srcLeftX - (lr.left - lAnch[0]);
+            } else if (alignment === "right") {
+                xPos = srcRightX - (lr.left + lr.width - lAnch[0]);
+            } else {
+                xPos = srcCenterX - (lr.left + lr.width / 2 - lAnch[0]);
+            }
+            var yPos = currentTopY - (lr.top - lAnch[1]);
+            currentTopY += lr.height + lineSpacing;
+
+            var newPos = (sourcePos && sourcePos.length >= 3) ? [xPos, yPos, sourcePos[2]] : [xPos, yPos];
+            lTr.property("ADBE Position").setValue(newPos);
+        }
+        
+        var createdLayers = [];
+        for (var i = 0; i < createdLayerRefs.length; i++) {
+            createdLayers.push(createdLayerRefs[i].index);
+        }
+        
+        if (deleteOriginal) {
+            if (sourceLayer.locked) return error("Source layer is locked");
+            if (typeof _removeBox === "function") {
+                try { _removeBox(sourceLayer, comp); } catch(_eRmB) {}
+            }
+            sourceLayer.remove();
+        } else {
+            if (!sourceLayer.locked) {
+                sourceLayer.enabled = false;
+                sourceLayer.name = sourceLayer.name + "_Original";
+            }
+            if (typeof parseLayerName === "function" && typeof findBoxLayerById === "function") {
+                try {
+                    var parsedSrc = parseLayerName(sourceLayer.name);
+                    if (parsedSrc && parsedSrc.isTextoro && parsedSrc.hasB) {
+                        var srcBoxLayer = findBoxLayerById(comp, parsedSrc.baseId);
+                        if (srcBoxLayer) {
+                            var wasBoxLocked = srcBoxLayer.locked;
+                            try {
+                                if (wasBoxLocked) srcBoxLayer.locked = false;
+                                srcBoxLayer.enabled = false;
+                            } finally {
+                                if (wasBoxLocked) {
+                                    try { srcBoxLayer.locked = true; } catch(_eRelockBox) {}
+                                }
+                            }
+                        }
+                    }
+                } catch(_eDisBox) {}
+            }
+        }
+        
+        if (manageUndo) {
+            app.endUndoGroup();
+            manageUndo = false;
+        }
+        
+        return success("Split into " + validLines.length + " lines", {
+            layers: createdLayers,
+            count: validLines.length
+        });
+        
+    } catch(e) {
+        if (manageUndo) {
+            try { app.endUndoGroup(); } catch(_e) {}
+        }
+        return error(e.toString());
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// APPLY TO MULTIPLE LAYERS
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * تطبيق Typewriter على عدة طبقات مع Stagger
+ */
+function applyTypewriterMulti(optsJSON) {
+    var manageUndo = false;
+    try {
+        var opts = safeJSONParse(optsJSON, null);
+        if (!opts) return error("Invalid options JSON");
+        
+        var comp = getActiveComp();
+        if (!comp) return error("Open a composition first");
+        
+        var layers = [];
+        if (opts.layerIndices && opts.layerIndices.length > 0) {
+            for (var i = 0; i < opts.layerIndices.length; i++) {
+                var layer = comp.layer(opts.layerIndices[i]);
+                if (layer && layer instanceof TextLayer) layers.push(layer);
+            }
+        } else {
+            layers = getSelectedTextLayers(comp);
+        }
+        
+        if (layers.length === 0) return error("No text layers to apply");
+        
+        manageUndo = !opts._skipUndo;
+        if (manageUndo) app.beginUndoGroup("TEXTORO - Typewriter Multi");
+        
+        var stagger = toFiniteNumber(opts.stagger, 0.5);
+        var baseInStart = toFiniteNumber(opts.inStart, 2);
+        var baseInEnd = toFiniteNumber(opts.inEnd, 3);
+        var inDuration = baseInEnd - baseInStart;
+        var hasOutBase = (!opts.noOut && opts.outStart != null && opts.outEnd != null);
+        var baseOutStart = hasOutBase ? toFiniteNumber(opts.outStart, -1) : -1;
+        var baseOutEnd = hasOutBase ? toFiniteNumber(opts.outEnd, -1) : -1;
+        var hasBlinkStart = (opts.blinkStart != null);
+        var hasBlinkEnd = (opts.blinkEnd != null);
+        var baseBlinkStart = hasBlinkStart ? toFiniteNumber(opts.blinkStart, 0) : 0;
+        var baseBlinkEnd = hasBlinkEnd ? toFiniteNumber(opts.blinkEnd, 0) : 0;
+        
+        for (var i = 0; i < layers.length; i++) {
+            var layer = layers[i];
+            var layerOpts = {};
+            for (var key in opts) {
+                if (opts.hasOwnProperty(key)) layerOpts[key] = opts[key];
+            }
+            
+            layerOpts.inStart = baseInStart + (i * stagger);
+            layerOpts.inEnd = layerOpts.inStart + inDuration;
+            
+            if (hasOutBase && baseOutStart >= 0 && baseOutEnd >= 0) {
+                var outDuration = baseOutEnd - baseOutStart;
+                layerOpts.outStart = baseOutStart + (i * stagger);
+                layerOpts.outEnd = layerOpts.outStart + outDuration;
+            }
+            
+            if (hasBlinkStart) {
+                layerOpts.blinkStart = baseBlinkStart + (i * stagger);
+            } else if (layerOpts.inStart < 1.04) {
+                layerOpts.blinkStart = Math.max(0, layerOpts.inStart - 0.25);
+            }
+            if (hasBlinkEnd) layerOpts.blinkEnd = baseBlinkEnd + (i * stagger);
+            
+            _removeTypewriter(layer);
+            _applyTypewriter(layer, layerOpts);
+        }
+        
+        if (manageUndo) {
+            app.endUndoGroup();
+            manageUndo = false;
+        }
+        return success("Applied Typewriter to " + layers.length + " layers");
+        
+    } catch(e) {
+        if (manageUndo) {
+            try { app.endUndoGroup(); } catch(_e) {}
+        }
+        return error(e.toString());
+    }
+}
+
+/**
+ * إنشاء Box لعدة طبقات
+ */
+function createBoxMulti(optsJSON) {
+    var manageUndo = false;
+    try {
+        var opts = safeJSONParse(optsJSON, null);
+        if (!opts) return error("Invalid options JSON");
+        
+        var comp = getActiveComp();
+        if (!comp) return error("Open a composition first");
+        
+        var layers = [];
+        if (opts.layerIndices && opts.layerIndices.length > 0) {
+            for (var i = 0; i < opts.layerIndices.length; i++) {
+                var layer = comp.layer(opts.layerIndices[i]);
+                if (layer && layer instanceof TextLayer) layers.push(layer);
+            }
+        } else {
+            layers = getSelectedTextLayers(comp);
+        }
+        
+        if (layers.length === 0) return error("No text layers to apply");
+        
+        manageUndo = !opts._skipUndo;
+        if (manageUndo) app.beginUndoGroup("TEXTORO - Box Multi");
+        
+        for (var i = 0; i < layers.length; i++) {
+            var layer = layers[i];
+            var markers = layer.property("ADBE Marker");
+            var hasTW = (typeof hasTypewriter === "function") ? hasTypewriter(layer) : (getTextFromMarker(markers) !== null);
+            
+            var layerOpts = {};
+            for (var key in opts) {
+                if (opts.hasOwnProperty(key)) layerOpts[key] = opts[key];
+            }
+            
+            if (opts.lockBoxSize === undefined && hasTW) {
+                layerOpts.lockBoxSize = false;
+            }
+            
+            _removeBox(layer, comp);
+            _createBox(layer, comp, layerOpts);
+        }
+        
+        if (manageUndo) {
+            app.endUndoGroup();
+            manageUndo = false;
+        }
+        return success("Created Box for " + layers.length + " layers");
+        
+    } catch(e) {
+        if (manageUndo) {
+            try { app.endUndoGroup(); } catch(_e) {}
+        }
+        return error(e.toString());
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SPLIT AND APPLY COMBINED
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * تقسيم النص وتطبيق التأثيرات في عملية واحدة
+ */
+function splitAndApply(optsJSON) {
+    var undoStarted = false;
+    try {
+        var opts = safeJSONParse(optsJSON, null);
+        if (!opts) return error("Invalid options JSON");
+        
+        var comp = getActiveComp();
+        if (!comp) return error("Open a composition first");
+        
+        var sourceLayer = getSelectedTextLayer(comp);
+        if (!sourceLayer) return error("Select a text layer");
+        
+        app.beginUndoGroup("TEXTORO - Split & Apply");
+        undoStarted = true;
+        
+        // تقسيم النص
+        var splitOpts = {
+            lineSpacing: opts.lineSpacing,
+            alignment: opts.alignment,
+            deleteOriginal: opts.deleteOriginal,
+            _skipUndo: true
+        };
+        
+        var splitResultJSON = splitTextToLayers(JSON.stringify(splitOpts));
+        var splitResult = safeJSONParse(splitResultJSON, null);
+        
+        if (!splitResult || !splitResult.success) {
+            app.endUndoGroup();
+            undoStarted = false;
+            return splitResultJSON;
+        }
+        
+        var layerIndices = splitResult.data.layers;
+        
+        // تطبيق Typewriter
+        if (opts.applyType) {
+            var typeOpts = {
+                layerIndices: layerIndices,
+                stagger: opts.stagger,
+                direction: opts.direction,
+                inStart: opts.inStart,
+                inEnd: opts.inEnd,
+                outStart: opts.outStart,
+                outEnd: opts.outEnd,
+                noOut: opts.noOut,
+                showCursor: opts.showCursor,
+                cursorBefore: opts.cursorBefore,
+                cursorType: opts.cursorType,
+                customCursor: opts.customCursor,
+                cursorColor: opts.cursorColor,
+                cursorSpacing: opts.cursorSpacing,
+                blinkSpeed: opts.blinkSpeed,
+                blinkStart: opts.blinkStart,
+                blinkEnd: opts.blinkEnd,
+                blinkInHold: opts.blinkInHold,
+                reverse: opts.reverse,
+                wordMode: opts.wordMode,
+                randomSpeed: opts.randomSpeed,
+                typeBlur: opts.typeBlur,
+                blurOut: opts.blurOut,
+                easingType: opts.easingType,
+                easingStrength: opts.easingStrength,
+                liveText: opts.liveText,
+                applyTextColor: opts.applyTextColor,
+                textColor: opts.textColor,
+                _skipUndo: true
+            };
+            
+            var typeResultJSON = applyTypewriterMulti(JSON.stringify(typeOpts));
+            var typeResult = safeJSONParse(typeResultJSON, null);
+            
+            if (!typeResult || !typeResult.success) {
+                app.endUndoGroup();
+                undoStarted = false;
+                return error("Failed to apply Typewriter: " + ((typeResult && typeResult.error) || "Unknown error"));
+            }
+        }
+        
+        // تطبيق Box
+        if (opts.applyBox) {
+            var boxOpts = {
+                layerIndices: layerIndices,
+                paddingLeft: opts.paddingLeft,
+                paddingRight: opts.paddingRight,
+                paddingTop: opts.paddingTop,
+                paddingBottom: opts.paddingBottom,
+                use4Corners: opts.use4Corners,
+                cornerRadius: opts.cornerRadius,
+                cornerTL: opts.cornerTL,
+                cornerTR: opts.cornerTR,
+                cornerBL: opts.cornerBL,
+                cornerBR: opts.cornerBR,
+                strokeWidth: opts.strokeWidth,
+                strokeOpacity: opts.strokeOpacity,
+                strokeColor: opts.strokeColor,
+                strokeTop: opts.strokeTop,
+                strokeRight: opts.strokeRight,
+                strokeBottom: opts.strokeBottom,
+                strokeLeft: opts.strokeLeft,
+                strokeAlign: opts.strokeAlign,
+                strokeCap: opts.strokeCap,
+                strokeJoin: opts.strokeJoin,
+                strokeDash: opts.strokeDash,
+                strokeGap: opts.strokeGap,
+                boxOpacity: opts.boxOpacity,
+                fillOpacity: opts.fillOpacity,
+                fillColor: opts.fillColor,
+                trimStart: opts.trimStart,
+                trimEnd: opts.trimEnd,
+                trimOffset: opts.trimOffset,
+                pathOffset: opts.pathOffset,
+                lockBoxSize: opts.lockBoxSize === true,
+                autoResize: opts.lockBoxSize !== true,
+                parentToText: opts.parentToText !== false,
+                hideWhenEmpty: opts.hideWhenEmpty !== false,
+                _skipUndo: true
+            };
+            
+            var boxResultJSON = createBoxMulti(JSON.stringify(boxOpts));
+            var boxResult = safeJSONParse(boxResultJSON, null);
+            
+            if (!boxResult || !boxResult.success) {
+                app.endUndoGroup();
+                undoStarted = false;
+                return error("Failed to create Box: " + ((boxResult && boxResult.error) || "Unknown error"));
+            }
+        }
+        
+        app.endUndoGroup();
+        undoStarted = false;
+        
+        var msg = "Split into " + splitResult.data.count + " lines";
+        if (opts.applyType) msg += " + Typewriter";
+        if (opts.applyBox) msg += " + Box";
+        
+        return success(msg, { layersCreated: splitResult.data.count });
+        
+    } catch(e) {
+        if (undoStarted) {
+            try { app.endUndoGroup(); } catch(_e) {}
+        }
+        return error(e.toString());
+    }
+}
+
+_debugLog("[TEXTORO] MultiLinesManager module loaded!");

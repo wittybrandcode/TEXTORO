@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "textoro-controllers-registry-meta-schema",
+  "title": "TEXTORO Controllers Registry Meta-Schema",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["version", "name", "categories", "statistics"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "generatedAt": { "type": "string" },
+    "lastUpdated": { "type": "string" },
+    "generatedFrom": { "type": "array", "items": { "type": "string" } },
+    "statistics": {
+      "type": "object",
+      "required": ["totalControllers", "categories"],
+      "properties": {
+        "totalControllers": { "type": "integer", "minimum": 0 },
+        "totalExpressions": { "type": "integer", "minimum": 0 },
+        "totalSharedCode": { "type": "integer", "minimum": 0 },
+        "categories": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "integrationStatus": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "sourceFile", "controllersCount"],
+        "properties": {
+          "file": { "type": "string" },
+          "description": { "type": "string" },
+          "sourceFile": { "type": "string" },
+          "controllersCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "sharedCode": { "type": "object" },
+    "expressions": { "type": "object" }
+  }
+}

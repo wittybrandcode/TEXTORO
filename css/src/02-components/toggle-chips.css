@@ -1,0 +1,173 @@
+/* ============================================================
+   TEXTORO STUDIO TOGGLE CHIPS (Solid Surface Switches)
+   ============================================================ */
+
+.studio-toggle-chip {
+    display: flex !important;
+    align-items: center !important;
+    height: 28px !important;
+    position: relative !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+.studio-toggle-chip input[type="checkbox"] {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+}
+
+.studio-toggle-chip .chip-inner {
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 10px !important;
+    background: #16161d !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #9ca3af !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    border-radius: 0 !important;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease !important;
+    white-space: nowrap !important;
+}
+
+.studio-toggle-chip .chip-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.studio-toggle-chip .chip-label svg {
+    stroke: currentColor !important;
+    flex-shrink: 0 !important;
+}
+
+.studio-toggle-chip .chip-label i.ph-bold {
+    font-size: 11px !important;
+    color: inherit !important;
+}
+
+.studio-toggle-chip .chip-check {
+    display: none !important;
+}
+
+.studio-toggle-chip:hover .chip-inner {
+    background: #1d1d26 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+}
+
+/* Checked State: Solid Emerald Studio Active Fill */
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner,
+.studio-toggle-chip.active .chip-inner {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-check,
+.studio-toggle-chip.active .chip-inner .chip-check {
+    display: inline-block !important;
+    color: #ffffff !important;
+}
+
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner svg,
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-label svg,
+.studio-toggle-chip.active .chip-inner svg,
+.studio-toggle-chip.active .chip-inner .chip-label svg {
+    stroke: #ffffff !important;
+    color: #ffffff !important;
+}
+
+.stroke-seg-svg circle,
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .stroke-seg-svg circle,
+.studio-toggle-chip.active .chip-inner .stroke-seg-svg circle {
+    stroke: none !important;
+}
+
+.studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-label i.ph-bold,
+.studio-toggle-chip.active .chip-inner .chip-label i.ph-bold {
+    color: #ffffff !important;
+}
+
+.studio-toggle-chip input[type="checkbox"]:checked:hover + .chip-inner,
+.studio-toggle-chip.active:hover .chip-inner {
+    background: #34d399 !important;
+    border-color: #34d399 !important;
+    color: #ffffff !important;
+}
+
+.studio-toggle-chip.disabled-by-blur {
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+    filter: grayscale(1) !important;
+}
+
+/* Compact Icon-Only Toggle Chip (Square Studio Switch with Tooltip) */
+.studio-toggle-chip.icon-toggle-chip {
+    width: 28px !important;
+    min-width: 28px !important;
+    flex: 0 0 28px !important;
+    height: 28px !important;
+}
+
+.studio-toggle-chip.icon-toggle-chip .chip-inner {
+    padding: 0 !important;
+    gap: 0 !important;
+}
+
+.studio-toggle-chip.icon-toggle-chip .chip-label {
+    gap: 0 !important;
+}
+
+.studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
+.studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
+    font-size: 13.5px !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+}
+
+.studio-toggle-chip.icon-toggle-chip .chip-check {
+    display: none !important;
+}
+
+/* Compact header-embedded icon toggle (22px tall inside card headers) */
+.card-header-studio .studio-toggle-chip.icon-toggle-chip {
+    width: 22px !important;
+    min-width: 22px !important;
+    flex: 0 0 22px !important;
+    height: 22px !important;
+}
+
+.card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
+.card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
+    font-size: 12px !important;
+}
+
+/* Equal-width horizontal strip of icon-only toggles */
+.icon-toggle-strip {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+}
+
+.icon-toggle-strip .studio-toggle-chip.icon-toggle-chip {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 26px !important;
+}
+
+.icon-toggle-strip .precision-color-box.compact-color-swatch {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 28px !important;
+}

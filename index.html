@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<title>TEXTORO</title>
+<link rel="stylesheet" href="css/phosphor/bold/style.css">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body>
+<div class="app">
+<!-- UNIFIED TOP BAR (Industrial Slate Studio Header) -->
+<header class="header unified-top-bar" id="main-header">
+    <div class="header-brand">
+        <span class="brand-text">TEXTORO</span>
+        <span class="ver brand-version" id="verBadge" title="Current version">v1.1.0</span>
+    </div>
+    <nav class="tabs studio-tab-row" role="tablist">
+        <button class="tab square-icon-btn studio-tab-btn active" role="tab" aria-selected="true" data-tab="type" aria-label="TYPE" title="Typewriter — Text Animation"><i class="ph-bold ph-textbox"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="box" aria-label="BOX" title="Box — Dynamic Shape & Padding"><i class="ph-bold ph-bounding-box"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="presets" aria-label="PRESETS" title="Presets — Templates & Styles"><i class="ph-bold ph-sparkle"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="inspector" aria-label="CONTROL" title="Control — Live Layer Inspector"><i class="ph-bold ph-sliders"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="markers" aria-label="MARKERS" title="Markers — Timing & Cues"><i class="ph-bold ph-bookmark-simple"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="motion" aria-label="MOTION" title="Motion — Kinematics & Physics"><i class="ph-bold ph-wave-sine"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="settings" aria-label="SETTINGS" title="Settings — Configuration"><i class="ph-bold ph-gear-six"></i></button>
+    </nav>
+</header>
+
+<!-- CONTENT -->
+<main class="content">
+
+<!-- TYPE PANEL -->
+<section class="panel active" id="panel-type">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeWordMode" title="Word-by-Word Reveal Mode" aria-label="Word Mode"><i class="ph-bold ph-text-aa"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeReverse" title="Reverse Typing Effect (Delete Mode)" aria-label="Reverse"><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeNoOut" title="Disable OUT Animation (No Out)" aria-label="No Out"><i class="ph-bold ph-eye-slash"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeCursor" title="Show Blinking Cursor" aria-label="Cursor"><i class="ph-bold ph-cursor-text"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeCursorBefore" title="Place Cursor Before Text" aria-label="Cursor Before Text"><i class="ph-bold ph-arrow-line-left"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeBlur" title="Toggle Kinetic Type Blur" aria-label="Type Blur"><i class="ph-bold ph-drop"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeBlurOut" title="Blur Out — Smooth Type Blur Settle during OUT" aria-label="Blur Out"><i class="ph-bold ph-drop-half"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeTextColor" title="Override Text Color (Enable Custom Color)" aria-label="Override Text Color"><i class="ph-bold ph-text-t"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subTypeExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+<!-- State Backing Inputs for Typewriter SubBar Toggles -->
+<div class="sr-only-controls" hidden>
+    <input type="checkbox" id="chkWordMode">
+    <input type="checkbox" id="chkReverse">
+    <input type="checkbox" id="chkNoOut">
+    <input type="checkbox" id="chkCursor" checked>
+    <input type="checkbox" id="chkCursorBefore">
+    <input type="checkbox" id="chkBlurOut" checked>
+    <input type="checkbox" id="chkTextColor">
+</div>
+<!-- 1. Text & Direction -->
+<div class="studio-card">
+    <div class="card-header-studio">
+        <span class="card-title-studio"><i class="ph-bold ph-textbox"></i> TEXT INPUT & DIRECTION
+        </span>
+    </div>
+    <textarea id="txtInput" class="ta studio-textarea" placeholder="Type text here..." title="Enter text to animate" rows="2"></textarea>
+    <div class="studio-row-split mt-6">
+        <div class="tg studio-btn-group">
+            <button type="button" class="tb active square-icon-btn" id="btnLTR" title="Left to Right (English)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-left"></i></button>
+            <button type="button" class="tb square-icon-btn" id="btnRTL" title="Right to Left (Arabic)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-right"></i></button>
+        </div>
+        <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
+            <i class="ph-bold ph-palette color-swatch-icon"></i>
+            <input type="color" id="colorText" class="ci" value="#ffffff" title="Text Color">
+        </div>
+        <div class="studio-btn-group">
+            <button type="button" class="square-icon-btn ib" id="btnGetText" title="Get text from active layer"><i class="ph-bold ph-download-simple"></i></button>
+            <button type="button" class="square-icon-btn ib" id="btnUpdateText" title="Update layer text"><i class="ph-bold ph-upload-simple"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Timing Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="type-timing-header">
+        <span class="card-title-studio"><i class="ph-bold ph-clock"></i> TIMING & CUES (SECONDS)
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="type-timing-content" class="collapsible-content">
+    <div class="metrics-grid-4">
+        <div class="precision-input-box" title="IN Start Time (s)">
+            <span class="p-label" title="IN Start Cue (s)"><i class="ph-bold ph-sign-in"></i><small>S</small></span>
+            <input type="number" id="numInStart" class="ni" value="2" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End Time (s)">
+            <span class="p-label" title="IN End Cue (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
+            <input type="number" id="numInEnd" class="ni" value="3" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT Start Time (s)">
+            <span class="p-label" title="OUT Start Cue (s)"><i class="ph-bold ph-sign-out"></i><small>S</small></span>
+            <input type="number" id="numOutStart" class="ni" value="6" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT End Time (s)">
+            <span class="p-label" title="OUT End Cue (s)"><i class="ph-bold ph-sign-out"></i><small>E</small></span>
+            <input type="number" id="numOutEnd" class="ni" value="7" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 3. Cursor & Blink Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="type-cursor-header">
+        <span class="card-title-studio"><i class="ph-bold ph-cursor-text"></i> CURSOR & BLINK DYNAMICS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="type-cursor-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <div class="precision-select-box" style="flex: 1;" title="Cursor Shape / Symbol">
+                <span class="p-label" title="Cursor shape / symbol"><i class="ph-bold ph-cursor-text"></i></span>
+                <select id="selCursorType" class="sel" title="Cursor shape / symbol">
+                    <option value="0">| Bar</option>
+                    <option value="1">_ Underscore</option>
+                    <option value="2">█ Solid Block</option>
+                    <option value="3">▌ Half Block</option>
+                    <option value="4">▎ Thin Block</option>
+                    <option value="5">● Circle Dot</option>
+                    <option value="6">◆ Diamond</option>
+                    <option value="custom">Custom</option>
+                </select>
+                <input type="text" id="txtCustomCursor" class="ti" style="width:36px;display:none" placeholder="▶" maxlength="2" title="Type custom cursor symbol">
+            </div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Cursor Color" title="Cursor Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="colorCursor" class="ci" value="#ffffff" title="Cursor Color">
+            </div>
+        </div>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-input-box" title="Cursor Spacing (px)">
+                <span class="p-label" title="Cursor Spacing (spaces)"><i class="ph-bold ph-arrows-horizontal"></i></span>
+                <input type="number" id="numCursorSpacing" class="ni" value="0" step="1" min="0">
+                <span class="unit-tag">sp</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Blink Speed (Hz)">
+                <span class="p-label" title="Blink Rate (Hz)"><i class="ph-bold ph-speedometer"></i></span>
+                <input type="number" id="numBlinkSpeed" class="ni" value="2" step="0.5" min="0.1">
+                <span class="unit-tag">Hz</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-input-box" title="Blink Start Time (s)">
+                <span class="p-label" title="Blink Start Time (s)"><i class="ph-bold ph-timer"></i><small>S</small></span>
+                <input type="number" id="numBlinkStart" class="ni" value="1" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Blink End Time (s)">
+                <span class="p-label" title="Blink End Time (s)"><i class="ph-bold ph-timer"></i><small>E</small></span>
+                <input type="number" id="numBlinkEnd" class="ni" value="10" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+
+    </div>
+</div>
+
+<!-- 4. Style & Dynamics Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="type-advanced-header">
+        <span class="card-title-studio"><i class="ph-bold ph-chart-line-up"></i> TYPING DYNAMICS & EASING
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="type-advanced-content" class="collapsible-content">
+        <div class="studio-slider-row" title="Random speed variation (0-100%)">
+            <span class="slider-label">RANDOM SPEED</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeRandom" class="sl" value="0" min="0" max="100">
+            </div>
+            <span class="sv slider-val-badge" id="valRandom">0%</span>
+        </div>
+        <div class="studio-slider-row mt-6" title="Kinetic Blur Reveal (0-50px)">
+            <span class="slider-label"><i class="ph-bold ph-drop" style="margin-right:3px;"></i>TYPE BLUR</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeTypeBlur" class="sl" value="0" min="0" max="100" step="1">
+            </div>
+            <span class="sv slider-val-badge" id="valTypeBlur">0px</span>
+        </div>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-select-box">
+                <span class="p-label" title="Easing curve"><i class="ph-bold ph-wave-sine"></i></span>
+                <select id="selEasingType" class="sel" title="Easing curve">
+                    <option value="0">Linear</option>
+                    <option value="1" selected>Ease Out</option>
+                    <option value="2">Ease In</option>
+                    <option value="3">Ease In-Out</option>
+                </select>
+            </div>
+            <div class="precision-input-box" title="Easing strength (0-100%)">
+                <span class="p-label" title="Easing strength (0-100%)"><i class="ph-bold ph-lightning"></i></span>
+                <input type="number" id="numEasingStrength" class="ni" value="100" step="10" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Multi-line Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="type-multilines-header">
+        <span class="card-title-studio"><i class="ph-bold ph-rows"></i> MULTI-LINE & STAGGER
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="type-multilines-content" class="collapsible-content">
+        <div class="metrics-grid-2">
+            <div class="precision-input-box" title="Line Spacing (px)">
+                <span class="p-label" title="Line Spacing (px)"><i class="ph-bold ph-arrows-vertical"></i></span>
+                <input type="number" id="numLineSpacing" class="ni" value="10" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Stagger Delay (seconds)">
+                <span class="p-label" title="Stagger Delay (seconds)"><i class="ph-bold ph-clock"></i></span>
+                <input type="number" id="numStagger" class="ni" value="0.5" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+        <div class="studio-row-split mt-6">
+            <div class="tg studio-btn-group">
+                <button type="button" class="tb" id="btnAlignLeft" title="Align Left"><i class="ph-bold ph-text-align-left"></i></button>
+                <button type="button" class="tb active" id="btnAlignCenter" title="Align Center"><i class="ph-bold ph-text-align-center"></i></button>
+                <button type="button" class="tb" id="btnAlignRight" title="Align Right"><i class="ph-bold ph-text-align-right"></i></button>
+            </div>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Delete Original Layer Upon Split" aria-label="Delete Original">
+                <input type="checkbox" id="chkDeleteOriginal">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-trash"></i>
+                </span>
+            </label>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- BOX PANEL -->
+<section class="panel" id="panel-box">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn" id="subBox4Corners" title="Toggle Independent 4 Corners Mode" aria-label="4 Corners"><i class="ph-bold ph-corners-out"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleFill" title="Toggle Box Fill Visibility" aria-label="Toggle Fill"><i class="ph-bold ph-paint-bucket"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleStroke" title="Toggle Box Stroke / Border" aria-label="Toggle Stroke"><i class="ph-bold ph-square"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subBoxLockSize" title="Toggle Lock Box Dimensions" aria-label="Lock Size"><i class="ph-bold ph-lock-simple"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subBoxExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+<!-- State Backing Inputs for Box SubBar Toggles -->
+<div class="sr-only-controls" hidden>
+    <input type="checkbox" id="chk4Corners">
+    <input type="checkbox" id="chkLockSize">
+</div>
+<!-- 0. Master Box Opacity Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-opacity-header">
+        <span class="card-title-studio"><i class="ph-bold ph-drop-half-bottom"></i> BOX OPACITY
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-opacity-content" class="collapsible-content">
+        <div class="studio-slider-row" title="Master Box Opacity (0-100%) - controls both Fill & Stroke together">
+            <span class="slider-label"><i class="ph-bold ph-drop"></i> MASTER</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeBoxOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <div class="precision-input-box slider-num-box" title="Master Box Opacity (%)">
+                <input type="number" id="numBoxOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 1. Padding Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-padding-header">
+        <span class="card-title-studio"><i class="ph-bold ph-frame-corners"></i> PADDING (PX)
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-padding-content" class="collapsible-content">
+    <div class="metrics-grid-4">
+        <div class="precision-input-box" title="Padding Left (px)">
+            <span class="p-label" title="Padding Left (px)"><i class="ph-bold ph-arrow-line-left"></i></span>
+            <input type="number" id="numPadL" class="ni" value="40" step="5" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Padding Right (px)">
+            <span class="p-label" title="Padding Right (px)"><i class="ph-bold ph-arrow-line-right"></i></span>
+            <input type="number" id="numPadR" class="ni" value="40" step="5" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Padding Top (px)">
+            <span class="p-label" title="Padding Top (px)"><i class="ph-bold ph-arrow-line-up"></i></span>
+            <input type="number" id="numPadT" class="ni" value="20" step="5" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Padding Bottom (px)">
+            <span class="p-label" title="Padding Bottom (px)"><i class="ph-bold ph-arrow-line-down"></i></span>
+            <input type="number" id="numPadB" class="ni" value="20" step="5" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 2. Corner Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-corner-header">
+        <span class="card-title-studio"><i class="ph-bold ph-corners-out"></i> CORNER RADIUS (PX)
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-corner-content" class="collapsible-content">
+    <div id="singleCornerRow">
+        <div class="precision-input-box" title="Uniform corner radius">
+            <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
+            <input type="number" id="numCorner" class="ni" value="15" step="1" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <div id="fourCornersRow" class="metrics-grid-4" style="display:none">
+        <div class="precision-input-box" title="Top-Left Corner (px)">
+            <span class="p-label" title="Top-Left Corner (px)"><i class="ph-bold ph-arrow-up-left"></i></span>
+            <input type="number" id="numCornerTL" class="ni" value="15" step="1" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Top-Right Corner (px)">
+            <span class="p-label" title="Top-Right Corner (px)"><i class="ph-bold ph-arrow-up-right"></i></span>
+            <input type="number" id="numCornerTR" class="ni" value="15" step="1" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Bottom-Left Corner (px)">
+            <span class="p-label" title="Bottom-Left Corner (px)"><i class="ph-bold ph-arrow-down-left"></i></span>
+            <input type="number" id="numCornerBL" class="ni" value="15" step="1" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Bottom-Right Corner (px)">
+            <span class="p-label" title="Bottom-Right Corner (px)"><i class="ph-bold ph-arrow-down-right"></i></span>
+            <input type="number" id="numCornerBR" class="ni" value="15" step="1" min="0">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 3. Stroke & Border Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-stroke-header">
+        <span class="card-title-studio"><i class="ph-bold ph-paint-brush-broad"></i> STROKE & OUTLINE
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-stroke-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex: 1;" title="Stroke width (px)">
+                <span class="p-label" title="Stroke width (px)"><i class="ph-bold ph-ruler"></i></span>
+                <input type="number" id="numStrokeW" class="ni" value="2" step="1" min="0">
+                <span class="unit-tag">px</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" style="flex: 1;" title="Stroke opacity (%)">
+                <span class="p-label" title="Stroke opacity (%)"><i class="ph-bold ph-drop"></i></span>
+                <input type="number" id="numStrokeOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Stroke Color" title="Stroke Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="colorStroke" class="ci" value="#ffffff" title="Stroke Color">
+            </div>
+        </div>
+        <div class="studio-slider-row mt-6" title="Stroke opacity slider (0-100%)">
+            <span class="slider-label">STROKE OP</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeStrokeOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <span class="sv slider-val-badge" id="valStrokeOp">100%</span>
+        </div>
+        <div class="icon-toggle-strip mt-6" title="Enable / Disable Stroke per Box Side">
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Top Stroke" aria-label="Top Stroke">
+                <input type="checkbox" id="chkStrokeTop" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-top"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Right Stroke" aria-label="Right Stroke">
+                <input type="checkbox" id="chkStrokeRight" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-right"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Bottom Stroke" aria-label="Bottom Stroke">
+                <input type="checkbox" id="chkStrokeBottom" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-bottom"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Left Stroke" aria-label="Left Stroke">
+                <input type="checkbox" id="chkStrokeLeft" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-left"></span></span>
+            </label>
+        </div>
+        <div class="stroke-option-row" title="Align Stroke relative to box path">
+            <span class="stroke-option-label">ALIGN</span>
+            <input type="hidden" id="numStrokeAlign" value="0">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeAlign" data-seg-val="0" title="Align Stroke to Center" aria-label="Align Stroke Center">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4 12V4H12" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" opacity="0.55"/><path d="M4 12V4H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeAlign" data-seg-val="1" title="Align Stroke to Inside" aria-label="Align Stroke Inside">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M6.5 12V6.5H12" stroke="currentColor" stroke-width="4" stroke-linejoin="miter" opacity="0.6"/><path d="M2.5 12.5V2.5H12.5" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeAlign" data-seg-val="2" title="Align Stroke to Outside" aria-label="Align Stroke Outside">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M3.5 12V3.5H12" stroke="currentColor" stroke-width="4" stroke-linejoin="miter" opacity="0.6"/><path d="M6.5 12V6.5H12" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="stroke-option-row" title="Stroke Line Cap style">
+            <span class="stroke-option-label">CAP</span>
+            <input type="hidden" id="numStrokeCap" value="1">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H8" stroke="currentColor" stroke-width="6" stroke-linecap="butt" opacity="0.65"/><circle cx="8" cy="7" r="1.4" fill="currentColor"/><line x1="8" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeCap" data-seg-val="3" title="Projecting Cap" aria-label="Projecting Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="square" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="stroke-option-row" title="Stroke Corner Join style">
+            <span class="stroke-option-label">CORNER</span>
+            <input type="hidden" id="numStrokeJoin" value="1">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="miter" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="round" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeJoin" data-seg-val="3" title="Bevel Join" aria-label="Bevel Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="bevel" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-input-box" title="Dash pattern length">
+                <span class="p-label" title="Dash pattern length (px)"><i class="ph-bold ph-circle-dashed"></i></span>
+                <input type="number" id="numStrokeDash" class="ni" value="0" step="5" min="0">
+                <span class="unit-tag">px</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Gap between dashes">
+                <span class="p-label" title="Gap between dashes (px)"><i class="ph-bold ph-arrows-left-right"></i></span>
+                <input type="number" id="numStrokeGap" class="ni" value="0" step="5" min="0">
+                <span class="unit-tag">px</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Fill & Color Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-fill-header">
+        <span class="card-title-studio"><i class="ph-bold ph-paint-bucket"></i> FILL & BACKGROUND
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-fill-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex: 1;" title="Fill opacity (%)">
+                <span class="p-label" title="Fill opacity (%)"><i class="ph-bold ph-drop"></i></span>
+                <input type="number" id="numFillOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Fill Color" title="Fill Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="colorFill" class="ci" value="#3366e6" title="Fill Color">
+            </div>
+        </div>
+        <div class="studio-slider-row mt-6" title="Fill opacity slider (0-100%)">
+            <span class="slider-label">FILL OP</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeFillOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <span class="sv slider-val-badge" id="valFillOp">100%</span>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Trim Paths Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="box-trim-header">
+        <span class="card-title-studio"><i class="ph-bold ph-scissors"></i> TRIM PATHS (ANIMATION)
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="box-trim-content" class="collapsible-content">
+        <div class="metrics-grid-2">
+            <div class="precision-input-box" title="Trim start %">
+                <span class="p-label" title="Trim start %"><i class="ph-bold ph-play"></i></span>
+                <input type="number" id="numTrimStart" class="ni" value="0" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Trim end %">
+                <span class="p-label" title="Trim end %"><i class="ph-bold ph-stop"></i></span>
+                <input type="number" id="numTrimEnd" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-input-box" title="Trim offset rotation angle">
+                <span class="p-label" title="Trim offset angle (°)"><i class="ph-bold ph-arrows-clockwise"></i></span>
+                <input type="number" id="numTrimOffset" class="ni" value="0" step="15" min="-360" max="360">
+                <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Path expansion / contraction offset">
+                <span class="p-label" title="Path expansion / contraction offset (px)"><i class="ph-bold ph-arrows-out-simple"></i></span>
+                <input type="number" id="numPathOffset" class="ni" value="0" step="2">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+    </div>
+</div>
+</section>
+
+<section class="panel" id="panel-presets">
+<!-- Secondary SubBar (Fixed Filter & Search - Responsive 2-Row Studio Layout) -->
+<div class="panel-subbar presets-sticky-subbar">
+    <!-- Row 1: 6 Pillar Filter Badges & Quick Action Buttons -->
+    <div class="presets-filter-row">
+        <div class="presets-filter studio-icon-filter-bar">
+            <button class="filter-btn active square-icon-btn subbar-btn" data-filter="all" title="All Presets" aria-label="All Presets"><i class="ph-bold ph-squares-four"></i></button>
+            <button class="filter-btn type square-icon-btn subbar-btn" data-filter="type" title="Text Presets (Typewriter)" aria-label="Text"><i class="ph-bold ph-textbox"></i></button>
+            <button class="filter-btn box square-icon-btn subbar-btn" data-filter="box" title="Box Presets (Shape, Stroke & Fill)" aria-label="Box"><i class="ph-bold ph-bounding-box"></i></button>
+            <button class="filter-btn motion square-icon-btn subbar-btn" data-filter="motion" title="Motion Presets (Kinematics & Physics)" aria-label="Motion"><i class="ph-bold ph-wave-sine"></i></button>
+            <button class="filter-btn custom square-icon-btn subbar-btn" data-filter="custom" title="User Saved Presets (Custom)" aria-label="Custom"><i class="ph-bold ph-floppy-disk"></i></button>
+            <button class="filter-btn fav square-icon-btn subbar-btn" data-filter="favorites" title="Favorites" aria-label="Favorites"><i class="ph-bold ph-star"></i></button>
+        </div>
+        <div class="presets-actions-right">
+            <button class="ib square-icon-btn subbar-btn" id="presetsWithTypewriterBtn" title="Optional: Enable Typewriter automatically when applying Box presets" aria-label="Include Typewriter" aria-pressed="false"><i class="ph-bold ph-textbox"></i></button>
+        </div>
+    </div>
+
+    <!-- Row 2: Full-Width Search & Sort Bar -->
+    <div class="presets-search">
+        <i class="ph-bold ph-magnifying-glass presets-search-icon"></i>
+        <input type="text" id="presetsSearchInput" class="ti" placeholder="Search presets (name, tags, category)..." title="Search presets">
+        <button class="ib presets-search-clear" id="presetsSearchClear" title="Clear search" style="display:none"><i class="ph-bold ph-x"></i></button>
+        <button class="ib presets-sort-toggle square-icon-btn subbar-btn" id="presetsSortToggle" title="Sort A-Z / Z-A"><i class="ph-bold ph-sort-ascending"></i></button>
+        <button class="ib" id="presetsRefreshBtn" title="Refresh presets"><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
+    </div>
+</div>
+
+<!-- Presets List -->
+<div class="presets-list" id="presetsListContainer">
+<!-- Dynamically populated -->
+</div>
+
+<!-- Action Buttons -->
+<div class="presets-actions">
+<button class="btn-s" id="openPresetsFolderBtn" title="Open presets folder" style="display:inline-flex;align-items:center;gap:6px;"><i class="ph-bold ph-folder-open"></i> Presets Folder</button>
+</div>
+</section>
+
+<!-- INSPECTOR PANEL -->
+<section class="panel" id="panel-inspector">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn" id="subInspScrollType" title="Scroll to Typewriter Controls" aria-label="Type Controls"><i class="ph-bold ph-text-t"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subInspScrollBox" title="Scroll to Box Shape Controls" aria-label="Box Controls"><i class="ph-bold ph-bounding-box"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subInspScrollMotion" title="Scroll to Motion Controls" aria-label="Motion Controls"><i class="ph-bold ph-wave-sine"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subInspExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+<!-- Layer Header -->
+<div class="inspector-header studio-layer-bar" title="Selected layer information">
+    <div class="studio-layer-info">
+        <div class="inspector-icon studio-layer-icon" title="Layer type">
+            <i class="ph-bold ph-stack"></i>
+        </div>
+        <div class="studio-layer-meta">
+            <span class="inspector-name studio-layer-name" id="inspLayerName" title="Layer name">No Selection</span>
+            <span class="studio-layer-badge" id="inspLayerType"></span>
+        </div>
+    </div>
+    <button type="button" class="square-icon-btn" id="btnInspRefresh" title="Refresh values from layer"><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
+</div>
+
+<!-- 0. QUICK TEXT COLOR (shown when layer has no Typewriter controls) -->
+<div id="inspQuickTextColor" class="studio-card inspector-card" style="display:none">
+    <div class="card-header-studio" style="margin-bottom:0 !important;">
+        <span class="card-title-studio"><i class="ph-bold ph-palette"></i> TEXT COLOR
+        </span>
+        <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
+            <i class="ph-bold ph-palette color-swatch-icon"></i>
+            <input type="color" id="inspStandaloneTextColor" class="ci" value="#ffffff" title="Text Color">
+        </div>
+    </div>
+</div>
+
+<!-- 1. TYPEWRITER SECTION -->
+<div id="inspTypewriter" class="studio-card inspector-card" style="display:none">
+    <div class="card-header-studio collapsible-header" id="insp-tw-header">
+        <span class="card-title-studio"><i class="ph-bold ph-text-t"></i> TYPE CONTROLS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="insp-tw-content" class="collapsible-content">
+        <!-- Row 1: 6 Compact Icon Toggles -->
+        <div class="icon-toggle-strip mb-6">
+            <label class="studio-toggle-chip icon-toggle-chip" title="Auto-Animate Based on Markers (TW Auto)" aria-label="Auto">
+                <input type="checkbox" id="inspTwAuto" checked>
+                <span class="chip-inner">
+                    <i class="ph-bold ph-magic-wand"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Reverse Typing Direction (Delete Effect)" aria-label="Reverse">
+                <input type="checkbox" id="inspTwReverse">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Type Word-by-Word Mode" aria-label="Word Mode">
+                <input type="checkbox" id="inspWordMode">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-text-aa"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Show / Hide Blinking Cursor" aria-label="Show Cursor">
+                <input type="checkbox" id="inspShowCursor" checked>
+                <span class="chip-inner">
+                    <i class="ph-bold ph-cursor-text"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Place Cursor Before Text" aria-label="Cursor Before">
+                <input type="checkbox" id="inspCursorBefore">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-arrow-line-left"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Blur Out — Apply smooth Type Blur settle during OUT phase" aria-label="Blur Out">
+                <input type="checkbox" id="inspBlurOut" checked>
+                <span class="chip-inner">
+                    <i class="ph-bold ph-drop-half"></i>
+                </span>
+            </label>
+        </div>
+
+        <!-- Row 2: Progress, Random Speed & Text Color -->
+        <div class="studio-combo-row mb-6">
+            <div class="precision-input-box" style="flex: 1;" title="Typewriter animation progress (0-100%)">
+                <span class="p-label" title="Typewriter progress %"><i class="ph-bold ph-chart-line-up"></i></span>
+                <input type="number" id="inspTwProgress" class="ni" value="0" step="1" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" style="flex: 1;" title="Random speed variation (0-100%)">
+                <span class="p-label" title="Random speed variation %"><i class="ph-bold ph-shuffle"></i></span>
+                <input type="number" id="inspRandomSpeed" class="ni" value="0" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="inspTextColor" class="ci" value="#ffffff" title="Text Color">
+            </div>
+        </div>
+
+        <!-- Row 3: Cursor Spacing, Blink Speed & Cursor Color -->
+        <div class="studio-combo-row mb-6">
+            <div class="precision-input-box" style="flex: 1;" title="Space between cursor and text">
+                <span class="p-label" title="Cursor spacing (spaces)"><i class="ph-bold ph-arrows-horizontal"></i></span>
+                <input type="number" id="inspCursorSpacing" class="ni" value="0" step="1" min="0">
+                <span class="unit-tag">sp</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" style="flex: 1;" title="Cursor blink speed (blinks per second)">
+                <span class="p-label" title="Cursor blink speed (Hz)"><i class="ph-bold ph-speedometer"></i></span>
+                <input type="number" id="inspBlinkSpeed" class="ni" value="2" step="0.5" min="0.1">
+                <span class="unit-tag">Hz</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Cursor Color" title="Cursor Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="inspCursorColor" class="ci" value="#ffffff" title="Cursor Color">
+            </div>
+        </div>
+
+        <!-- Row 4: Type Blur & Easing -->
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex: 0.9;" title="Kinetic Blur Reveal (0-50px)">
+                <span class="p-label" title="Type Blur (px)"><i class="ph-bold ph-drop"></i></span>
+                <input type="number" id="inspTypeBlur" class="ni" value="0" step="5" min="0" max="100">
+                <span class="unit-tag">px</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-select-box" style="flex: 1.25;" title="Animation easing curve">
+                <span class="p-label" title="Animation easing curve"><i class="ph-bold ph-wave-sine"></i></span>
+                <select id="inspEasingType" class="sel">
+                    <option value="0">Linear</option>
+                    <option value="1">Ease Out</option>
+                    <option value="2">Ease In</option>
+                    <option value="3">Ease In-Out</option>
+                </select>
+            </div>
+            <div class="precision-input-box" style="flex: 0.9;" title="Easing strength (0-100%)">
+                <span class="p-label" title="Easing strength (0-100%)"><i class="ph-bold ph-lightning"></i></span>
+                <input type="number" id="inspEasingStrength" class="ni" value="100" step="10" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. BOX SECTION -->
+<div id="inspBox" class="studio-card inspector-card" style="display:none">
+    <div class="card-header-studio collapsible-header" id="insp-box-header">
+        <span class="card-title-studio"><i class="ph-bold ph-bounding-box"></i> BOX PROPERTIES
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="insp-box-content" class="collapsible-content">
+        <!-- Padding -->
+        <div class="studio-sub-header">PADDING (PX)</div>
+        <div class="metrics-grid-4 mb-6">
+            <div class="precision-input-box" title="Left padding (px)">
+                <span class="p-label" title="Left padding (px)"><i class="ph-bold ph-arrow-line-left"></i></span>
+                <input type="number" id="inspPadL" class="ni" value="40" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Right padding (px)">
+                <span class="p-label" title="Right padding (px)"><i class="ph-bold ph-arrow-line-right"></i></span>
+                <input type="number" id="inspPadR" class="ni" value="40" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Top padding (px)">
+                <span class="p-label" title="Top padding (px)"><i class="ph-bold ph-arrow-line-up"></i></span>
+                <input type="number" id="inspPadT" class="ni" value="20" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Bottom padding (px)">
+                <span class="p-label" title="Bottom padding (px)"><i class="ph-bold ph-arrow-line-down"></i></span>
+                <input type="number" id="inspPadB" class="ni" value="20" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+
+        <!-- Corner -->
+        <div class="studio-sub-header">CORNER RADIUS (PX)</div>
+        <div class="metrics-grid-4 mb-6" id="insp4CornersRow">
+            <div class="precision-input-box" title="Top-Left radius">
+                <span class="p-label" title="Top-Left radius (px)"><i class="ph-bold ph-arrow-up-left"></i></span>
+                <input type="number" id="inspCornerTL" class="ni" value="15" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Top-Right radius">
+                <span class="p-label" title="Top-Right radius (px)"><i class="ph-bold ph-arrow-up-right"></i></span>
+                <input type="number" id="inspCornerTR" class="ni" value="15" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Bottom-Left radius">
+                <span class="p-label" title="Bottom-Left radius (px)"><i class="ph-bold ph-arrow-down-left"></i></span>
+                <input type="number" id="inspCornerBL" class="ni" value="15" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Bottom-Right radius">
+                <span class="p-label" title="Bottom-Right radius (px)"><i class="ph-bold ph-arrow-down-right"></i></span>
+                <input type="number" id="inspCornerBR" class="ni" value="15" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+        <div id="inspSingleCornerRow" class="mb-6" style="display:none">
+            <div class="precision-input-box" title="Uniform corner radius (px)">
+                <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
+                <input type="number" id="inspCorner" class="ni" value="15" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+
+        <!-- Stroke -->
+        <div class="studio-sub-header">STROKE & BORDER</div>
+        <div class="studio-combo-row mb-6">
+            <div class="precision-input-box" style="flex: 1;" title="Stroke width (px)">
+                <span class="p-label" title="Stroke width (px)"><i class="ph-bold ph-ruler"></i></span>
+                <input type="number" id="inspStrokeW" class="ni" value="2" step="1" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" style="flex: 1;" title="Stroke opacity %">
+                <span class="p-label" title="Stroke opacity (%)"><i class="ph-bold ph-drop"></i></span>
+                <input type="number" id="inspStrokeOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Stroke Color" title="Stroke Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="inspStrokeColor" class="ci" value="#ffffff" title="Stroke Color">
+            </div>
+        </div>
+        <div class="studio-slider-row mb-6" title="Stroke opacity slider (0-100%)">
+            <span class="slider-label">STROKE OP</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeInspStrokeOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <span class="sv slider-val-badge" id="valInspStrokeOp">100%</span>
+        </div>
+        <div class="icon-toggle-strip mb-6" title="Enable / Disable Stroke per Box Side">
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Top Stroke" aria-label="Top Stroke">
+                <input type="checkbox" id="inspStrokeTop" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-top"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Right Stroke" aria-label="Right Stroke">
+                <input type="checkbox" id="inspStrokeRight" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-right"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Bottom Stroke" aria-label="Bottom Stroke">
+                <input type="checkbox" id="inspStrokeBottom" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-bottom"></span></span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Left Stroke" aria-label="Left Stroke">
+                <input type="checkbox" id="inspStrokeLeft" checked>
+                <span class="chip-inner"><span class="side-edge-icon side-left"></span></span>
+            </label>
+        </div>
+        <div class="stroke-option-row mb-6" title="Align Stroke relative to box path">
+            <span class="stroke-option-label">ALIGN</span>
+            <input type="hidden" id="inspStrokeAlign" value="0">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeAlign" data-seg-val="0" title="Align Stroke to Center" aria-label="Align Stroke Center">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4 12V4H12" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" opacity="0.55"/><path d="M4 12V4H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeAlign" data-seg-val="1" title="Align Stroke to Inside" aria-label="Align Stroke Inside">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M6.5 12V6.5H12" stroke="currentColor" stroke-width="4" stroke-linejoin="miter" opacity="0.6"/><path d="M2.5 12.5V2.5H12.5" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeAlign" data-seg-val="2" title="Align Stroke to Outside" aria-label="Align Stroke Outside">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M3.5 12V3.5H12" stroke="currentColor" stroke-width="4" stroke-linejoin="miter" opacity="0.6"/><path d="M6.5 12V6.5H12" stroke="currentColor" stroke-width="1.3"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="stroke-option-row mb-6" title="Stroke Line Cap style">
+            <span class="stroke-option-label">CAP</span>
+            <input type="hidden" id="inspStrokeCap" value="1">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H8" stroke="currentColor" stroke-width="6" stroke-linecap="butt" opacity="0.65"/><circle cx="8" cy="7" r="1.4" fill="currentColor"/><line x1="8" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeCap" data-seg-val="3" title="Projecting Cap" aria-label="Projecting Cap">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="square" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="stroke-option-row mb-6" title="Stroke Corner Join style">
+            <span class="stroke-option-label">CORNER</span>
+            <input type="hidden" id="inspStrokeJoin" value="1">
+            <div class="icon-toggle-strip">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="miter" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="round" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeJoin" data-seg-val="3" title="Bevel Join" aria-label="Bevel Join">
+                    <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="bevel" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="metrics-grid-2 mb-6">
+            <div class="precision-input-box" title="Dash length (px)">
+                <span class="p-label" title="Dash length (px)"><i class="ph-bold ph-circle-dashed"></i></span>
+                <input type="number" id="inspStrokeDash" class="ni" value="0" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Gap between dashes (px)">
+                <span class="p-label" title="Gap between dashes (px)"><i class="ph-bold ph-arrows-left-right"></i></span>
+                <input type="number" id="inspStrokeGap" class="ni" value="0" step="5" min="0">
+                <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+
+        <!-- Fill & Size Lock -->
+        <div class="studio-sub-header">FILL & OPACITY</div>
+        <div class="studio-combo-row mb-6">
+            <div class="precision-input-box" style="flex: 1;" title="Fill opacity %">
+                <span class="p-label" title="Fill opacity (%)"><i class="ph-bold ph-drop"></i></span>
+                <input type="number" id="inspFillOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Fill Color" title="Fill Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="inspFillColor" class="ci" value="#3366e6" title="Fill Color">
+            </div>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Lock Box Size (Prevent Auto-Resize)" aria-label="Lock Size">
+                <input type="checkbox" id="inspLockSize">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-lock-simple"></i>
+                </span>
+            </label>
+        </div>
+        <div class="studio-slider-row mb-6" title="Fill opacity slider (0-100%)">
+            <span class="slider-label">FILL OP</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeInspFillOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <span class="sv slider-val-badge" id="valInspFillOp">100%</span>
+        </div>
+        <div class="studio-slider-row" title="Master Box Opacity (0-100%) - controls both Fill & Stroke">
+            <span class="slider-label"><i class="ph-bold ph-drop-half-bottom"></i> BOX OP</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="rangeInspBoxOp" class="sl" value="100" min="0" max="100" step="1">
+            </div>
+            <div class="precision-input-box slider-num-box" title="Master Box Opacity (%)">
+                <input type="number" id="inspBoxOp" class="ni" value="100" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. MOTION SECTION -->
+<div id="inspMotion" class="studio-card inspector-card" style="display:none">
+    <div class="card-header-studio collapsible-header" id="insp-motion-header">
+        <span class="card-title-studio"><i class="ph-bold ph-wave-sine"></i> MOTION DYNAMICS
+        </span>
+        <div class="studio-btn-group" style="margin-left:auto; margin-right:6px;">
+            <button type="button" class="square-icon-btn" id="btnInspSaveMotion" title="Save current Motion settings as preset"><i class="ph-bold ph-floppy-disk"></i></button>
+        </div>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="insp-motion-content" class="collapsible-content">
+        <!-- Timing -->
+        <div class="studio-sub-header">TIMING (SECONDS)</div>
+        <div class="metrics-grid-4 mb-6">
+            <div class="precision-input-box" title="Motion IN Start (s)">
+                <span class="p-label" title="Motion IN Start (s)"><i class="ph-bold ph-sign-in"></i><small>S</small></span>
+                <input type="number" id="inspMotionInStart" class="ni" value="0" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Motion IN End (s)">
+                <span class="p-label" title="Motion IN End (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
+                <input type="number" id="inspMotionInEnd" class="ni" value="1" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Motion OUT Start (-1 = off)">
+                <span class="p-label" title="Motion OUT Start (-1 = off)"><i class="ph-bold ph-sign-out"></i><small>S</small></span>
+                <input type="number" id="inspMotionOutStart" class="ni" value="-1" step="0.1">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            <div class="precision-input-box" title="Motion OUT End (-1 = off)">
+                <span class="p-label" title="Motion OUT End (-1 = off)"><i class="ph-bold ph-sign-out"></i><small>E</small></span>
+                <input type="number" id="inspMotionOutEnd" class="ni" value="-1" step="0.1">
+                <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+        <!-- Motion Timing Source / Sync Mode -->
+        <div class="mb-6">
+            <div class="precision-select-box" style="width:100%;" title="Motion Timing Source">
+                <span class="p-label" title="Motion Timing Source"><i class="ph-bold ph-link"></i></span>
+                <select id="inspMotionSyncMode" class="sel">
+                    <option value="2">Motion Markers (M_IN / M_OUT)</option>
+                    <option value="1">Sync with Text Markers (IN / OUT)</option>
+                    <option value="0">Manual Timing Sliders</option>
+                </select>
+            </div>
+        </div>
+        <!-- Timing & Mode Row: Segmented IN/OUT Tabs + SYNC in ONE Line -->
+        <div class="mb-6">
+            <div class="inspector-motion-tabs" style="width:100%; margin-bottom:0;">
+                <button type="button" class="inspector-motion-tab active" data-tab="in" title="IN animation values"><i class="ph-bold ph-arrow-square-in" style="margin-right:3px;"></i>IN</button>
+                <button type="button" class="inspector-motion-tab" data-tab="out" title="OUT animation values"><i class="ph-bold ph-arrow-square-out" style="margin-right:3px;"></i>OUT</button>
+            </div>
+        </div>
+
+        <!-- Motion Channels (Single Line 4-Channel Icon Toggles) -->
+        <div class="icon-toggle-strip mb-6">
+            <label class="studio-toggle-chip icon-toggle-chip" title="Enable Position Animation" aria-label="Position">
+                <input type="checkbox" id="inspMotionPosEnable">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-arrows-out-cardinal"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Enable Scale Animation" aria-label="Scale">
+                <input type="checkbox" id="inspMotionScaleEnable">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-arrows-out"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Enable Rotation Animation" aria-label="Rotation">
+                <input type="checkbox" id="inspMotionRotEnable">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-arrow-clockwise"></i>
+                </span>
+            </label>
+            <label class="studio-toggle-chip icon-toggle-chip" title="Enable Opacity Animation" aria-label="Opacity">
+                <input type="checkbox" id="inspMotionOpacityEnable">
+                <span class="chip-inner">
+                    <i class="ph-bold ph-circle-half"></i>
+                </span>
+            </label>
+        </div>
+
+        <!-- IN Tab Content -->
+        <div class="inspector-motion-content" id="inspMotionInContent">
+            <!-- Position IN -->
+            <div class="studio-sub-header">POSITION IN</div>
+            <div class="metrics-grid-4 mb-6">
+                <div class="precision-input-box" title="Position IN From X (px)">
+                    <span class="p-label" title="Position IN From X (px)"><i class="ph-bold ph-play"></i><small>X</small></span>
+                    <input type="number" id="inspMotionPosFromX" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position IN From Y (px)">
+                    <span class="p-label" title="Position IN From Y (px)"><i class="ph-bold ph-play"></i><small>Y</small></span>
+                    <input type="number" id="inspMotionPosFromY" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position IN To X (px)">
+                    <span class="p-label" title="Position IN To X (px)"><i class="ph-bold ph-flag-checkered"></i><small>X</small></span>
+                    <input type="number" id="inspMotionPosToX" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position IN To Y (px)">
+                    <span class="p-label" title="Position IN To Y (px)"><i class="ph-bold ph-flag-checkered"></i><small>Y</small></span>
+                    <input type="number" id="inspMotionPosToY" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Scale IN -->
+            <div class="studio-sub-header">SCALE IN</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Scale IN Start (%)">
+                    <span class="p-label" title="Scale IN Start (%)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionScaleFrom" class="ni" value="100" step="10" min="0">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Scale IN End (%)">
+                    <span class="p-label" title="Scale IN End (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionScaleTo" class="ni" value="100" step="10" min="0">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Rotation IN -->
+            <div class="studio-sub-header">ROTATION IN</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Rotation IN Start (°)">
+                    <span class="p-label" title="Rotation IN Start (°)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionRotFrom" class="ni" value="0" step="15">
+                    <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Rotation IN End (°)">
+                    <span class="p-label" title="Rotation IN End (°)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionRotTo" class="ni" value="0" step="15">
+                    <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Opacity IN -->
+            <div class="studio-sub-header">OPACITY IN</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Opacity IN Start (%)">
+                    <span class="p-label" title="Opacity IN Start (%)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionOpacityFrom" class="ni" value="0" step="10" min="0" max="100">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Opacity IN End (%)">
+                    <span class="p-label" title="Opacity IN End (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionOpacityTo" class="ni" value="100" step="10" min="0" max="100">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+        </div>
+
+        <!-- OUT Tab Content -->
+        <div class="inspector-motion-content" id="inspMotionOutContent" style="display:none">
+            <!-- Position OUT -->
+            <div class="studio-sub-header">POSITION OUT</div>
+            <div class="metrics-grid-4 mb-6">
+                <div class="precision-input-box" title="Position OUT From X (px)">
+                    <span class="p-label" title="Position OUT From X (px)"><i class="ph-bold ph-play"></i><small>X</small></span>
+                    <input type="number" id="inspMotionPosOutFromX" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position OUT From Y (px)">
+                    <span class="p-label" title="Position OUT From Y (px)"><i class="ph-bold ph-play"></i><small>Y</small></span>
+                    <input type="number" id="inspMotionPosOutFromY" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position OUT To X (px)">
+                    <span class="p-label" title="Position OUT To X (px)"><i class="ph-bold ph-flag-checkered"></i><small>X</small></span>
+                    <input type="number" id="inspMotionPosOutToX" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Position OUT To Y (px)">
+                    <span class="p-label" title="Position OUT To Y (px)"><i class="ph-bold ph-flag-checkered"></i><small>Y</small></span>
+                    <input type="number" id="inspMotionPosOutToY" class="ni" value="0" step="10">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Scale OUT -->
+            <div class="studio-sub-header">SCALE OUT</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Scale OUT Start (%)">
+                    <span class="p-label" title="Scale OUT Start (%)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionScaleOutFrom" class="ni" value="100" step="10" min="0">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Scale OUT End (%)">
+                    <span class="p-label" title="Scale OUT End (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionScaleOutTo" class="ni" value="100" step="10" min="0">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Rotation OUT -->
+            <div class="studio-sub-header">ROTATION OUT</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Rotation OUT Start (°)">
+                    <span class="p-label" title="Rotation OUT Start (°)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionRotOutFrom" class="ni" value="0" step="15">
+                    <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Rotation OUT End (°)">
+                    <span class="p-label" title="Rotation OUT End (°)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionRotOutTo" class="ni" value="0" step="15">
+                    <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+
+            <!-- Opacity OUT -->
+            <div class="studio-sub-header">OPACITY OUT</div>
+            <div class="metrics-grid-2 mb-6">
+                <div class="precision-input-box" title="Opacity OUT Start (%)">
+                    <span class="p-label" title="Opacity OUT Start (%)"><i class="ph-bold ph-play"></i></span>
+                    <input type="number" id="inspMotionOpacityOutFrom" class="ni" value="100" step="10" min="0" max="100">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Opacity OUT End (%)">
+                    <span class="p-label" title="Opacity OUT End (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+                    <input type="number" id="inspMotionOpacityOutTo" class="ni" value="0" step="10" min="0" max="100">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+        </div>
+
+        <!-- Easing -->
+        <div class="studio-sub-header">MOTION EASING</div>
+        <div class="studio-combo-row">
+            <div class="precision-select-box" style="flex: 1.4;" title="Easing curve">
+                <span class="p-label" title="Easing curve"><i class="ph-bold ph-wave-sine"></i></span>
+                <select id="inspMotionEasingType" class="sel">
+                    <option value="0">Linear</option>
+                    <option value="1" selected>Ease Out</option>
+                    <option value="2">Ease In</option>
+                    <option value="3">Ease In-Out</option>
+                    <option value="4">Bounce</option>
+                    <option value="5">Elastic</option>
+                    <option value="6">Spring</option>
+                    <option value="7">Elastic Physics</option>
+                </select>
+            </div>
+            <div class="precision-input-box" style="flex: 1;" title="Easing strength (%)">
+                <span class="p-label" title="Easing strength (%)"><i class="ph-bold ph-lightning"></i></span>
+                <input type="number" id="inspMotionEasingStrength" class="ni" value="100" step="10" min="0" max="200">
+                <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        </div>
+
+        <!-- Inspector Live Physics Tuning Drawer -->
+        <div id="inspPhysicsDrawer" class="physics-dynamics-drawer" style="display: none; margin-top: 5px;">
+            <div class="metrics-grid-2">
+                <div class="precision-input-box" title="Spring Stiffness / Tension (k)">
+                    <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-spiral"></i></span>
+                    <input type="number" id="inspSpringStiffness" class="ni" value="180" step="10" min="10" max="800">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Spring Damping / Friction (c)">
+                    <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-hand-palm"></i></span>
+                    <input type="number" id="inspSpringDamping" class="ni" value="18" step="1" min="0" max="100">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+            <div class="metrics-grid-2" style="margin-top: 4px;">
+                <div class="precision-input-box" title="Element Mass / Inertia (m)">
+                    <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-barbell"></i></span>
+                    <input type="number" id="inspSpringMass" class="ni" value="1.0" step="0.1" min="0.1" max="10.0">
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+                <div class="precision-input-box" title="Initial Velocity Boost (v0 %)">
+                    <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-rocket-launch"></i></span>
+                    <input type="number" id="inspSpringVelocityBoost" class="ni" value="0" step="10" min="-500" max="500">
+                    <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Empty State -->
+<div class="inspector-empty studio-empty-state" id="inspEmpty" title="Select a layer to edit its properties">
+    <div class="empty-state-icon">
+        <i class="ph-bold ph-cursor" style="font-size:24px;"></i>
+    </div>
+    <div class="empty-state-title">NO LAYER SELECTED</div>
+    <div class="empty-state-desc">Select a composition text layer with Type, Box, or Motion to inspect and edit live controls.</div>
+</div>
+</section>
+
+<!-- MARKERS PANEL -->
+<section class="panel" id="panel-markers">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterIn" title="Toggle IN Markers Filter" aria-label="Filter IN"><i class="ph-bold ph-sign-in"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterOut" title="Toggle OUT Markers Filter" aria-label="Filter OUT"><i class="ph-bold ph-sign-out"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterBlink" title="Toggle BLINK Markers Filter" aria-label="Filter BLINK"><i class="ph-bold ph-sparkle"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterMotion" title="Toggle MOTION (M_*) Markers Filter" aria-label="Filter MOTION"><i class="ph-bold ph-wave-sine"></i></button>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMarkersSelectLayer" title="Select active layer markers" aria-label="Select Layer Markers"><i class="ph-bold ph-stack"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMarkersSelectInvert" title="Invert selection" aria-label="Invert Selection"><i class="ph-bold ph-selection-inverse"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMarkersSelectNone" title="Clear selection" aria-label="Clear Selection"><i class="ph-bold ph-selection-slash"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subMarkersExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+
+<!-- 1. Marker Filters Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="markers-filter-header">
+        <span class="card-title-studio"><i class="ph-bold ph-funnel"></i> FILTER BY TYPE
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="markers-filter-content" class="collapsible-content">
+        <div class="markers-filter-grid" id="markersFilters">
+            <!-- Row 1: IN Markers -->
+            <label class="marker-filter-chip chip-in" title="Filter IN_START markers">
+                <input type="checkbox" id="filterInStart" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-in"></span>
+                        <span class="m-chip-label">IN_START</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-in" title="Filter IN_END markers">
+                <input type="checkbox" id="filterInEnd" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-in"></span>
+                        <span class="m-chip-label">IN_END</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <!-- Row 2: OUT Markers -->
+            <label class="marker-filter-chip chip-out" title="Filter OUT_START markers">
+                <input type="checkbox" id="filterOutStart" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-out"></span>
+                        <span class="m-chip-label">OUT_START</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-out" title="Filter OUT_END markers">
+                <input type="checkbox" id="filterOutEnd" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-out"></span>
+                        <span class="m-chip-label">OUT_END</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <!-- Row 3: BLINK Markers -->
+            <label class="marker-filter-chip chip-blink" title="Filter BLINK_START markers">
+                <input type="checkbox" id="filterBlinkStart" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-blink"></span>
+                        <span class="m-chip-label">BLINK_START</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-blink" title="Filter BLINK_END markers">
+                <input type="checkbox" id="filterBlinkEnd" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-blink"></span>
+                        <span class="m-chip-label">BLINK_END</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-motion" title="Filter M_IN_START motion markers">
+                <input type="checkbox" id="filterMInStart" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-motion"></span>
+                        <span class="m-chip-label">M_IN_START</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-motion" title="Filter M_IN_END motion markers">
+                <input type="checkbox" id="filterMInEnd" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-motion"></span>
+                        <span class="m-chip-label">M_IN_END</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-motion" title="Filter M_OUT_START motion markers">
+                <input type="checkbox" id="filterMOutStart" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-motion"></span>
+                        <span class="m-chip-label">M_OUT_START</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+            <label class="marker-filter-chip chip-motion" title="Filter M_OUT_END motion markers">
+                <input type="checkbox" id="filterMOutEnd" checked>
+                <span class="m-chip-body">
+                    <span class="m-chip-left">
+                        <span class="marker-dot dot-motion"></span>
+                        <span class="m-chip-label">M_OUT_END</span>
+                    </span>
+                    <i class="ph-bold ph-check m-chip-check"></i>
+                </span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Markers Table Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="markers-list-header">
+        <span class="card-title-studio"><i class="ph-bold ph-bookmark-simple"></i> MARKERS LIST <span class="studio-badge" id="markersCount">(0)</span>
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="markers-list-content" class="collapsible-content">
+        <div class="markers-table-wrap" id="markersTableWrap">
+            <table class="markers-table" id="markersTable">
+                <thead>
+                    <tr>
+                        <th style="width:28px;text-align:center"><input type="checkbox" id="markersSelectAll" title="Select All"></th>
+                        <th>LAYER</th>
+                        <th style="width:95px">TYPE</th>
+                        <th style="width:65px;text-align:right">TIME</th>
+                    </tr>
+                </thead>
+                <tbody id="markersTableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="studio-row-split mt-6">
+            <div class="markers-selection-badge">
+                <span class="selection-pill">Selected: <strong id="markersSelectedCount">0</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Operations Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="markers-ops-header">
+        <span class="card-title-studio"><i class="ph-bold ph-faders"></i> OPERATIONS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="markers-ops-content" class="collapsible-content">
+        <!-- Row 1: Offset -->
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex: 1;" title="Offset amount in seconds:frames">
+                <span class="p-label">OFFSET</span>
+                <input type="text" id="markersOffset" class="ni time-input" value="1:00" placeholder="0:00">
+                <span class="unit-tag">s:f</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" id="btnOffsetPlus" tabindex="-1" title="Increase 1 second">▲</button>
+                    <button type="button" class="step-arrow step-down" id="btnOffsetMinus" tabindex="-1" title="Decrease 1 second">▼</button>
+                </div>
+            </div>
+            <div class="tg studio-btn-group" title="Offset Markers">
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersOffsetMinus" title="Offset markers backward (M-)"><i class="ph-bold ph-caret-left"></i><span class="btn-badge-sub">M</span></button>
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersOffsetPlus" title="Offset markers forward (M+)"><span class="btn-badge-sub">M</span><i class="ph-bold ph-caret-right"></i></button>
+            </div>
+            <div class="tg studio-btn-group" title="Offset Layers">
+                <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersOffsetMinus" title="Offset layers backward (L-)"><i class="ph-bold ph-caret-left"></i><span class="btn-badge-sub">L</span></button>
+                <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersOffsetPlus" title="Offset layers forward (L+)"><span class="btn-badge-sub">L</span><i class="ph-bold ph-caret-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Row 2: Stagger -->
+        <div class="studio-combo-row mt-6">
+            <div class="precision-input-box" style="flex: 1; min-width: 85px;" title="Stagger delay in seconds:frames">
+                <span class="p-label">STAGGER</span>
+                <input type="text" id="markersStagger" class="ni time-input" value="1:00" placeholder="0:00">
+                <span class="unit-tag">s:f</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" id="btnStaggerPlus" tabindex="-1" title="Increase 1 second">▲</button>
+                    <button type="button" class="step-arrow step-down" id="btnStaggerMinus" tabindex="-1" title="Decrease 1 second">▼</button>
+                </div>
+            </div>
+            <div class="precision-select-box compact-select" style="width: 52px; flex: 0 0 52px;" title="Stagger order">
+                <select id="markersStaggerOrder" class="sel-sm" title="Stagger order">
+                    <option value="asc">Asc</option>
+                    <option value="desc">Desc</option>
+                    <option value="random">Rand</option>
+                </select>
+            </div>
+            <div class="tg studio-btn-group" title="Stagger Markers">
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersStaggerMinus" title="Stagger markers backward (M-)"><i class="ph-bold ph-caret-left"></i><span class="btn-badge-sub">M</span></button>
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersStaggerPlus" title="Stagger markers forward (M+)"><span class="btn-badge-sub">M</span><i class="ph-bold ph-caret-right"></i></button>
+            </div>
+            <div class="tg studio-btn-group" title="Stagger Layers">
+                <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersStaggerMinus" title="Stagger layers backward (L-)"><i class="ph-bold ph-caret-left"></i><span class="btn-badge-sub">L</span></button>
+                <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersStaggerPlus" title="Stagger layers forward (L+)"><span class="btn-badge-sub">L</span><i class="ph-bold ph-caret-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Row 3: Align -->
+        <div class="studio-combo-row mt-6">
+            <div class="precision-input-box" style="flex: 1;" title="Align time in seconds:frames">
+                <span class="p-label">ALIGN AT</span>
+                <input type="text" id="markersAlignTime" class="ni time-input" value="5:00" placeholder="0:00">
+                <span class="unit-tag">s:f</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" id="btnAlignPlus" tabindex="-1" title="Increase 1 second">▲</button>
+                    <button type="button" class="step-arrow step-down" id="btnAlignMinus" tabindex="-1" title="Decrease 1 second">▼</button>
+                </div>
+            </div>
+            <div class="tg studio-btn-group" style="flex: 0 0 auto;">
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersAlign" title="Align selected markers to target time (M)" aria-label="Align Markers"><i class="ph-bold ph-align-left"></i><span class="btn-badge-sub">M</span></button>
+                <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersAlign" title="Align selected layers to target time (L)" aria-label="Align Layers"><i class="ph-bold ph-align-left"></i><span class="btn-badge-sub">L</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</section>
+
+<!-- MOTION PANEL -->
+<section class="panel" id="panel-motion">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionOutEnable" title="Toggle OUT Animation Enable" aria-label="Enable OUT"><i class="ph-bold ph-door-open"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionSync" title="Sync Motion Timing with Text IN/OUT Markers (otherwise uses M_* Motion Markers)" aria-label="Sync with Text Markers"><i class="ph-bold ph-link"></i></button>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionTogglePos" title="Toggle Position Offset Animation" aria-label="Position"><i class="ph-bold ph-arrows-out-cardinal"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionToggleScale" title="Toggle Scale Animation" aria-label="Scale"><i class="ph-bold ph-arrows-out"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionToggleRot" title="Toggle Rotation Animation" aria-label="Rotation"><i class="ph-bold ph-arrows-clockwise"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionToggleOpacity" title="Toggle Opacity Animation" aria-label="Opacity"><i class="ph-bold ph-circle-half"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subMotionExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+<!-- State Backing Inputs for Motion SubBar Toggles -->
+<div class="sr-only-controls" hidden>
+    <input type="checkbox" id="motionOutEnable">
+    <input type="checkbox" id="motionSyncWithText">
+</div>
+<!-- 1. Motion Timing -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="motion-timing-header">
+        <span class="card-title-studio"><i class="ph-bold ph-clock"></i> MOTION TIMING (SECONDS)
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="motion-timing-content" class="collapsible-content">
+    <div class="metrics-grid-4">
+        <div class="precision-input-box" title="Motion IN Start (s)">
+            <span class="p-label" title="Motion IN Start (s)"><i class="ph-bold ph-sign-in"></i><small>S</small></span>
+            <input type="number" id="motionInStart" class="ni" value="0" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Motion IN End (s)">
+            <span class="p-label" title="Motion IN End (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
+            <input type="number" id="motionInEnd" class="ni" value="0.8" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Motion OUT Start (s)">
+            <span class="p-label" title="Motion OUT Start (s)"><i class="ph-bold ph-sign-out"></i><small>S</small></span>
+            <input type="number" id="motionOutStart" class="ni" value="4" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Motion OUT End (s)">
+            <span class="p-label" title="Motion OUT End (s)"><i class="ph-bold ph-sign-out"></i><small>E</small></span>
+            <input type="number" id="motionOutEnd" class="ni" value="4.8" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 2. Position Animation -->
+<div class="studio-card">
+    <div class="card-header-studio studio-row-split collapsible-header" id="motion-pos-header">
+        <span class="card-title-studio"><i class="ph-bold ph-arrows-out-cardinal"></i> POSITION OFFSET
+            <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+        </span>
+        <div class="studio-btn-group">
+            <label class="studio-toggle-chip motion-power-chip" title="Enable position animation">
+                <input type="checkbox" id="motionPosEnable">
+                <span class="chip-inner">
+                    <span class="chip-label"><i class="ph-bold ph-power"></i></span>
+                </span>
+            </label>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionPosLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+        </div>
+    </div>
+    <div id="motion-pos-content" class="collapsible-content">
+    <!-- IN Position -->
+    <div class="metrics-grid-4">
+        <div class="precision-input-box" title="IN Start X offset (px)">
+            <span class="p-label" title="IN Start X offset (px)"><i class="ph-bold ph-play"></i><small>X</small></span>
+            <input type="number" id="motionPosFromX" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN Start Y offset (px)">
+            <span class="p-label" title="IN Start Y offset (px)"><i class="ph-bold ph-play"></i><small>Y</small></span>
+            <input type="number" id="motionPosFromY" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End X offset (px)">
+            <span class="p-label" title="IN End X offset (px)"><i class="ph-bold ph-flag-checkered"></i><small>X</small></span>
+            <input type="number" id="motionPosToX" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End Y offset (px)">
+            <span class="p-label" title="IN End Y offset (px)"><i class="ph-bold ph-flag-checkered"></i><small>Y</small></span>
+            <input type="number" id="motionPosToY" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <!-- OUT Position Rows -->
+    <div id="motionPosOutRow1" class="metrics-grid-2 mt-6" style="display:none">
+        <div class="precision-input-box" title="OUT Start X offset (px)">
+            <span class="p-label" title="OUT Start X offset (px)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i><small>X</small></span>
+            <input type="number" id="motionPosOutFromX" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT Start Y offset (px)">
+            <span class="p-label" title="OUT Start Y offset (px)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i><small>Y</small></span>
+            <input type="number" id="motionPosOutFromY" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <div id="motionPosOutRow2" class="metrics-grid-2 mt-4" style="display:none">
+        <div class="precision-input-box" title="OUT End X offset (px)">
+            <span class="p-label" title="OUT End X offset (px)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i><small>X</small></span>
+            <input type="number" id="motionPosOutToX" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT End Y offset (px)">
+            <span class="p-label" title="OUT End Y offset (px)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i><small>Y</small></span>
+            <input type="number" id="motionPosOutToY" class="ni" value="0" step="10">
+            <span class="unit-tag">px</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 3. Scale Animation -->
+<div class="studio-card">
+    <div class="card-header-studio studio-row-split collapsible-header" id="motion-scale-header">
+        <span class="card-title-studio"><i class="ph-bold ph-arrows-out"></i> SCALE ANIMATION
+            <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+        </span>
+        <div class="studio-btn-group">
+            <label class="studio-toggle-chip motion-power-chip" title="Enable scale animation">
+                <input type="checkbox" id="motionScaleEnable">
+                <span class="chip-inner">
+                    <span class="chip-label"><i class="ph-bold ph-power"></i></span>
+                </span>
+            </label>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionScaleLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+        </div>
+    </div>
+    <div id="motion-scale-content" class="collapsible-content">
+    <!-- IN Scale -->
+    <div class="metrics-grid-2">
+        <div class="precision-input-box" title="IN Start scale (%)">
+            <span class="p-label" title="IN Start scale (%)"><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionScaleFrom" class="ni" value="100" step="10" min="0" max="200">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End scale (%)">
+            <span class="p-label" title="IN End scale (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionScaleTo" class="ni" value="100" step="10" min="0" max="200">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <!-- OUT Scale Row -->
+    <div id="motionScaleOutRow" class="metrics-grid-2 mt-6" style="display:none">
+        <div class="precision-input-box" title="OUT Start scale (%)">
+            <span class="p-label" title="OUT Start scale (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionScaleOutFrom" class="ni" value="100" step="10" min="0" max="200">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT End scale (%)">
+            <span class="p-label" title="OUT End scale (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionScaleOutTo" class="ni" value="100" step="10" min="0" max="200">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 4. Rotation Animation -->
+<div class="studio-card">
+    <div class="card-header-studio studio-row-split collapsible-header" id="motion-rot-header">
+        <span class="card-title-studio"><i class="ph-bold ph-arrow-clockwise"></i> ROTATION ANIMATION
+            <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+        </span>
+        <div class="studio-btn-group">
+            <label class="studio-toggle-chip motion-power-chip" title="Enable rotation animation">
+                <input type="checkbox" id="motionRotEnable">
+                <span class="chip-inner">
+                    <span class="chip-label"><i class="ph-bold ph-power"></i></span>
+                </span>
+            </label>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionRotLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+        </div>
+    </div>
+    <div id="motion-rot-content" class="collapsible-content">
+    <!-- IN Rotation -->
+    <div class="metrics-grid-2">
+        <div class="precision-input-box" title="IN Start rotation angle (°)">
+            <span class="p-label" title="IN Start rotation angle (°)"><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionRotFrom" class="ni" value="0" step="15" min="-360" max="360">
+            <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End rotation angle (°)">
+            <span class="p-label" title="IN End rotation angle (°)"><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionRotTo" class="ni" value="0" step="15" min="-360" max="360">
+            <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <!-- OUT Rotation Row -->
+    <div id="motionRotOutRow" class="metrics-grid-2 mt-6" style="display:none">
+        <div class="precision-input-box" title="OUT Start rotation angle (°)">
+            <span class="p-label" title="OUT Start rotation angle (°)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionRotOutFrom" class="ni" value="0" step="15" min="-360" max="360">
+            <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT End rotation angle (°)">
+            <span class="p-label" title="OUT End rotation angle (°)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionRotOutTo" class="ni" value="0" step="15" min="-360" max="360">
+            <span class="unit-tag">°</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 5. Opacity Animation -->
+<div class="studio-card">
+    <div class="card-header-studio studio-row-split collapsible-header" id="motion-opacity-header">
+        <span class="card-title-studio"><i class="ph-bold ph-circle-half"></i> OPACITY ANIMATION
+            <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+        </span>
+        <div class="studio-btn-group">
+            <label class="studio-toggle-chip motion-power-chip" title="Enable opacity animation">
+                <input type="checkbox" id="motionOpacityEnable">
+                <span class="chip-inner">
+                    <span class="chip-label"><i class="ph-bold ph-power"></i></span>
+                </span>
+            </label>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionOpacityLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+        </div>
+    </div>
+    <div id="motion-opacity-content" class="collapsible-content">
+    <!-- IN Opacity -->
+    <div class="metrics-grid-2">
+        <div class="precision-input-box" title="IN Start opacity (%)">
+            <span class="p-label" title="IN Start opacity (%)"><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionOpacityFrom" class="ni" value="0" step="10" min="0" max="100">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="IN End opacity (%)">
+            <span class="p-label" title="IN End opacity (%)"><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionOpacityTo" class="ni" value="100" step="10" min="0" max="100">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    <!-- OUT Opacity Row -->
+    <div id="motionOpacityOutRow" class="metrics-grid-2 mt-6" style="display:none">
+        <div class="precision-input-box" title="OUT Start opacity (%)">
+            <span class="p-label" title="OUT Start opacity (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i></span>
+            <input type="number" id="motionOpacityOutFrom" class="ni" value="100" step="10" min="0" max="100">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="OUT End opacity (%)">
+            <span class="p-label" title="OUT End opacity (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i></span>
+            <input type="number" id="motionOpacityOutTo" class="ni" value="0" step="10" min="0" max="100">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+    </div>
+</div>
+
+<!-- 6. Easing Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="motion-easing-header">
+        <span class="card-title-studio"><i class="ph-bold ph-chart-line-up"></i> EASING & DYNAMICS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="motion-easing-content" class="collapsible-content">
+    <div class="metrics-grid-2">
+        <div class="precision-select-box" title="Easing curve">
+            <span class="p-label" title="Easing curve"><i class="ph-bold ph-wave-sine"></i></span>
+            <select id="motionEasingType" class="sel" title="Easing curve">
+                <option value="0">Linear</option>
+                <option value="1" selected>Ease Out</option>
+                <option value="2">Ease In</option>
+                <option value="3">Ease In-Out</option>
+                <option value="4">Bounce</option>
+                <option value="5">Elastic</option>
+                <option value="6">Spring</option>
+                <option value="7">Elastic Physics</option>
+            </select>
+        </div>
+        <div class="precision-input-box" title="Easing power / strength (%)">
+            <span class="p-label" title="Easing power / strength (%)"><i class="ph-bold ph-lightning"></i></span>
+            <input type="number" id="motionEasingStrength" class="ni" value="100" step="10" min="0" max="200">
+            <span class="unit-tag">%</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+    </div>
+
+    <!-- Physics & Spring Dynamics Drawer -->
+    <div id="motionPhysicsDrawer" class="physics-dynamics-drawer">
+        <div class="physics-drawer-header">
+            <span class="physics-badge">
+                <i class="ph-bold ph-wave-sine" style="margin-right:4px;"></i>
+                SPRING DYNAMICS HARMONIC TUNER
+            </span>
+            <button type="button" id="btnPhysicsTestSim" class="physics-sim-btn" title="Simulate kinetic bounce"><i class="ph-bold ph-play"></i> SIMULATE IMPULSE</button>
+        </div>
+
+        <!-- Real-Time High-DPI Canvas & Kinetic Test Box -->
+        <div class="physics-canvas-container">
+            <canvas id="physicsCurveCanvas" height="80"></canvas>
+            <div class="physics-test-stage">
+                <div id="physicsTestBox" class="physics-test-box">TEXTORO</div>
+            </div>
+        </div>
+
+        <!-- Kinetic Telemetry Badges -->
+        <div class="physics-telemetry-row">
+            <div class="telemetry-item" title="Settling Time (99.9% decay)">
+                <span class="telemetry-lbl">SETTLE</span>
+                <span id="physicsTelemetrySettle" class="telemetry-val">0.77s</span>
+            </div>
+            <div class="telemetry-item" title="Maximum Peak Overshoot">
+                <span class="telemetry-lbl">PEAK</span>
+                <span id="physicsTelemetryOvershoot" class="telemetry-val">+5.8%</span>
+            </div>
+            <div class="telemetry-item" title="Natural Oscillation Frequency">
+                <span class="telemetry-lbl">FREQ</span>
+                <span id="physicsTelemetryFreq" class="telemetry-val">2.1Hz</span>
+            </div>
+        </div>
+
+        <!-- Physics Sliders Matrix -->
+        <div class="metrics-grid-2" style="margin-top: 6px;">
+            <div class="precision-input-box" title="Spring Stiffness / Tension (k)">
+                <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-spiral"></i></span>
+                <input type="number" id="motionSpringStiffness" class="ni" value="180" step="10" min="10" max="800">
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Spring Damping / Friction (c)">
+                <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-hand-palm"></i></span>
+                <input type="number" id="motionSpringDamping" class="ni" value="18" step="1" min="0" max="100">
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-grid-2" style="margin-top: 5px;">
+            <div class="precision-input-box" title="Element Mass / Inertia (m)">
+                <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-barbell"></i></span>
+                <input type="number" id="motionSpringMass" class="ni" value="1.0" step="0.1" min="0.1" max="10.0">
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Initial Velocity Boost (v0 %)">
+                <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-rocket-launch"></i></span>
+                <input type="number" id="motionSpringVelocityBoost" class="ni" value="0" step="10" min="-500" max="500">
+                <span class="unit-tag">%</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Physics Presets Library -->
+        <div class="physics-presets-row">
+            <button type="button" class="physics-preset-pill" data-preset="ios" title="Snappy, Zero Overshoot (iOS feel)"><i class="ph-bold ph-drop"></i> iOS Fluid</button>
+            <button type="button" class="physics-preset-pill active" data-preset="bouncy" title="Playful Harmonic Bounce"><i class="ph-bold ph-basketball"></i> Bouncy</button>
+            <button type="button" class="physics-preset-pill" data-preset="heavy" title="Substantial Kinetic Slam"><i class="ph-bold ph-lightning"></i> Heavy</button>
+            <button type="button" class="physics-preset-pill" data-preset="jelly" title="Soft Elastic Wobble"><i class="ph-bold ph-wave-sine"></i> Jelly</button>
+            <button type="button" class="physics-preset-pill" data-preset="magnetic" title="Instantaneous Lock-in"><i class="ph-bold ph-magnet"></i> Snap</button>
+            <button type="button" class="physics-preset-pill" data-preset="overdamped" title="Hydraulic Viscous Glide"><i class="ph-bold ph-wind"></i> Glide</button>
+        </div>
+    </div>
+    </div>
+</div>
+
+<!-- 7. Multi-layer Section -->
+<div class="studio-card" id="motionMultiLayer" style="display:none">
+    <div class="card-header-studio">
+        <span class="card-title-studio"><i class="ph-bold ph-stack"></i> MULTI-LAYER STAGGER
+        </span>
+    </div>
+    <div class="metrics-grid-2">
+        <div class="precision-input-box" title="Delay between layers (seconds)">
+            <span class="p-label" title="Delay between layers (s)"><i class="ph-bold ph-steps"></i></span>
+            <input type="number" id="motionStagger" class="ni" value="0.2" step="0.1" min="0">
+            <span class="unit-tag">s</span>
+    <div class="stepper-actions">
+        <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+        <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+    </div>
+</div>
+        <div class="precision-input-box" title="Selected layers count">
+            <span class="p-label" title="Selected layers count"><i class="ph-bold ph-stack"></i></span>
+            <span id="motionLayerCount" style="padding-right:10px;font-weight:700;color:#10b981;"></span>
+        </div>
+    </div>
+</div>
+
+<!-- 8. Presets Section -->
+<div class="studio-card">
+    <div class="card-header-studio studio-row-split collapsible-header" id="motion-presets-header">
+        <span class="card-title-studio"><i class="ph-bold ph-sparkle"></i> MOTION PRESETS LIBRARY
+            <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+        </span>
+        <div class="tg studio-btn-group motion-presets-tabs">
+            <button type="button" class="tb preset-tab active" data-tab="in" title="Entrance animation (IN)"><i class="ph-bold ph-arrow-square-in" style="margin-right:3px;"></i>IN</button>
+            <button type="button" class="tb preset-tab" data-tab="out" title="Exit animation (OUT)"><i class="ph-bold ph-arrow-square-out" style="margin-right:3px;"></i>OUT</button>
+        </div>
+    </div>
+    <div id="motion-presets-content" class="collapsible-content">
+    <div class="motion-presets-grid" id="motionPresetsGrid">
+        <div class="presets-loading">Loading presets...</div>
+    </div>
+    <div class="studio-row-split mt-6" style="background:#16161d;padding:4px 8px;">
+        <span class="preset-selection" style="font-size:10px;font-weight:600;color:#9ca3af;">
+            IN: <span id="selectedInPreset" style="color:#ffffff;">None</span> &bull; 
+            OUT: <span id="selectedOutPreset" style="color:#ffffff;">None</span>
+        </span>
+        <button type="button" class="square-icon-btn ib" id="btnClearPresets" title="Clear selections" style="width:20px;height:20px;"><i class="ph-bold ph-x"></i></button>
+    </div>
+    </div>
+</div>
+</section>
+
+<!-- SETTINGS PANEL -->
+<section class="panel" id="panel-settings">
+<!-- Secondary SubBar (Fixed Studio Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <div class="subbar-spacer"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subSettingsExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+<!-- 1. Presets Folder Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="settings-presets-header">
+        <span class="card-title-studio"><i class="ph-bold ph-folder-notch-open"></i> PRESETS FOLDER
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="settings-presets-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex: 1;" title="Path to custom presets folder">
+                <input type="text" id="txtPresetsPath" class="ni" readonly placeholder="Click Browse..." style="text-align:left;padding-left:8px;">
+            </div>
+            <button type="button" class="btn-s square-icon-btn" id="btnBrowsePresets" title="Browse for presets folder" style="width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-folder-open"></i></button>
+            <button type="button" class="btn-s square-icon-btn" id="btnOpenPresetsFolder" title="Open user presets folder in Explorer" style="width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-arrow-square-out"></i></button>
+        </div>
+        <div class="path-status mt-4" id="pathStatus" title="Folder status"><i class="ph-bold ph-warning"></i> No folder selected</div>
+    </div>
+</div>
+
+<!-- 2. Expression Engines & Systems Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="settings-expr-header">
+        <span class="card-title-studio"><i class="ph-bold ph-cpu"></i> CORE ENGINE SYSTEMS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="settings-expr-content" class="collapsible-content">
+        <div class="precision-input-box mb-4" title="Typewriter expression engine">
+            <span class="p-label" style="width:85px;">TYPEWRITER</span>
+            <span id="selExprTypewriter" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
+                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.4 (RTL &amp; Live Text)</span>
+                <span class="engine-badge active">ACTIVE</span>
+            </span>
+        </div>
+        <div class="precision-input-box mb-4" title="Cursor dynamics expression engine">
+            <span class="p-label" style="width:85px;">CURSOR</span>
+            <span id="selExprCursor" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
+                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (Adaptive Blink)</span>
+                <span class="engine-badge active">ACTIVE</span>
+            </span>
+        </div>
+        <div class="precision-input-box mb-4" title="Box geometry expression engine">
+            <span class="p-label" style="width:85px;">BOX</span>
+            <span id="selExprBox" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
+                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (4-Corner Bezier)</span>
+                <span class="engine-badge active">ACTIVE</span>
+            </span>
+        </div>
+        <div class="precision-input-box" title="Motion dynamics expression engine">
+            <span class="p-label" style="width:85px;">MOTION</span>
+            <span id="selExprMotion" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
+                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (Kinetic Springs)</span>
+                <span class="engine-badge active">ACTIVE</span>
+            </span>
+        </div>
+        <div class="expr-note mt-6" title="System verification status" style="color:#10b981;display:flex;align-items:center;gap:5px;">
+            <i class="ph-bold ph-check-circle"></i>
+            Unified engines verified &amp; auto-optimized
+        </div>
+    </div>
+</div>
+
+<!-- 3. About Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="settings-about-header">
+        <span class="card-title-studio"><i class="ph-bold ph-info"></i> ABOUT
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="settings-about-content" class="collapsible-content">
+        <div class="metrics-grid-2">
+            <div class="precision-input-box" title="Current plugin version">
+                <span class="p-label">VERSION</span>
+                <span class="p-val" id="aboutVersion" style="flex:1;text-align:center;font-weight:700;color:#10b981;font-size:11px;">v1.1.0</span>
+            </div>
+            <div class="precision-input-box" title="Build release date">
+                <span class="p-label">BUILD</span>
+                <span class="p-val" id="aboutBuild" style="flex:1;text-align:center;font-weight:600;color:#94a3b8;font-size:11px;">November 2026</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Maintenance Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="settings-maint-header">
+        <span class="card-title-studio"><i class="ph-bold ph-gear"></i> MAINTENANCE
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="settings-maint-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <button type="button" class="btn-s" id="btnClearCache" title="Clear cached data and settings" style="flex:1;height:28px;"><i class="ph-bold ph-trash" style="margin-right:4px;"></i> CLEAR CACHE</button>
+            <button type="button" class="btn-s" id="btnReloadPanel" title="Reload the panel interface" style="flex:1;height:28px;"><i class="ph-bold ph-arrow-counter-clockwise" style="margin-right:4px;"></i> RELOAD PANEL</button>
+        </div>
+    </div>
+</div>
+</section>
+</main>
+<!-- ACTION BAR -->
+<div class="action-bar">
+<div class="status"><span class="target-indicator-dot" id="statusDot"></span><span id="status">Ready</span></div>
+<div class="actions" id="actionBtns"></div>
+</div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip" class="tt" role="tooltip"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="inputModal" style="display:none">
+<div class="modal modal-small">
+<div class="modal-header"><span id="inputModalTitle">Enter Value</span><button class="btn-close" id="btnCloseInput" title="Close dialog"><i class="ph-bold ph-x"></i></button></div>
+<div class="modal-content">
+<div class="row"><label id="inputModalLabel">Name:</label><input type="text" id="inputModalValue" class="ti" title="Enter a value"></div>
+<div class="row" id="inputModalIconRow" style="display:none"><label>Icon:</label><input type="text" id="inputModalIcon" class="ti" style="width:50px" maxlength="2" title="Enter an emoji or symbol"></div>
+</div>
+<div class="modal-footer">
+<button class="square-icon-btn modal-btn-cancel" id="btnInputCancel" title="Cancel (Esc)"><i class="ph-bold ph-x"></i></button>
+<button class="square-icon-btn btn-primary" id="btnInputOK" title="Confirm and save (Enter)"><i class="ph-bold ph-check"></i></button>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay" id="confirmModal" style="display:none">
+<div class="modal modal-small">
+<div class="modal-header"><span id="confirmModalTitle">Confirm</span><button class="btn-close" id="btnCloseConfirm" title="Close dialog"><i class="ph-bold ph-x"></i></button></div>
+<div class="modal-content"><p id="confirmModalMessage" class="confirm-message">Are you sure?</p></div>
+<div class="modal-footer">
+<button class="square-icon-btn modal-btn-cancel" id="btnConfirmCancel" title="Cancel (Esc)"><i class="ph-bold ph-x"></i></button>
+<button class="square-icon-btn btn-danger" id="btnConfirmOK" title="Confirm deletion"><i class="ph-bold ph-trash"></i></button>
+</div>
+</div>
+</div>
+
+<!-- SMART PRESET SAVE MODAL -->
+<div class="modal-overlay" id="presetSaveModal" style="display:none">
+<div class="modal preset-save-modal">
+<div class="modal-header">
+    <span id="presetSaveModalTitle"><i class="ph-bold ph-floppy-disk"></i> SAVE NEW PRESET</span>
+    <button class="btn-close" id="btnClosePresetSave" title="Close dialog"><i class="ph-bold ph-x"></i></button>
+</div>
+<div class="modal-content preset-save-content">
+    <div class="preset-save-layer-info">
+        <i class="ph-bold ph-stack"></i> <span id="presetSaveLayerName">Selected Layer</span>
+    </div>
+
+    <div class="preset-save-section-label">DETECTED MODULES</div>
+    <div class="preset-save-modules-grid">
+        <label class="ck preset-module-chk" id="lblModuleType">
+            <input type="checkbox" id="chkModuleType" checked>
+            <span class="cb"><i class="ph-bold ph-check"></i></span>
+            <span class="cl"><i class="ph-bold ph-text-t"></i> Typewriter</span>
+        </label>
+        <label class="ck preset-module-chk" id="lblModuleBox">
+            <input type="checkbox" id="chkModuleBox" checked>
+            <span class="cb"><i class="ph-bold ph-check"></i></span>
+            <span class="cl"><i class="ph-bold ph-bounding-box"></i> Box Shape</span>
+        </label>
+        <label class="ck preset-module-chk" id="lblModuleMotion">
+            <input type="checkbox" id="chkModuleMotion" checked>
+            <span class="cb"><i class="ph-bold ph-check"></i></span>
+            <span class="cl"><i class="ph-bold ph-wave-sine"></i> Motion</span>
+        </label>
+    </div>
+
+    <div class="preset-save-target-row">
+        <span class="preset-target-label"><i class="ph-bold ph-tag"></i> ASSIGNED MODULES</span>
+        <div class="preset-module-badges" id="presetSaveTagsBadges"></div>
+    </div>
+
+    <div class="preset-save-input-group">
+        <label class="preset-save-label" for="presetSaveNameInput">PRESET NAME</label>
+        <input type="text" id="presetSaveNameInput" class="studio-input preset-save-name-input" placeholder="e.g. Clean Reveal" title="Preset Name" maxlength="60" autocomplete="off" spellcheck="false">
+    </div>
+</div>
+<div class="modal-footer">
+    <button class="square-icon-btn modal-btn-cancel" id="btnPresetSaveCancel" title="Cancel (Esc)"><i class="ph-bold ph-x"></i></button>
+    <button class="square-icon-btn btn-primary" id="btnPresetSaveOK" title="Save Preset (Enter)"><i class="ph-bold ph-check"></i></button>
+</div>
+</div>
+</div>
+
+<!-- STUDIO COLOR MODAL -->
+<div class="modal-overlay" id="colorModal" style="display:none">
+<div class="modal color-modal">
+    <!-- Modal Header -->
+    <div class="modal-header">
+        <div class="color-header-title-wrap">
+            <i class="ph-bold ph-palette color-modal-icon"></i>
+            <span id="colorModalTitle">SELECT COLOR</span>
+        </div>
+        <button class="btn-close" id="btnCloseColor" title="Close dialog"><i class="ph-bold ph-x"></i></button>
+    </div>
+
+    <!-- Modal Content -->
+    <div class="modal-content color-modal-content">
+        <!-- Split Preview Box (Original vs Current) -->
+        <div class="color-preview-split">
+            <div class="color-preview-box prev-box" id="colorModalPrevBox" title="Click to restore original color">
+                <span class="preview-badge"><i class="ph-bold ph-arrow-counter-clockwise"></i> ORIGINAL</span>
+            </div>
+            <div class="color-preview-box new-box" id="colorModalCurBox" title="Current selected color">
+                <span class="preview-badge">CURRENT</span>
+            </div>
+        </div>
+
+        <!-- 2D Saturation / Value Canvas & Hue Slider -->
+        <div class="color-picker-interactive-area">
+            <div class="color-sv-canvas-container" id="colorModalSvContainer">
+                <canvas id="colorModalSvCanvas" width="286" height="120" class="color-sv-canvas"></canvas>
+                <div class="color-sv-cursor" id="colorModalSvCursor"></div>
+            </div>
+            <div class="color-hue-slider-container">
+                <input type="range" id="colorModalHueSlider" class="color-hue-slider" min="0" max="360" step="1" value="0" title="Hue spectrum">
+            </div>
+        </div>
+
+        <!-- Precision Hex Bar with Eyedropper & Copy -->
+        <div class="color-modal-section">
+            <div class="color-section-header">
+                <label class="color-section-label" for="colorModalHex">HEX COLOR CODE</label>
+                <div class="color-hex-status" id="colorModalHexStatus"></div>
+            </div>
+            <div class="color-hex-bar">
+                <div class="color-hex-input-wrapper">
+                    <span class="color-hex-hash">#</span>
+                    <input type="text" id="colorModalHex" class="ti color-hex-field" maxlength="7" placeholder="FFFFFF" spellcheck="false" autocomplete="off" title="Enter Hex color code (#RRGGBB or #RGB)">
+                </div>
+                <button type="button" class="square-icon-btn color-action-btn color-copy-btn" id="btnColorCopyHex" title="Copy Hex Code">
+                    <i class="ph-bold ph-copy" id="colorCopyIcon"></i>
+                </button>
+                <label class="square-icon-btn color-action-btn color-eyedropper-btn" id="lblColorPicker" title="Pick color (System Palette & Eyedropper)">
+                    <i class="ph-bold ph-eyedropper"></i>
+                    <input type="color" id="colorModalPicker" class="color-picker-input-overlay" value="#ffffff" title="Pick color">
+                </label>
+            </div>
+        </div>
+
+        <!-- RGB Precision Channels with Sliders & Numeric Inputs -->
+        <div class="color-modal-section">
+            <label class="color-section-label">RGB CHANNELS (0-255)</label>
+            <div class="color-rgb-sliders-list">
+                <div class="color-rgb-row">
+                    <span class="rgb-channel-badge badge-red">R</span>
+                    <input type="range" id="colorModalRSlider" class="color-rgb-range range-red" min="0" max="255" value="255" title="Red Channel Slider">
+                    <input type="number" id="colorModalR" class="ni rgb-field" min="0" max="255" value="255" title="Red Channel (0-255)">
+                </div>
+                <div class="color-rgb-row">
+                    <span class="rgb-channel-badge badge-green">G</span>
+                    <input type="range" id="colorModalGSlider" class="color-rgb-range range-green" min="0" max="255" value="255" title="Green Channel Slider">
+                    <input type="number" id="colorModalG" class="ni rgb-field" min="0" max="255" value="255" title="Green Channel (0-255)">
+                </div>
+                <div class="color-rgb-row">
+                    <span class="rgb-channel-badge badge-blue">B</span>
+                    <input type="range" id="colorModalBSlider" class="color-rgb-range range-blue" min="0" max="255" value="255" title="Blue Channel Slider">
+                    <input type="number" id="colorModalB" class="ni rgb-field" min="0" max="255" value="255" title="Blue Channel (0-255)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Studio Swatches Palette -->
+        <div class="color-modal-section">
+            <div class="color-section-header">
+                <label class="color-section-label">STUDIO PALETTE</label>
+                <span class="color-section-sub">16 PRESETS</span>
+            </div>
+            <div class="color-swatches-grid" id="colorModalSwatches"></div>
+        </div>
+
+        <!-- Recent Colors Memory -->
+        <div class="color-modal-section">
+            <div class="color-section-header">
+                <label class="color-section-label">RECENT COLORS</label>
+                <button type="button" class="square-icon-btn-xs btn-clear-recent" id="btnClearRecentColors" title="Clear Recent Colors"><i class="ph-bold ph-trash"></i></button>
+            </div>
+            <div class="color-swatches-grid recent-swatches-grid" id="colorModalRecentSwatches"></div>
+        </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+        <button class="square-icon-btn modal-btn-cancel" id="btnColorCancel" title="Cancel (Esc)"><i class="ph-bold ph-x"></i></button>
+        <button class="square-icon-btn btn-primary modal-btn-ok" id="btnColorOK" title="Apply color (Enter)"><i class="ph-bold ph-check"></i></button>
+    </div>
+</div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="js/CSInterface.js"></script>
+
+<!-- Core Modules -->
+<script src="js/core/Config.js?v=1.1.0"></script>
+<script src="js/core/I18n.js?v=1.1.0"></script>
+<script src="js/core/Utils.js?v=1.1.0"></script>
+<script src="js/core/ErrorHandler.js?v=1.1.0"></script>
+<script src="js/core/HostBridge.js?v=1.1.0"></script>
+
+<!-- State Modules -->
+<script src="js/state/Defaults.js?v=1.1.0"></script>
+<script src="js/state/StateManager.js?v=1.1.0"></script>
+<script src="js/state/SelectionMonitor.js?v=1.1.0"></script>
+
+<!-- Time Module -->
+<script src="js/time/TimeUtils.js?v=1.1.0"></script>
+
+<!-- UI Modules -->
+<script src="js/ui/StatusBar.js?v=1.1.0"></script>
+<script src="js/ui/TabManager.js?v=1.1.0"></script>
+<script src="js/ui/ActionBar.js?v=1.1.0"></script>
+<script src="js/ui/CollapsibleSection.js?v=1.1.0"></script>
+<script src="js/ui/Modals.js?v=1.1.0"></script>
+<script src="js/ui/NumberSpinners.js?v=1.1.0"></script>
+<script src="js/ui/ContextMenu.js?v=1.1.0"></script>
+<script src="js/ui/Tooltip.js?v=1.1.0"></script>
+<script src="js/ui/CustomSelect.js?v=1.1.0"></script>
+<script src="host/expressions/shared/easing.js?v=1.1.0"></script>
+<script src="js/ui/PhysicsVisualizer.js?v=1.1.0"></script>
+<script src="js/ui/SubBar.js?v=1.1.0"></script>
+
+<!-- Operations Modules -->
+<script src="js/operations/MarkersOps.js?v=1.1.0"></script>
+<script src="js/operations/LayersOps.js?v=1.1.0"></script>
+<script src="js/operations/PresetsOps.js?v=1.1.0"></script>
+
+<!-- Panel Modules -->
+<script src="js/panels/TypewriterPanel.js?v=1.1.0"></script>
+<script src="js/panels/BoxPanel.js?v=1.1.0"></script>
+<script src="js/panels/InspectorPanel.js?v=1.1.0"></script>
+<script src="js/panels/MarkersPanel.js?v=1.1.0"></script>
+<script src="js/panels/PresetsPanel.js?v=1.1.0"></script>
+<script src="js/panels/MotionPanel.js?v=1.1.0"></script>
+<script src="js/panels/SettingsPanel.js?v=1.1.0"></script>
+<script src="js/panels/MultiLinesPanel.js?v=1.1.0"></script>
+
+<!-- Legacy Aliases (for backward compatibility) -->
+<script src="js/legacy/aliases.js?v=1.1.0"></script>
+
+<!-- Main Entry Point -->
+<script src="js/main-entry.js?v=1.1.0"></script>
+</body>
+</html>
+
+

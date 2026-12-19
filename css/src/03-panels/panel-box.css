@@ -1,0 +1,113 @@
+/* ============================================================
+   TEXTORO PANEL: BOX (Bounding Box & Styling Layout)
+   ============================================================ */
+
+#btnAlignLeft,
+#btnAlignCenter,
+#btnAlignRight {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    padding: 0 !important;
+}
+
+#btnAlignLeft.active,
+#btnAlignCenter.active,
+#btnAlignRight.active {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+#btnAlignLeft.active i,
+#btnAlignCenter.active i,
+#btnAlignRight.active i {
+    color: #ffffff !important;
+}
+
+/* Link Button for Padding Constraints */
+.link-btn {
+    width: 22px !important;
+    height: 22px !important;
+    background: #1a1a24 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #10b981 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+}
+
+.link-btn.unlinked {
+    background: #16161d !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    color: #64748b !important;
+}
+
+/* Inline numeric input inside opacity slider row */
+.slider-num-box {
+    width: 66px !important;
+    min-width: 66px !important;
+    flex: 0 0 66px !important;
+    height: 22px !important;
+    background: #14141d !important;
+}
+
+.slider-num-box .ni {
+    font-size: 10px !important;
+}
+
+/* Per-side Stroke miniature box edge icons */
+.side-edge-icon {
+    display: inline-block !important;
+    width: 13px !important;
+    height: 13px !important;
+    border: 1px dashed rgba(255, 255, 255, 0.25) !important;
+    box-sizing: border-box !important;
+}
+
+.side-edge-icon.side-top {
+    border-top: 2.5px solid currentColor !important;
+}
+
+.side-edge-icon.side-right {
+    border-right: 2.5px solid currentColor !important;
+}
+
+.side-edge-icon.side-bottom {
+    border-bottom: 2.5px solid currentColor !important;
+}
+
+.side-edge-icon.side-left {
+    border-left: 2.5px solid currentColor !important;
+}
+
+/* Professional Stroke Segmented Options (Align, Cap, Join) */
+.stroke-option-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-top: 6px !important;
+}
+
+.stroke-option-label {
+    flex: 0 0 46px !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    color: #9ca3af !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+}
+
+.stroke-seg-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.stroke-seg-svg {
+    width: 14px !important;
+    height: 14px !important;
+    display: block !important;
+}

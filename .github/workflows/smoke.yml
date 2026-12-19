@@ -1,0 +1,29 @@
+name: smoke
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          check-latest: false
+      - name: Verify Node environment
+        shell: pwsh
+        run: |
+          node -v
+          npm -v
+      - name: Run smoke checks
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools/smoke/run-smoke-checks.ps1
+      - name: Verify production release staging bundle
+        shell: pwsh
+        run: |
+          node tools/package-release.js --skip-css

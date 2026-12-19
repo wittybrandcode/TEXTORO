@@ -1,0 +1,189 @@
+{
+  "_comment": "TEXTORO Presets Schema - v3.0.0",
+  "_description": "Canonical technical structure for TEXTORO preset JSON documents",
+  "canonicalCategories": [
+    "type",
+    "box",
+    "motion",
+    "compound",
+    "templates"
+  ],
+  "common": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "optional": [
+      "id",
+      "faIcon",
+      "description",
+      "builtin",
+      "author",
+      "created",
+      "inLibrary"
+    ],
+    "fields": {
+      "name": "string - Human-readable preset name (Required)",
+      "category": "string - type | box | motion | compound | templates (Required)",
+      "id": "string - Unique preset identifier (slug) (Optional)",
+      "faIcon": "string - Phosphor Bold vector icon class (Optional, e.g. 'ph-bold ph-sparkle')",
+      "description": "string - Technical description of preset effect (Optional)",
+      "builtin": "boolean - Flag indicating factory preset status (Optional, default: false)",
+      "author": "string - Creator or studio attribution (Optional)",
+      "created": "string - ISO 8601 creation timestamp (Optional)",
+      "inLibrary": "boolean - Display flag for Motion Presets Library grid (Optional)"
+    }
+  },
+  "type": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "values": {
+      "twAuto": "boolean - Automatic character-by-character timing (Required)",
+      "twReverse": "boolean - Reverse typewriter deletion mode",
+      "wordMode": "boolean - Word-by-word reveal instead of character-by-character",
+      "randomSpeed": "number 0-100 - Stochastic typing jitter percentage",
+      "showCursor": "boolean - Blinking terminal cursor visibility",
+      "cursorBefore": "boolean - Position cursor before text (RTL mode)",
+      "cursorType": "number - 0: Bar, 1: Underscore, 2: Solid, 3: Half, 4: Thin, 5: Dot, 6: Diamond, -1: Custom",
+      "customCursor": "string - Custom character symbol when cursorType is -1",
+      "cursorColor": "array [R,G,B] 0-1 or hex string - Cursor color",
+      "cursorSpacing": "number 0-50 - Horizontal pixel spacing from text",
+      "blinkSpeed": "number 0.1-10 - Cursor blink frequency in Hz",
+      "blinkInHold": "boolean - Maintain blinking during timeline hold state",
+      "boxRTL": "boolean - Right-to-Left text layout flag",
+      "liveText": "boolean - Enable live text editing directly from AE Source Text",
+      "applyTextColor": "boolean - Override text layer fill color via Color Control animator",
+      "textColor": "array [R,G,B] 0-1 or hex string - Text color",
+      "typeBlur": "number 0-100 - Cinematic blur intensity on character reveal",
+      "blurOut": "boolean - Enable smooth blur settle during OUT delete phase",
+      "easingType": "number 0-3 - Easing curve: 0: Linear, 1: Ease Out, 2: Ease In, 3: Ease In-Out",
+      "easingStrength": "number 0-100 - Easing power percentage",
+      "inStart": "number - IN animation start time in seconds",
+      "inEnd": "number - IN animation completion time in seconds",
+      "outStart": "number|null - OUT animation start time in seconds (-1 or null to disable)",
+      "outEnd": "number|null - OUT animation completion time in seconds (-1 or null to disable)",
+      "blinkStart": "number - Blink initiation time in seconds",
+      "blinkEnd": "number - Blink termination time in seconds"
+    }
+  },
+  "box": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "values": {
+      "paddingLeft": "number 0-200 - Left horizontal padding in pixels",
+      "paddingRight": "number 0-200 - Right horizontal padding in pixels",
+      "paddingTop": "number 0-200 - Top vertical padding in pixels",
+      "paddingBottom": "number 0-200 - Bottom vertical padding in pixels",
+      "use4Corners": "boolean - Toggle independent 4-corner mode",
+      "cornerRadius": "number 0-500 - Uniform corner radius in pixels",
+      "cornerTL": "number 0-500 - Top-Left corner radius in pixels",
+      "cornerTR": "number 0-500 - Top-Right corner radius in pixels",
+      "cornerBR": "number 0-500 - Bottom-Right corner radius in pixels",
+      "cornerBL": "number 0-500 - Bottom-Left corner radius in pixels",
+      "strokeWidth": "number 0-50 - Border stroke thickness in pixels",
+      "strokeOpacity": "number 0-100 - Border stroke opacity percentage",
+      "strokeColor": "array [R,G,B] 0-1 or hex string - Border stroke color",
+      "strokeTop": "boolean - Enable Top stroke side",
+      "strokeRight": "boolean - Enable Right stroke side",
+      "strokeBottom": "boolean - Enable Bottom stroke side",
+      "strokeLeft": "boolean - Enable Left stroke side",
+      "strokeAlign": "number 0|1|2 - Stroke alignment (0: Center, 1: Inside, 2: Outside)",
+      "strokeCap": "number 1|2|3 - Stroke line cap (1: Butt, 2: Round, 3: Projecting)",
+      "strokeJoin": "number 1|2|3 - Stroke line join (1: Miter, 2: Round, 3: Bevel)",
+      "strokeDash": "number 0-100 - Dashed pattern stroke length in pixels",
+      "strokeGap": "number 0-100 - Gap between dashed stroke segments in pixels",
+      "boxOpacity": "number 0-100 - Overall box layer opacity percentage",
+      "fillOpacity": "number 0-100 - Background fill opacity percentage",
+      "fillColor": "array [R,G,B] 0-1 or hex string - Background fill color",
+      "trimStart": "number 0-100 - Trim paths start percentage",
+      "trimEnd": "number 0-100 - Trim paths end percentage",
+      "trimOffset": "number -360 to 360 - Trim paths angular rotation offset in degrees",
+      "pathOffset": "number - Path expansion or contraction offset in pixels",
+      "lockBoxSize": "boolean - Lock dimensions from dynamic expression sizing",
+      "parentToText": "boolean - Parent box shape layer to text layer",
+      "autoResize": "boolean - Dynamic expression resizing to text source text changes",
+      "hideWhenEmpty": "boolean - Hide box shape layer when text document is empty"
+    }
+  },
+  "motion": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "values": {
+      "inStart": "number - IN animation start offset in seconds",
+      "inEnd": "number - IN animation duration in seconds",
+      "outEnable": "boolean - Enable OUT reverse transition",
+      "outStart": "number - OUT animation start offset in seconds",
+      "outEnd": "number - OUT animation completion in seconds",
+      "syncMode": "number 0|1|2 - 0: Manual timeline, 1: Sync with layer IN/OUT markers, 2: Sync with dedicated M_* Motion markers",
+      "animatePosition": "boolean - Enable 2D spatial trajectory animation",
+      "posFromX": "number - Horizontal start offset in pixels",
+      "posFromY": "number - Vertical start offset in pixels",
+      "posToX": "number - Horizontal target offset in pixels",
+      "posToY": "number - Vertical target offset in pixels",
+      "posLinkMode": "number 0|1 - Position OUT link mode (0: Linked, 1: Independent)",
+      "posOutFromX": "number - OUT transition horizontal start offset in pixels",
+      "posOutFromY": "number - OUT transition vertical start offset in pixels",
+      "posOutToX": "number - OUT transition horizontal target offset in pixels",
+      "posOutToY": "number - OUT transition vertical target offset in pixels",
+      "animateScale": "boolean - Enable dimensional scale animation",
+      "scaleFrom": "number - Initial scale percentage",
+      "scaleTo": "number - Target scale percentage",
+      "scaleLinkMode": "number 0|1 - Scale OUT link mode (0: Linked, 1: Independent)",
+      "scaleOutFrom": "number - OUT transition initial scale percentage",
+      "scaleOutTo": "number - OUT transition target scale percentage",
+      "animateRotation": "boolean - Enable angular rotation animation",
+      "rotFrom": "number - Initial rotation angle in degrees",
+      "rotTo": "number - Target rotation angle in degrees",
+      "rotLinkMode": "number 0|1 - Rotation OUT link mode (0: Linked, 1: Independent)",
+      "rotOutFrom": "number - OUT transition initial rotation angle in degrees",
+      "rotOutTo": "number - OUT transition target rotation angle in degrees",
+      "animateOpacity": "boolean - Enable alpha transparency animation",
+      "opacityFrom": "number 0-100 - Initial opacity percentage",
+      "opacityTo": "number 0-100 - Target opacity percentage",
+      "opacityLinkMode": "number 0|1 - Opacity OUT link mode (0: Linked, 1: Independent)",
+      "opacityOutFrom": "number 0-100 - OUT transition initial opacity percentage",
+      "opacityOutTo": "number 0-100 - OUT transition target opacity percentage",
+      "easingType": "number 0-7 - 0: Linear, 1: Ease Out, 2: Ease In, 3: Ease In-Out, 4: Bounce, 5: Elastic, 6: Spring, 7: Spring Physics ODE",
+      "easingStrength": "number 0-200 - Mathematical curve power percentage",
+      "springStiffness": "number 10-800 - Spring stiffness / tension (for easingType 6/7)",
+      "springDamping": "number 0-100 - Spring damping / friction (for easingType 6/7)",
+      "springMass": "number 0.1-10 - Spring mass / inertia (for easingType 6/7)",
+      "springVelocityBoost": "number -500 to 500 - Initial velocity boost % (for easingType 6/7)"
+    }
+  },
+  "compound": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "description": "Compound style combining both Typewriter and Box styling",
+    "structure": {
+      "type": "object - Valid Typewriter preset values object",
+      "box": "object - Valid Box preset values object"
+    }
+  },
+  "templates": {
+    "required": [
+      "name",
+      "category",
+      "values"
+    ],
+    "description": "Complete templates combining Typewriter, Box, and Motion dynamics",
+    "structure": {
+      "type": "object - Valid Typewriter preset values object",
+      "box": "object - Valid Box preset values object",
+      "motion": "object - Valid Motion preset values object"
+    }
+  }
+}
