@@ -141,13 +141,15 @@ function splitTextToLayers(optsJSON) {
             var newDoc = newTextProp.value;
             newDoc.font = textDoc.font;
             newDoc.fontSize = textDoc.fontSize;
+            try { newDoc.applyFill = (textDoc.applyFill !== false); } catch(_eAFc) {}
             try {
                 if (textDoc.applyFill !== false && textDoc.fillColor) {
                     newDoc.fillColor = textDoc.fillColor;
                 }
             } catch(_eFillCopy) {}
             try {
-                if (textDoc.strokeWidth > 0) {
+                newDoc.applyStroke = !!textDoc.applyStroke;
+                if (textDoc.applyStroke && textDoc.strokeWidth > 0) {
                     newDoc.strokeColor = textDoc.strokeColor;
                     newDoc.strokeWidth = textDoc.strokeWidth;
                 }
@@ -155,6 +157,9 @@ function splitTextToLayers(optsJSON) {
             newDoc.tracking = textDoc.tracking;
             newDoc.leading = textDoc.leading;
             newDoc.justification = textDoc.justification;
+            try { if (textDoc.composerEngine !== undefined) newDoc.composerEngine = textDoc.composerEngine; } catch(_eCEc) {}
+            try { if (textDoc.direction !== undefined) newDoc.direction = textDoc.direction; } catch(_eDirc) {}
+            try { if (textDoc.digitSet !== undefined) newDoc.digitSet = textDoc.digitSet; } catch(_eDigc) {}
             newTextProp.setValue(newDoc);
             if (sourceLayer.threeDLayer) {
                 try { newLayer.threeDLayer = true; } catch(_e3dML) {}

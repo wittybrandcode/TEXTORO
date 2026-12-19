@@ -26,7 +26,7 @@ TEXTORO.Defaults = {
         liveText: true,
         easingType: 1,
         easingStrength: 100,
-        applyTextColor: false,
+        applyTextColor: true,
         textColor: [1, 1, 1]
     },
     

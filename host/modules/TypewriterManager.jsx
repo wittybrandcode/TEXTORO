@@ -43,37 +43,55 @@ function applyTypewriter(optsJSON) {
         
         var textLayer = getSelectedTextLayer(comp);
         
+        var createdNewLayer = false;
         if (!textLayer) {
-            // إنشاء طبقة نص جديدة
+            // إنشاء طبقة نص جديدة وفرض خصائص TEXTORO كاملة عليها (إلغاء بقايا AE اللزجة)
             app.beginUndoGroup("TEXTORO - Create");
             undoStarted = true;
             var txt = _getDefaultText(opts);
             textLayer = comp.layers.addText(txt);
             textLayer.name = "TEXTORO";
             textLayer.property("ADBE Transform Group").property("ADBE Position").setValue([comp.width/2, comp.height/2]);
-            // ضبط اتجاه ومحاذاة RTL للطبقات العربية الجديدة
-            if ((opts.direction === "rtl") || (typeof isArabicText === "function" && isArabicText(txt))) {
-                try {
-                    var rtlTp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-                    var rtlDoc = rtlTp.value;
-                    rtlDoc.justification = ParagraphJustification.RIGHT_JUSTIFY;
-                    try { if (typeof Direction !== "undefined" && Direction.RIGHT_TO_LEFT !== undefined) rtlDoc.direction = Direction.RIGHT_TO_LEFT; } catch(_eDir) {}
-                    rtlTp.setValue(rtlDoc);
-                } catch(_eRtl) {}
+            createdNewLayer = true;
+            var newDir = (opts.direction === "rtl" || opts.direction === "ltr")
+                ? opts.direction
+                : ((typeof isArabicText === "function" && isArabicText(txt)) ? "rtl" : "ltr");
+            opts.direction = newDir;
+            var enforceNewColor = (opts.applyTextColor !== false);
+            if (enforceNewColor) {
+                opts.applyTextColor = true;
+                if (!opts.textColor) opts.textColor = "#ffffff";
+            }
+            if (typeof enforceTextDocumentProperties === "function") {
+                enforceTextDocumentProperties(textLayer, {
+                    isNewLayer: true,
+                    direction: newDir,
+                    enforceJustification: true,
+                    applyTextColor: enforceNewColor,
+                    textColor: opts.textColor || "#ffffff"
+                });
             }
         } else {
             app.beginUndoGroup("TEXTORO - Typewriter");
             undoStarted = true;
             // إزالة التأثير القديم أولاً حتى لا يستعيد النص القديم فوق opts.customText عند Live Text == 0
             _removeTypewriter(textLayer);
-            // إذا أدخل المستخدم نص مخصص، استخدمه بعد التنظيف
+            // إذا أدخل المستخدم نص مخصص، استخدمه بعد التنظيف بأمان عبر نقطة الفرض الموحدة
             if (_hasCustomText(opts)) {
-                var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-                var doc = textProp.valueAtTime(comp.time, true);
-                doc.text = String(opts.customText);
-                if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, comp.time);
-                else if (textProp.numKeys > 0) textProp.setValueAtTime(comp.time, doc);
-                else textProp.setValue(doc);
+                if (typeof enforceTextDocumentProperties === "function") {
+                    enforceTextDocumentProperties(textLayer, {
+                        text: String(opts.customText),
+                        direction: (opts.direction === "rtl" || opts.direction === "ltr") ? opts.direction : undefined,
+                        enforceJustification: (opts.direction === "rtl" || opts.direction === "ltr")
+                    });
+                } else {
+                    var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+                    var doc = textProp.valueAtTime(comp.time, true);
+                    doc.text = String(opts.customText);
+                    if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, comp.time);
+                    else if (textProp.numKeys > 0) textProp.setValueAtTime(comp.time, doc);
+                    else textProp.setValue(doc);
+                }
             }
         }
         
@@ -197,6 +215,10 @@ function updateLayerText(optsJSON) {
         
         var hasTW = hasTypewriter(textLayer);
         
+        var resolvedUpdDir = (opts.direction === "rtl" || opts.direction === "ltr")
+            ? opts.direction
+            : ((typeof isArabicText === "function" && isArabicText(String(opts.text))) ? "rtl" : undefined);
+
         if (hasTW) {
             // تحديث Layer Comment (للتخزين)
             setOriginalText(textLayer, opts.text);
@@ -204,30 +226,55 @@ function updateLayerText(optsJSON) {
             // تحديث Marker (للـ Expression)
             _updateTextMarker(textLayer.property("ADBE Marker"), opts.text, textLayer);
 
-            // N-04: وضع Live Text - نحدّث نص الطبقة نفسه لتنعكس التعديلات فوراً
+            // N-04: وضع Live Text - نحدّث نص الطبقة نفسه ونفرض الاتجاه ومحرك التشكيل
             try {
                 var fxForLive = textLayer.property("ADBE Effect Parade");
                 var liveCtl = (typeof findEffectControl === "function")
                     ? findEffectControl(fxForLive, "Live Text") : null;
                 if (liveCtl && liveCtl.property(1).value === 1) {
-                    var tpDoc = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-                    var docVal = tpDoc.valueAtTime(comp.time, true);
-                    docVal.text = String(opts.text);
-                    if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(tpDoc, docVal, comp.time);
-                    else if (tpDoc.numKeys > 0) tpDoc.setValueAtTime(comp.time, docVal);
-                    else tpDoc.setValue(docVal);
+                    if (typeof enforceTextDocumentProperties === "function") {
+                        enforceTextDocumentProperties(textLayer, {
+                            text: String(opts.text),
+                            direction: resolvedUpdDir,
+                            enforceJustification: (resolvedUpdDir !== undefined)
+                        });
+                    } else {
+                        var tpDoc = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+                        var docVal = tpDoc.valueAtTime(comp.time, true);
+                        docVal.text = String(opts.text);
+                        if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(tpDoc, docVal, comp.time);
+                        else if (tpDoc.numKeys > 0) tpDoc.setValueAtTime(comp.time, docVal);
+                        else tpDoc.setValue(docVal);
+                    }
+                } else if (resolvedUpdDir !== undefined && typeof enforceTextDocumentProperties === "function") {
+                    enforceTextDocumentProperties(textLayer, {
+                        direction: resolvedUpdDir,
+                        enforceJustification: true
+                    });
+                }
+                if (resolvedUpdDir !== undefined) {
+                    var rtlCtl = (typeof findEffectControl === "function") ? findEffectControl(fxForLive, "Box RTL") : null;
+                    if (rtlCtl) rtlCtl.property(1).setValue(resolvedUpdDir === "rtl" ? 1 : 0);
                 }
             } catch (_liveErr) {
                 _debugLog("[TEXTORO] updateLayerText live-sync skipped: " + _liveErr.toString());
             }
         } else {
-            // تحديث النص مباشرة
-            var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-            var doc = textProp.value;
-            doc.text = opts.text;
-            if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, comp.time);
-            else if (textProp.numKeys > 0) textProp.setValueAtTime(comp.time, doc);
-            else textProp.setValue(doc);
+            // تحديث النص مباشرة وفرض الاتجاه إن تحدّد
+            if (typeof enforceTextDocumentProperties === "function") {
+                enforceTextDocumentProperties(textLayer, {
+                    text: String(opts.text),
+                    direction: resolvedUpdDir,
+                    enforceJustification: (resolvedUpdDir !== undefined)
+                });
+            } else {
+                var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+                var doc = textProp.value;
+                doc.text = opts.text;
+                if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, comp.time);
+                else if (textProp.numKeys > 0) textProp.setValueAtTime(comp.time, doc);
+                else textProp.setValue(doc);
+            }
         }
         
         // تحديث قيم Lock للصندوق (إن وجد)
@@ -371,7 +418,20 @@ function _applyTypewriter(textLayer, opts) {
         cursorOpts.show = false; // تعطيل المؤشر تماماً عند تفعيل الـ Blur لعدم التوافق البصري
     }
     var timing = _extractTiming(opts, cursorOpts.show);
-    var isRTL = (opts.direction == "rtl");
+    var explicitDir = (opts.direction === "rtl" || opts.direction === "ltr")
+        ? opts.direction
+        : ((opts.boxRTL !== undefined && opts.boxRTL !== null) ? (opts.boxRTL ? "rtl" : "ltr") : null);
+    var isRTL = (explicitDir !== null)
+        ? (explicitDir === "rtl")
+        : (typeof isArabicText === "function" && isArabicText(originalText));
+
+    // فرض اتجاه الفقرة ومحرك التشكيل والمحاذاة على TextDocument لضمان عدم تغلّب افتراضيات AE
+    if (typeof enforceTextDocumentProperties === "function") {
+        enforceTextDocumentProperties(textLayer, {
+            direction: isRTL ? "rtl" : "ltr",
+            enforceJustification: (explicitDir !== null || isRTL)
+        });
+    }
     
     // ─────────────────────────────────────────────────────────────
     // Effect Controls - استخدام ControllerManager مع Fallback ذكي
@@ -450,7 +510,7 @@ function _applyTypewriter(textLayer, opts) {
     fx = textLayer.property("ADBE Effect Parade");
     animators = textLayer.property("ADBE Text Properties").property("ADBE Text Animators");
     removeAnimatorsByName(animators, ["Cursor Blink", "Type Blur"]);
-    _createCursorAnimator(animators);
+    _createCursorAnimator(animators, cursorOpts);
     _createTypeBlurAnimator(animators, typeBlur);
     
     // ─────────────────────────────────────────────────────────────
@@ -693,7 +753,7 @@ function _createTypewriterMarkers(textLayer, markers, originalText, timing, curs
     }
 }
 
-function _createCursorAnimator(animators) {
+function _createCursorAnimator(animators, cursorOpts) {
     var cursorAnim = animators.addProperty("ADBE Text Animator");
     cursorAnim.name = "Cursor Blink";
     
@@ -705,11 +765,11 @@ function _createCursorAnimator(animators) {
         var advanced = cursorSel.property("ADBE Text Range Advanced");
         if (advanced) {
             try {
-                var smoothProp = advanced.property("ADBE Text Range Smoothness");
+                var smoothProp = advanced.property("ADBE Text Selector Smoothness");
                 if (smoothProp) smoothProp.setValue(0);
             } catch(_eSm) {}
-            if (advanced.property("ADBE Text Range Amount")) {
-                advanced.property("ADBE Text Range Amount").expression = 
+            if (advanced.property("ADBE Text Selector Max Amount")) {
+                advanced.property("ADBE Text Selector Max Amount").expression = 
                     'var show = 1; try { show = effect("Show Cursor")(1).value; } catch(e) { show = 1; }; var tb = 0; try { tb = effect("Type Blur")(1).value; } catch(e) { tb = 0; }; (show == 1 && tb <= 0) ? 100 : 0;';
             }
         }
@@ -721,8 +781,16 @@ function _createCursorAnimator(animators) {
     var cursorOpacity = animProps.addProperty("ADBE Text Opacity");
     cursorOpacity.expression = buildCursorBlinkExpr();
     
-    // Fill Color - لون المؤشر
+    // Fill Color - لون المؤشر (ضبط قيمة ثابتة أولية لمنع وميض اللون الأحمر الافتراضي في AE)
     var cursorFillColor = animProps.addProperty("ADBE Text Fill Color");
+    try {
+        var cRgb = (cursorOpts && cursorOpts.color && typeof _normalizeColorToRgb01 === "function")
+            ? _normalizeColorToRgb01(cursorOpts.color) : [1, 1, 1];
+        if (!cRgb) cRgb = [1, 1, 1];
+        cursorFillColor.setValue([cRgb[0], cRgb[1], cRgb[2], 1]);
+    } catch(_eCFC) {
+        try { cursorFillColor.setValue([1, 1, 1]); } catch(_eCFC2) {}
+    }
     cursorFillColor.expression = 'effect("Cursor Color")(1)';
 }
 
@@ -744,8 +812,8 @@ function _createTypeBlurAnimator(animators, blurAmount) {
             if (advanced.property("ADBE Text Range Shape")) {
                 advanced.property("ADBE Text Range Shape").setValue(2); // Ramp Down for natural optical decay
             }
-            if (advanced.property("ADBE Text Range Amount")) {
-                advanced.property("ADBE Text Range Amount").expression = (typeof buildBlurRangeAmountExpr === "function")
+            if (advanced.property("ADBE Text Selector Max Amount")) {
+                advanced.property("ADBE Text Selector Max Amount").expression = (typeof buildBlurRangeAmountExpr === "function")
                     ? buildBlurRangeAmountExpr()
                     : 'var b = 0; try { b = effect("Type Blur")(1).value; } catch(e) { b = 0; }; if (b <= 0) { 0; } else { var auto = 1; try { auto = effect("TW Auto")(1).value; } catch(e) { auto = 1; }; if (auto == 1) { var inStart = -1, inEnd = -1; var m = thisLayer.marker; if (m && m.numKeys > 0) { for (var i = 1; i <= m.numKeys; i++) { var c = m.key(i).comment; var mt = m.key(i).time - inPoint; if (c.indexOf("IN_START") == 0) inStart = mt; else if (c.indexOf("IN_END") == 0) inEnd = mt; } }; if (inStart < 0 && inEnd > 0) inStart = 0; var curT = time - inPoint; if (inStart >= 0 && inEnd > inStart) { (curT >= inStart && curT < inEnd) ? 100 : 0; } else { var p = 0; try { p = effect("TW Progress")(1).value; } catch(e) { p = 0; }; (p > 0 && p < 100) ? 100 : 0; } } else { var p = 0; try { p = effect("TW Progress")(1).value; } catch(e) { p = 0; }; (p > 0 && p < 100) ? 100 : 0; } };';
             }

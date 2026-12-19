@@ -158,7 +158,8 @@ if (syncMatch) {
                     if (n === 'ADBE Text Range Units') return unitsProp;
                     if (n === 'ADBE Text Range Type2') return makeMockProp('Based On', { value: 1 });
                     if (n === 'ADBE Text Selector Mode') return makeMockProp('Mode', { value: 1 });
-                    if (n === 'ADBE Text Range Amount') return makeMockProp('Amount', { value: 100 });
+                    if (n === 'ADBE Text Selector Max Amount') return makeMockProp('Amount', { value: 100 });
+                    if (n === 'ADBE Text Selector Smoothness') return makeMockProp('Smoothness', { value: 100 });
                     return null;
                 }
             };
@@ -353,6 +354,21 @@ for (const rel of ['config/presets/templates/complete-dark.json', 'config/preset
     const vals = data.values && data.values.type;
     assert(vals && Array.isArray(vals.textColor) && vals.applyTextColor === true, rel + ' explicitly opts in with applyTextColor: true');
 }
+
+// 5. Systematic TextDocument Property Enforcement (ParagraphDirection, ComposerEngine, Justification, FillColor, Smoothness=0)
+const mlMgr = readText('host/modules/MultiLinesManager.jsx');
+assert(utils.includes('function enforceTextDocumentProperties('), 'Utilities.jsx defines canonical enforceTextDocumentProperties');
+assert(utils.includes('ParagraphDirection.DIRECTION_RIGHT_TO_LEFT') && utils.includes('ParagraphDirection.DIRECTION_LEFT_TO_RIGHT'), 'enforceTextDocumentProperties uses real AE ParagraphDirection enum (not dead Direction enum)');
+assert(utils.includes('ComposerEngine.UNIVERSAL_TYPE_ENGINE'), 'enforceTextDocumentProperties enforces ComposerEngine.UNIVERSAL_TYPE_ENGINE for Arabic/RTL');
+assert(!twMgr.includes('Direction.RIGHT_TO_LEFT'), 'TypewriterManager.jsx removed dead non-existent Direction.RIGHT_TO_LEFT check');
+assert(twMgr.includes('enforceTextDocumentProperties('), 'TypewriterManager.jsx delegates to enforceTextDocumentProperties');
+assert(inspMgr.includes('enforceTextDocumentProperties('), 'InspectorManager.jsx delegates direction/text updates to enforceTextDocumentProperties');
+assert(presetMgr.includes('enforceTextDocumentProperties('), 'PresetManager.jsx delegates new-layer creation to enforceTextDocumentProperties');
+assert(utils.includes('ADBE Text Selector Smoothness') && syncMatch && syncMatch[0].includes('ADBE Text Selector Smoothness'), 'syncTextColorAnimator sets ADBE Text Selector Smoothness = 0 to prevent color bleed at cursor edge');
+assert(utils.includes('ADBE Text Selector Max Amount') && twMgr.includes('ADBE Text Selector Max Amount'), 'TypewriterManager & Utilities use real AE matchName ADBE Text Selector Max Amount');
+assert(mlMgr.includes('newDoc.direction = textDoc.direction') && mlMgr.includes('newDoc.composerEngine = textDoc.composerEngine'), 'MultiLinesManager.splitTextToLayers preserves direction & composerEngine');
+assert(/id="chkTextColor"\s+checked/.test(html), 'index.html enables chkTextColor by default so visible Text Color swatch enforces out of the box');
+assert(twPanel.includes('_forceDirectionApply'), 'TypewriterPanel supports live direction enforcement on plain & Typewriter layers');
 
 if (fails > 0) {
     console.error('[SMOKE][text-color] FAILED with ' + fails + ' error(s).');

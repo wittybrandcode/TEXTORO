@@ -235,6 +235,8 @@ function getLayerEffectValues() {
             }
         } catch(_eTLC) {}
 
+        var textDirection = (typeof getLayerTextDirection === "function") ? getLayerTextDirection(layer) : "ltr";
+
         var result = {
             layerName: layer.name,
             hasTypewriter: hasTW,
@@ -242,6 +244,7 @@ function getLayerEffectValues() {
             hasMotion: hasMT,
             hasTextColor: hasTextColorCtrl,
             textLayerColor: textLayerColor,
+            textDirection: textDirection,
             status: status,
             typewriter: null,
             box: null,
@@ -657,9 +660,9 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                                         var bAdv = bSel.property("ADBE Text Range Advanced");
                                         if (bAdv) {
                                             try { if (bAdv.property("ADBE Text Range Units")) bAdv.property("ADBE Text Range Units").setValue(1); } catch(_eBU) {}
-                                            if (bAdv.property("ADBE Text Range Amount")) {
+                                            if (bAdv.property("ADBE Text Selector Max Amount")) {
                                                 if (typeof buildBlurRangeAmountExpr === "function") {
-                                                    bAdv.property("ADBE Text Range Amount").expression = buildBlurRangeAmountExpr();
+                                                    bAdv.property("ADBE Text Selector Max Amount").expression = buildBlurRangeAmountExpr();
                                                 }
                                             }
                                         }
@@ -773,6 +776,22 @@ function _writeTypewriterValues(fx, tw, layerRef) {
         if (tw.easingStrength !== undefined) _setSliderValue(fx, "Easing Strength", tw.easingStrength);
     }
 
+    // فرض اتجاه النص ومحرك التشكيل والمحاذاة على AE TextDocument (يعمل لطبقات Typewriter والعادية)
+    if (tw.direction !== undefined || tw.boxRTL !== undefined) {
+        var enforcedDir = (tw.direction === "rtl" || tw.direction === "ltr")
+            ? tw.direction
+            : (tw.boxRTL ? "rtl" : "ltr");
+        if (targetLayer && targetLayer instanceof TextLayer && typeof enforceTextDocumentProperties === "function") {
+            enforceTextDocumentProperties(targetLayer, {
+                direction: enforcedDir,
+                enforceJustification: true
+            });
+        }
+        if (isTWLayer) {
+            _setCheckboxValue(fx, "Box RTL", enforcedDir === "rtl");
+        }
+    }
+
     // Text Color (يعمل سواء كان هناك Typewriter أو طبقة نص عادية / Box فقط)
     if (tw.applyTextColor === false) {
         try {
@@ -823,17 +842,28 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                 }
             }
             if (tw.customText !== undefined && tw.customText !== null) {
-                var textProp = layer.property("ADBE Text Properties").property("ADBE Text Document");
-                var wasExprEnabled = textProp.expressionEnabled;
-                if (wasExprEnabled) textProp.expressionEnabled = false;
-                try {
-                    var curDoc = textProp.value;
-                    if (curDoc.text !== tw.customText) {
-                        curDoc.text = tw.customText;
-                        textProp.setValue(curDoc);
+                var liveTextDir = (tw.direction === "rtl" || tw.direction === "ltr")
+                    ? tw.direction
+                    : ((tw.boxRTL !== undefined) ? (tw.boxRTL ? "rtl" : "ltr") : undefined);
+                if (typeof enforceTextDocumentProperties === "function") {
+                    enforceTextDocumentProperties(layer, {
+                        text: String(tw.customText),
+                        direction: liveTextDir,
+                        enforceJustification: (liveTextDir !== undefined)
+                    });
+                } else {
+                    var textProp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+                    var wasExprEnabled = textProp.expressionEnabled;
+                    if (wasExprEnabled) textProp.expressionEnabled = false;
+                    try {
+                        var curDoc = textProp.value;
+                        if (curDoc.text !== tw.customText) {
+                            curDoc.text = tw.customText;
+                            textProp.setValue(curDoc);
+                        }
+                    } finally {
+                        if (wasExprEnabled) textProp.expressionEnabled = true;
                     }
-                } finally {
-                    if (wasExprEnabled) textProp.expressionEnabled = true;
                 }
                 if (typeof setOriginalText === "function") {
                     setOriginalText(layer, tw.customText);

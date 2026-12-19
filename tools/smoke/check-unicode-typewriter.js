@@ -95,7 +95,7 @@ assert(tashkeelOk && seen.has('بِ') && seen.has('بِسْ') && seen.has('بِ�
 
 // TXT-002: Cursor Range Smoothness=0 & non-drifting emoji cursor range
 const tmSrc = readText('host/modules/TypewriterManager.jsx');
-assert(/ADBE Text Range Smoothness/.test(tmSrc), 'TXT-002: TypewriterManager sets ADBE Text Range Smoothness = 0 on Cursor animator');
+assert(/ADBE Text Selector Smoothness/.test(tmSrc), 'TXT-002: TypewriterManager sets ADBE Text Selector Smoothness = 0 on Cursor animator');
 
 // TXT-003: Mixed Arabic/Latin BiDi must NOT flip mid-typing under Live Text == 1
 const posCode = readText('host/expressions/box/v1.0/position.js');

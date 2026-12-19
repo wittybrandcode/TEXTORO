@@ -15,6 +15,7 @@ TEXTORO.Panels.Typewriter = (function() {
     var _isUpdatingFromHost = false;
     var _layerSnapshot = null;
     var _forceColorApply = false;
+    var _forceDirectionApply = false;
     var _txtInputFromSync = false;
 
     function cancelPendingUpdates() {
@@ -93,6 +94,7 @@ TEXTORO.Panels.Typewriter = (function() {
             btnLTR.addEventListener('click', function() {
                 setDirection('ltr');
                 if (!_isUpdatingFromHost) {
+                    _forceDirectionApply = true;
                     debouncedUpdate(50);
                     if (TEXTORO.UI && TEXTORO.UI.SubBar && TEXTORO.UI.SubBar.syncTypewriter) {
                         TEXTORO.UI.SubBar.syncTypewriter();
@@ -104,6 +106,7 @@ TEXTORO.Panels.Typewriter = (function() {
             btnRTL.addEventListener('click', function() {
                 setDirection('rtl');
                 if (!_isUpdatingFromHost) {
+                    _forceDirectionApply = true;
                     debouncedUpdate(50);
                     if (TEXTORO.UI && TEXTORO.UI.SubBar && TEXTORO.UI.SubBar.syncTypewriter) {
                         TEXTORO.UI.SubBar.syncTypewriter();
@@ -276,6 +279,9 @@ TEXTORO.Panels.Typewriter = (function() {
 
             el.addEventListener('change', function() {
                 if (_isUpdatingFromHost) return;
+                if (id === 'chkTextColor') {
+                    _forceColorApply = true;
+                }
                 if (['numInStart', 'numInEnd', 'numOutStart', 'numOutEnd', 'chkNoOut', 'chkCursor', 'numBlinkStart', 'numBlinkEnd', 'rangeTypeBlur'].indexOf(id) !== -1) {
                     enforceTimingGap(true);
                 }
@@ -436,7 +442,7 @@ TEXTORO.Panels.Typewriter = (function() {
             return;
         }
         
-        TEXTORO.HostBridge.run('updateLayerText', { text: newText }, function(res) {
+        TEXTORO.HostBridge.run('updateLayerText', { text: newText, direction: getDirection() }, function(res) {
             if (res.success) {
                 TEXTORO.UI.StatusBar.success('Text updated');
             } else {
@@ -569,14 +575,22 @@ TEXTORO.Panels.Typewriter = (function() {
         var payload;
 
         if (!_layerSnapshot) {
-            // على الطبقات النصية العادية (بدون Typewriter)، نسمح فقط بتطبيق لون النص الصريح ولا نلوّث الطبقة بكنترولات Typewriter
+            // على الطبقات النصية العادية (بدون Typewriter)، نفرض فقط خصائص النص الصريحة (اللون و/أو الاتجاه) دون تلويث الطبقة بكنترولات Typewriter
+            payload = {};
             if (_forceColorApply) {
-                payload = {
-                    applyTextColor: true,
-                    textColor: colorTextValSafe()
-                };
+                var chkTCNow = document.getElementById('chkTextColor');
+                var wantTC = chkTCNow ? !!chkTCNow.checked : true;
+                payload.applyTextColor = wantTC;
+                if (wantTC) payload.textColor = colorTextValSafe();
                 _forceColorApply = false;
-            } else {
+            }
+            if (_forceDirectionApply) {
+                var dirNow = getDirection();
+                payload.direction = dirNow;
+                payload.boxRTL = (dirNow === 'rtl');
+                _forceDirectionApply = false;
+            }
+            if (!Object.keys(payload).length) {
                 if (typeof callback === 'function') callback({ success: true });
                 return;
             }
@@ -586,14 +600,23 @@ TEXTORO.Panels.Typewriter = (function() {
                     ['inStart', 'inEnd', 'outStart', 'outEnd', 'noOut', 'blinkStart', 'blinkEnd'],
                     ['showCursor', 'blinkStart', 'blinkEnd'],
                     ['cursorType', 'customCursor'],
-                    ['applyTextColor', 'textColor']
+                    ['applyTextColor', 'textColor'],
+                    ['direction', 'boxRTL']
                 ])
                 : fullPayload;
 
             if (_forceColorApply) {
-                payload.applyTextColor = true;
-                payload.textColor = colorTextValSafe();
+                var chkTCExist = document.getElementById('chkTextColor');
+                var wantTCExist = chkTCExist ? !!chkTCExist.checked : true;
+                payload.applyTextColor = wantTCExist;
+                if (wantTCExist) payload.textColor = colorTextValSafe();
                 _forceColorApply = false;
+            }
+            if (_forceDirectionApply) {
+                var dirExist = getDirection();
+                payload.direction = dirExist;
+                payload.boxRTL = (dirExist === 'rtl');
+                _forceDirectionApply = false;
             }
         }
 
@@ -652,6 +675,9 @@ TEXTORO.Panels.Typewriter = (function() {
                 if (res && res.success && res.data && res.data.layerName) {
                     _isUpdatingFromHost = true;
                     try {
+                        if (res.data.textDirection === 'rtl' || res.data.textDirection === 'ltr') {
+                            setDirection(res.data.textDirection);
+                        }
                         var chkTC = document.getElementById('chkTextColor');
                         if (chkTC) chkTC.checked = !!res.data.hasTextColor;
                         var colorEl = document.getElementById('colorText');

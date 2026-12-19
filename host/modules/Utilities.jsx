@@ -488,56 +488,250 @@ function addColor(fx, name, value, fxMap) {
 }
 
 /**
+ * تطبيع لون (Hex أو مصفوفة 0-1 أو 0-255) إلى مصفوفة [r, g, b] ضمن [0..1]
+ */
+function _normalizeColorToRgb01(textColor) {
+    if (txIsArray(textColor) && textColor.length >= 3) {
+        var r = parseFloat(textColor[0]); if (isNaN(r)) r = 0;
+        var g = parseFloat(textColor[1]); if (isNaN(g)) g = 0;
+        var b = parseFloat(textColor[2]); if (isNaN(b)) b = 0;
+        if (r > 1 || g > 1 || b > 1) { r /= 255; g /= 255; b /= 255; }
+        return [Math.max(0, Math.min(1, r)), Math.max(0, Math.min(1, g)), Math.max(0, Math.min(1, b))];
+    } else if (typeof textColor === "string" && textColor.length > 0) {
+        return hexToRgb(textColor);
+    }
+    return null;
+}
+
+/**
+ * قراءة اتجاه الفقرة الفعلي لطبقة نصية من TextDocument.direction أو المحاذاة/محتوى النص
+ * @param {Layer} textLayer
+ * @returns {string} "rtl" | "ltr"
+ */
+function getLayerTextDirection(textLayer) {
+    try {
+        if (!textLayer || !(textLayer instanceof TextLayer)) return "ltr";
+        var tp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (!tp) return "ltr";
+        var sampleT = 0;
+        try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eT) {}
+        var doc = null;
+        try { doc = tp.valueAtTime(sampleT, true); } catch(_eVT) { doc = tp.value; }
+        if (doc) {
+            var rtlVal = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
+            var ltrVal = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_LEFT_TO_RIGHT !== undefined)
+                ? ParagraphDirection.DIRECTION_LEFT_TO_RIGHT : 10212;
+            try {
+                if (doc.direction === rtlVal) return "rtl";
+                if (doc.direction === ltrVal) return "ltr";
+            } catch(_eDirR) {}
+            try {
+                if (typeof ParagraphJustification !== "undefined" && doc.justification === ParagraphJustification.RIGHT_JUSTIFY) return "rtl";
+            } catch(_eJR) {}
+            try {
+                if (doc.text && typeof isArabicText === "function" && isArabicText(doc.text)) return "rtl";
+            } catch(_eArR) {}
+        }
+    } catch(_eGTD) {}
+    return "ltr";
+}
+
+/**
+ * نقطة الفرض الموحدة لخصائص TextDocument في After Effects (Single Source of Truth)
+ * تفرض اتجاه الفقرة (ParagraphDirection) ومحرك التشكيل (ComposerEngine.UNIVERSAL_TYPE_ENGINE)
+ * والمحاذاة (ParagraphJustification) والتعبئة واللون (applyFill / fillColor) وتنظف بقايا AE اللزجة
+ * للطبقات الجديدة بأمان كامل مع Keyframed Source Text والتعبيرات.
+ * @param {Layer} textLayer
+ * @param {Object} opts - { isNewLayer, direction, boxRTL, autoDetectDirection, enforceJustification, justification, text, applyTextColor, textColor, resetStickyStyle }
+ * @returns {Object} { applied, direction, fillColor }
+ */
+function enforceTextDocumentProperties(textLayer, opts) {
+    var result = { applied: false, direction: null, fillColor: null };
+    if (!textLayer) return result;
+    opts = opts || {};
+    var textProp = null;
+    try { textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document"); } catch(_eTP) {}
+    if (!textProp) return result;
+
+    var sampleT = 0;
+    try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eST) {}
+
+    var wasExpr = false;
+    try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
+
+    var doc = null;
+    try { doc = textProp.valueAtTime(sampleT, true); } catch(_ePre) {
+        try {
+            if (wasExpr) textProp.expressionEnabled = false;
+            doc = textProp.value;
+        } catch(_eVal) { doc = null; }
+    }
+    if (!doc) {
+        if (wasExpr) { try { textProp.expressionEnabled = true; } catch(_eRe0) {} }
+        return result;
+    }
+
+    var changed = false;
+
+    // 1. تحديث نص الطبقة إن طُلب صراحةً
+    if (opts.text !== undefined && opts.text !== null) {
+        var nextText = String(opts.text);
+        if (doc.text !== nextText) {
+            doc.text = nextText;
+            changed = true;
+        }
+    }
+
+    // 2. تنظيف الخصائص اللزجة (Sticky Character/Paragraph Defaults) للطبقات الجديدة المنشأة عبر TEXTORO
+    if (opts.isNewLayer === true || opts.resetStickyStyle === true) {
+        try { doc.applyFill = true; changed = true; } catch(_eAF) {}
+        if (opts.preserveStroke !== true) {
+            try { doc.applyStroke = false; changed = true; } catch(_eAS) {}
+        }
+        try { doc.fauxBold = false; } catch(_eFB) {}
+        try { doc.fauxItalic = false; } catch(_eFI) {}
+        try { doc.allCaps = false; } catch(_eAC) {}
+        try { doc.smallCaps = false; } catch(_eSC) {}
+        try { doc.tracking = 0; } catch(_eTR) {}
+        try { doc.baselineShift = 0; } catch(_eBS) {}
+    }
+
+    // 3. تحديد وفرض اتجاه الفقرة (ParagraphDirection) + محرك التشكيل (ComposerEngine) + المحاذاة (Justification)
+    var resolvedDir = null;
+    if (opts.direction === "rtl" || opts.direction === "ltr") {
+        resolvedDir = opts.direction;
+    } else if (opts.boxRTL !== undefined && opts.boxRTL !== null) {
+        resolvedDir = opts.boxRTL ? "rtl" : "ltr";
+    } else if (opts.isNewLayer === true || opts.autoDetectDirection === true) {
+        var probeStr = (opts.text !== undefined && opts.text !== null) ? String(opts.text) : (doc.text || "");
+        resolvedDir = (typeof isArabicText === "function" && isArabicText(probeStr)) ? "rtl" : "ltr";
+    }
+
+    if (resolvedDir !== null) {
+        result.direction = resolvedDir;
+        var isRTL = (resolvedDir === "rtl");
+        var probeForArabic = (opts.text !== undefined && opts.text !== null) ? String(opts.text) : (doc.text || "");
+        var needsUniversalEngine = isRTL || (typeof isArabicText === "function" && isArabicText(probeForArabic));
+
+        if (needsUniversalEngine) {
+            try {
+                var uEngine = (typeof ComposerEngine !== "undefined" && ComposerEngine.UNIVERSAL_TYPE_ENGINE !== undefined)
+                    ? ComposerEngine.UNIVERSAL_TYPE_ENGINE : 10413;
+                doc.composerEngine = uEngine;
+                changed = true;
+            } catch(_eCE) {}
+        }
+
+        try {
+            var targetDirVal = isRTL
+                ? ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                    ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213)
+                : ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_LEFT_TO_RIGHT !== undefined)
+                    ? ParagraphDirection.DIRECTION_LEFT_TO_RIGHT : 10212);
+            doc.direction = targetDirVal;
+            changed = true;
+        } catch(_ePD) {}
+
+        var shouldEnforceJust = (opts.justification !== undefined && opts.justification !== null)
+            || opts.isNewLayer === true
+            || opts.enforceJustification === true;
+        if (shouldEnforceJust) {
+            try {
+                if (opts.justification !== undefined && opts.justification !== null) {
+                    doc.justification = opts.justification;
+                    changed = true;
+                } else if (typeof ParagraphJustification !== "undefined") {
+                    doc.justification = isRTL ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                    changed = true;
+                }
+            } catch(_ePJ) {}
+        }
+    }
+
+    // 4. فرض لون التعبئة الأساسي في TextDocument (لمنع تسرّب لون AE اللزج)
+    var wantsColor = (opts.applyTextColor === true) || (opts.isNewLayer === true && opts.applyTextColor !== false && opts.textColor !== undefined);
+    if (wantsColor) {
+        var rgb = _normalizeColorToRgb01(opts.textColor) || [1, 1, 1];
+        try {
+            doc.applyFill = true;
+            doc.fillColor = [rgb[0], rgb[1], rgb[2]];
+            result.fillColor = rgb;
+            changed = true;
+        } catch(_eFC) {}
+    }
+
+    if (changed) {
+        try {
+            if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, sampleT);
+            else if (textProp.numKeys > 0) textProp.setValueAtTime(sampleT, doc);
+            else textProp.setValue(doc);
+            result.applied = true;
+        } catch(_eSetDoc) {}
+    }
+
+    if (wasExpr) {
+        try { textProp.expressionEnabled = true; } catch(_eRe1) {}
+    }
+    return result;
+}
+
+/**
  * مزامنة وإصلاح Color Control Animator ولون النص بالكامل
- * يضمن تفعيل التعبئة (applyFill) وتحديث Selector وتجاوز ألوان النص الأساسية والأنيميتورات السابقة
+ * يضمن تفعيل التعبئة (applyFill) ومزامنة fillColor الأساسي في TextDocument (لمنع تسرب لون AE الافتراضي)
+ * وتحديث Selector (مع Smoothness = 0) وتجاوز ألوان النص الأساسية والأنيميتورات السابقة
  * @param {Layer} textLayer
  * @param {PropertyGroup} animators
  * @param {PropertyGroup} fx
  * @param {string|Array|null} textColor
  */
 function syncTextColorAnimator(textLayer, animators, fx, textColor) {
-    var rgbValue = null;
-    if (txIsArray(textColor) && textColor.length >= 3) {
-        var r = parseFloat(textColor[0]); if (isNaN(r)) r = 0;
-        var g = parseFloat(textColor[1]); if (isNaN(g)) g = 0;
-        var b = parseFloat(textColor[2]); if (isNaN(b)) b = 0;
-        if (r > 1 || g > 1 || b > 1) { r /= 255; g /= 255; b /= 255; }
-        rgbValue = [Math.max(0, Math.min(1, r)), Math.max(0, Math.min(1, g)), Math.max(0, Math.min(1, b))];
-    } else if (typeof textColor === "string" && textColor.length > 0) {
-        rgbValue = hexToRgb(textColor);
-    }
+    var rgbValue = _normalizeColorToRgb01(textColor);
 
-    // قراءة لون الطبقة الحالي بأمان كقيمة افتراضية عند عدم تمرير لون، وتفعيل التعبئة (applyFill) إذا كانت معطلة
+    // قراءة لون الطبقة الحالي بأمان كقيمة افتراضية عند عدم تمرير لون، وتفعيل التعبئة (applyFill) ومزامنة fillColor
     var textProp = null;
+    var sampleT = 0;
     try {
         if (textLayer) {
             textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+            if (textLayer.containingComp) sampleT = textLayer.containingComp.time;
+            else if (textLayer.inPoint !== undefined) sampleT = textLayer.inPoint;
         }
     } catch(_eTP) { textProp = null; }
 
     if (!rgbValue) {
         try {
-            if (textProp && textProp.value && textProp.value.applyFill !== false && textProp.value.fillColor) {
-                rgbValue = textProp.value.fillColor;
+            var readDoc = null;
+            if (textProp) {
+                try { readDoc = textProp.valueAtTime(sampleT, true); } catch(_eRVT) { readDoc = textProp.value; }
+            }
+            if (readDoc && readDoc.applyFill !== false && readDoc.fillColor) {
+                rgbValue = readDoc.fillColor;
             }
         } catch(_eReadFill) {}
         if (!rgbValue) rgbValue = [1, 1, 1];
     }
 
-    var isTWLayer = (textLayer && typeof hasTypewriter === "function") ? hasTypewriter(textLayer) : false;
-
-    // إذا كان النص بدون تعبئة (Stroke-only / applyFill === false) أو طبقة نص عادية بدون Typewriter، فعّل وحدّث التعبئة الأساسية
+    // مزامنة fillColor وتفعيل applyFill دائماً على TextDocument (لكل من الطبقات العادية وطبقات Typewriter)
+    // لمنع تسرب لون AE الافتراضي عند الفريم الأول أو عند حدود المؤشر/الضبابية
     if (textProp) {
         try {
-            var doc = textProp.value;
-            if (doc && (doc.applyFill === false || !isTWLayer)) {
-                var wasExpr = textProp.expressionEnabled;
-                if (wasExpr) textProp.expressionEnabled = false;
+            var doc = null;
+            try { doc = textProp.valueAtTime(sampleT, true); } catch(_eDocVT) { doc = textProp.value; }
+            if (doc && (doc.applyFill === false || true)) {
+                var wasExpr = false;
+                try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE2) {}
+                if (wasExpr) { try { textProp.expressionEnabled = false; } catch(_eDE2) {} }
                 try {
-                    var editDoc = textProp.value;
-                    editDoc.applyFill = true;
-                    editDoc.fillColor = [rgbValue[0], rgbValue[1], rgbValue[2]];
-                    textProp.setValue(editDoc);
+                    var editDoc = null;
+                    try { editDoc = textProp.valueAtTime(sampleT, true); } catch(_eEV) { editDoc = textProp.value; }
+                    if (editDoc) {
+                        editDoc.applyFill = true;
+                        editDoc.fillColor = [rgbValue[0], rgbValue[1], rgbValue[2]];
+                        if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, editDoc, sampleT);
+                        else if (textProp.numKeys > 0) textProp.setValueAtTime(sampleT, editDoc);
+                        else textProp.setValue(editDoc);
+                    }
                 } catch(_eEnableFill) {}
                 if (wasExpr) {
                     try { textProp.expressionEnabled = true; } catch(_eRestoreExpr) {}
@@ -608,7 +802,7 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
         colorSelector = selectors.addProperty("ADBE Text Selector");
     }
 
-    // ضمان ضبط الوحدات المتقدمة أولاً (النسبة، الأحرف، Add، 100%) قبل تعديل Offset أو Start/End
+    // ضمان ضبط الوحدات المتقدمة أولاً (النسبة، الأحرف، Add، 100%، Smoothness=0) قبل تعديل Offset أو Start/End
     // لأن ADBE Text Percent Offset/Start/End تكون مخفية في AE إذا كانت Units = Index (2)
     try {
         var adv = colorSelector.property("ADBE Text Range Advanced");
@@ -616,8 +810,9 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
             try { if (adv.property("ADBE Text Range Units")) adv.property("ADBE Text Range Units").setValue(1); } catch(_eU) {}
             try { if (adv.property("ADBE Text Range Type2")) adv.property("ADBE Text Range Type2").setValue(1); } catch(_eB) {}
             try { if (adv.property("ADBE Text Selector Mode")) adv.property("ADBE Text Selector Mode").setValue(1); } catch(_eM) {}
+            try { if (adv.property("ADBE Text Selector Smoothness")) adv.property("ADBE Text Selector Smoothness").setValue(0); } catch(_eSmC) {}
             try {
-                var amtProp = adv.property("ADBE Text Range Amount");
+                var amtProp = adv.property("ADBE Text Selector Max Amount");
                 if (amtProp) {
                     if (amtProp.expressionEnabled) amtProp.expressionEnabled = false;
                     if (amtProp.numKeys === 0) amtProp.setValue(100);

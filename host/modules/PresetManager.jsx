@@ -1851,6 +1851,18 @@ function applyPreset(optsJSON) {
             var newLayer = comp.layers.addText(defaultText);
             newLayer.name = "TEXTORO";
             newLayer.property("ADBE Transform Group").property("ADBE Position").setValue([comp.width/2, comp.height/2]);
+            var presetNewColor = "#ffffff";
+            if (category === "type" && pv.textColor) presetNewColor = pv.textColor;
+            else if (pv.type && pv.type.textColor) presetNewColor = pv.type.textColor;
+            if (typeof enforceTextDocumentProperties === "function") {
+                enforceTextDocumentProperties(newLayer, {
+                    isNewLayer: true,
+                    direction: isRTL ? "rtl" : "ltr",
+                    enforceJustification: true,
+                    applyTextColor: true,
+                    textColor: presetNewColor
+                });
+            }
             layers = [newLayer];
             createdNew = true;
         }

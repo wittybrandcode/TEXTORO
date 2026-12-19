@@ -407,6 +407,73 @@
         tAr.selected = false;
 
         // ════════════════════════════════════════════════════════════════
+        // 5b. Systematic TextDocument Property Enforcement vs AE Sticky Defaults
+        // ════════════════════════════════════════════════════════════════
+        // Deselect all layers so applyTypewriter creates brand-new layers
+        for (var dsi = 1; dsi <= comp23976.numLayers; dsi++) comp23976.layer(dsi).selected = false;
+
+        function _colorNear(c, r, g, b) {
+            try {
+                return !!(c && c.length >= 3 &&
+                    Math.abs(Number(c[0]) - r) < 0.02 &&
+                    Math.abs(Number(c[1]) - g) < 0.02 &&
+                    Math.abs(Number(c[2]) - b) < 0.02);
+            } catch(_eCN) { return false; }
+        }
+
+        // Test A: New LTR layer must override AE sticky RTL/brown/stroke defaults
+        var resNewLtr = safeJSONParse(applyTypewriter(JSON.stringify({ customText: "Clean LTR", direction: "ltr", applyTextColor: true, textColor: "#1acc33", showCursor: true })), null);
+        var lNewLtr = comp23976.layer(1);
+        var dLtr = lNewLtr.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
+        var cLtr = dLtr.fillColor;
+        var smLtr = -1;
+        try {
+            smLtr = lNewLtr.property("ADBE Text Properties").property("ADBE Text Animators").property("Color Control")
+                .property("ADBE Text Selectors").property(1).property("ADBE Text Range Advanced").property("ADBE Text Selector Smoothness").value;
+        } catch(_eSmL) {}
+        record(resNewLtr && resNewLtr.success && dLtr.direction === ParagraphDirection.DIRECTION_LEFT_TO_RIGHT && dLtr.justification === ParagraphJustification.LEFT_JUSTIFY && dLtr.applyFill === true && dLtr.applyStroke === false && _colorNear(cLtr, 0.102, 0.8, 0.2) && smLtr === 0,
+            "L4: New LTR layer enforces ParagraphDirection.LTR, LEFT_JUSTIFY, applyFill=true, applyStroke=false, fillColor=#1acc33 & Smoothness=0",
+            "dir=" + dLtr.direction + " just=" + dLtr.justification + " fill=" + String(cLtr) + " sm=" + smLtr);
+        scanExpressionErrors(lNewLtr, "EnforcedNewLTR");
+        lNewLtr.selected = false;
+
+        // Test B: New Arabic RTL layer must enforce ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + RIGHT_JUSTIFY + fillColor
+        var resNewRtl = safeJSONParse(applyTypewriter(JSON.stringify({ customText: "\u0645\u0631\u062D\u0628\u0627 AE!", direction: "rtl", applyTextColor: true, textColor: "#ffcc00", showCursor: true })), null);
+        var lNewRtl = comp23976.layer(1);
+        var dRtl = lNewRtl.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
+        var cRtl = dRtl.fillColor;
+        record(resNewRtl && resNewRtl.success && dRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && dRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && dRtl.justification === ParagraphJustification.RIGHT_JUSTIFY && dRtl.applyFill === true && _colorNear(cRtl, 1.0, 0.8, 0.0),
+            "L4: New Arabic RTL layer enforces ParagraphDirection.RTL, UNIVERSAL_TYPE_ENGINE, RIGHT_JUSTIFY & fillColor=#ffcc00",
+            "dir=" + dRtl.direction + " eng=" + dRtl.composerEngine + " just=" + dRtl.justification + " fill=" + String(cRtl));
+        scanExpressionErrors(lNewRtl, "EnforcedNewRTL");
+        lNewRtl.selected = false;
+
+        // Test C: Plain text layer polluted with RTL + applyFill=false + brown color -> live LTR + color enforcement without TW controls
+        var tPlain = comp23976.layers.addText("Polluted Plain");
+        var tpPlain = tPlain.property("ADBE Text Properties").property("ADBE Text Document");
+        var pDoc = tpPlain.value;
+        pDoc.direction = ParagraphDirection.DIRECTION_RIGHT_TO_LEFT;
+        pDoc.justification = ParagraphJustification.RIGHT_JUSTIFY;
+        pDoc.applyFill = false;
+        pDoc.fillColor = [0.32, 0.25, 0.25];
+        tpPlain.setValue(pDoc);
+        tPlain.selected = true;
+        var resPlainLtr = safeJSONParse(setLayerEffectValues(JSON.stringify({ typewriter: { direction: "ltr", boxRTL: false, applyTextColor: true, textColor: "#00ccff" } })), null);
+        var pDocAfter = tpPlain.value;
+        var pFx = tPlain.property("ADBE Effect Parade");
+        record(resPlainLtr && resPlainLtr.success && pDocAfter.direction === ParagraphDirection.DIRECTION_LEFT_TO_RIGHT && pDocAfter.justification === ParagraphJustification.LEFT_JUSTIFY && pDocAfter.applyFill === true && _colorNear(pDocAfter.fillColor, 0.0, 0.8, 1.0) && pFx.property("TW Auto") === null,
+            "L4: Plain layer live direction+color override enforces LTR+LEFT_JUSTIFY+applyFill+#00ccff without polluting TW controls",
+            "dir=" + pDocAfter.direction + " just=" + pDocAfter.justification + " fill=" + String(pDocAfter.fillColor));
+        // Switch back to RTL live
+        var resPlainRtl = safeJSONParse(setLayerEffectValues(JSON.stringify({ typewriter: { direction: "rtl", boxRTL: true } })), null);
+        var pDocRtl = tpPlain.value;
+        record(resPlainRtl && resPlainRtl.success && pDocRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && pDocRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && pDocRtl.justification === ParagraphJustification.RIGHT_JUSTIFY,
+            "L4: Plain layer live switch back to RTL enforces ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + RIGHT_JUSTIFY",
+            "dir=" + pDocRtl.direction + " eng=" + pDocRtl.composerEngine + " just=" + pDocRtl.justification);
+        scanExpressionErrors(tPlain, "EnforcedPlain");
+        tPlain.selected = false;
+
+        // ════════════════════════════════════════════════════════════════
         // 6. Motion Physics c=0 continuous oscillation + Separated Position
         // ════════════════════════════════════════════════════════════════
         var tMot = comp23976.layers.addText("Motion Physics");
