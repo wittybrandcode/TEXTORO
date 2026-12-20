@@ -49,6 +49,12 @@ TEXTORO.Ops.Presets = (function() {
         var normCat = normalizeCategory(category);
         var onlyModule = extraOpts.onlyModule || null;
 
+        if (extraOpts.preferredDirection === 'rtl' || extraOpts.preferredDirection === 'ltr') {
+            opts.preferredDirection = extraOpts.preferredDirection;
+        } else if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.getPreviewLang === 'function') {
+            opts.preferredDirection = TEXTORO.Panels.Presets.getPreviewLang();
+        }
+
         if (onlyModule) {
             opts.onlyModule = onlyModule;
             opts.withTypewriter = false;
@@ -180,11 +186,104 @@ TEXTORO.Ops.Presets = (function() {
         });
     }
 
+    /**
+     * إعادة تسمية Preset مخصص
+     */
+    function renamePreset(preset) {
+        if (!preset || !preset.id || preset.builtin) {
+            TEXTORO.UI.StatusBar.error(preset && preset.builtin ? 'Cannot rename built-in preset' : 'Invalid preset');
+            return;
+        }
+        TEXTORO.UI.Modals.showInput({
+            title: 'Rename Preset',
+            placeholder: 'Enter new preset name...',
+            defaultValue: preset.name || '',
+            onConfirm: function(newName) {
+                var trimmed = String(newName || '').trim();
+                if (!trimmed || trimmed === preset.name) return;
+                TEXTORO.HostBridge.run('renamePreset', {
+                    category: preset.category,
+                    id: preset.id,
+                    newName: trimmed
+                }, function(res) {
+                    if (res && res.success) {
+                        TEXTORO.UI.StatusBar.success('Renamed to: ' + trimmed);
+                        if (TEXTORO.Panels.Presets && TEXTORO.Panels.Presets.load) {
+                            TEXTORO.Panels.Presets.load(true, trimmed);
+                        }
+                    } else {
+                        TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed to rename'));
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * تصدير Preset واحد (.txpreset)
+     */
+    function exportPreset(preset) {
+        if (!preset || !preset.category) {
+            TEXTORO.UI.StatusBar.error('Invalid preset');
+            return;
+        }
+        var fn = preset.fileName ? 'exportPresetByFileName' : 'exportPreset';
+        var payload = preset.fileName
+            ? { category: preset.category, fileName: preset.fileName }
+            : { category: preset.category, id: preset.id };
+        TEXTORO.HostBridge.run(fn, payload, function(res) {
+            if (res && res.success) {
+                TEXTORO.UI.StatusBar.success('Exported: ' + (preset.name || 'preset'));
+            } else if (res && res.error && String(res.error).toLowerCase().indexOf('cancel') !== -1) {
+                TEXTORO.UI.StatusBar.set('Export cancelled', '');
+            } else {
+                TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Export failed'));
+            }
+        });
+    }
+
+    /**
+     * تصدير كل البريسات المخصصة (.txpack)
+     */
+    function exportAll() {
+        TEXTORO.HostBridge.run('exportAllPresets', null, function(res) {
+            if (res && res.success) {
+                TEXTORO.UI.StatusBar.success(res.message || 'Presets exported');
+            } else if (res && res.error && String(res.error).toLowerCase().indexOf('cancel') !== -1) {
+                TEXTORO.UI.StatusBar.set('Export cancelled', '');
+            } else {
+                TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Export failed'));
+            }
+        });
+    }
+
+    /**
+     * استيراد Preset أو حزمة (.txpreset / .txpack)
+     */
+    function importPresets() {
+        TEXTORO.HostBridge.run('importPresets', null, function(res) {
+            if (res && res.success) {
+                TEXTORO.UI.StatusBar.success(res.message || 'Presets imported');
+                if (TEXTORO.Panels.Presets && TEXTORO.Panels.Presets.load) {
+                    TEXTORO.Panels.Presets.load(true);
+                }
+            } else if (res && res.error && String(res.error).toLowerCase().indexOf('cancel') !== -1) {
+                TEXTORO.UI.StatusBar.set('Import cancelled', '');
+            } else {
+                TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Import failed'));
+            }
+        });
+    }
+
     return {
         normalizeCategory: normalizeCategory,
         applyPreset: applyPreset,
         applyFromHub: applyFromHub,
         confirmDelete: confirmDelete,
+        renamePreset: renamePreset,
+        exportPreset: exportPreset,
+        exportAll: exportAll,
+        importPresets: importPresets,
         saveFromLayer: saveFromLayer
     };
 })();

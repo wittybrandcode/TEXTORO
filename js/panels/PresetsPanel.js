@@ -17,14 +17,26 @@ TEXTORO.Panels.Presets = (function() {
     var favorites = [];
     var selectedPreset = null;
     var withTypewriter = false;
+    var previewLang = 'ltr'; // 'ltr' (EN) | 'rtl' (AR)
     var _loadSeq = 0;
-    var _activeHoverIntervals = [];
+    var _activeHoverRafs = [];
 
-    function clearActiveHoverIntervals() {
-        for (var i = 0; i < _activeHoverIntervals.length; i++) {
-            clearInterval(_activeHoverIntervals[i]);
+    function clearActiveHoverAnimations() {
+        for (var i = 0; i < _activeHoverRafs.length; i++) {
+            cancelAnimationFrame(_activeHoverRafs[i]);
         }
-        _activeHoverIntervals = [];
+        _activeHoverRafs = [];
+    }
+
+    function _trackRaf(id) {
+        if (id != null) _activeHoverRafs.push(id);
+        return id;
+    }
+
+    function _untrackRaf(id) {
+        if (id == null) return;
+        var idx = _activeHoverRafs.indexOf(id);
+        if (idx !== -1) _activeHoverRafs.splice(idx, 1);
     }
 
     function getPresetKey(preset) {
@@ -42,7 +54,8 @@ TEXTORO.Panels.Presets = (function() {
         searchInput: null,
         searchClear: null,
         sortSelect: null,
-        withTypewriterBtn: null
+        withTypewriterBtn: null,
+        previewLangBtn: null
     };
     
     /**
@@ -54,6 +67,7 @@ TEXTORO.Panels.Presets = (function() {
         elements.searchClear = document.getElementById('presetsSearchClear');
         elements.sortToggle = document.getElementById('presetsSortToggle');
         elements.withTypewriterBtn = document.getElementById('presetsWithTypewriterBtn');
+        elements.previewLangBtn = document.getElementById('presetsPreviewLangBtn');
         
         // تحميل المفضلة
         loadFavorites();
@@ -67,6 +81,16 @@ TEXTORO.Panels.Presets = (function() {
         }
         currentSort = (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.get === 'function') ? TEXTORO.State.Manager.get('presetsSort', 'name-asc') : 'name-asc';
         withTypewriter = (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.get === 'function') ? !!TEXTORO.State.Manager.get('presetsWithTypewriter', false) : false;
+        var savedLang = (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.get === 'function') ? TEXTORO.State.Manager.get('presetsPreviewLang', 'ltr') : 'ltr';
+        previewLang = (savedLang === 'rtl') ? 'rtl' : 'ltr';
+
+        syncPreviewLangUI();
+        if (elements.previewLangBtn) {
+            elements.previewLangBtn.addEventListener('click', function() {
+                setPreviewLang(previewLang === 'rtl' ? 'ltr' : 'rtl');
+            });
+        }
+
         syncWithTypewriterUI();
         if (elements.withTypewriterBtn) {
             elements.withTypewriterBtn.addEventListener('click', function() {
@@ -90,9 +114,6 @@ TEXTORO.Panels.Presets = (function() {
         });
         
         syncFilterButtonsUI();
-        
-        // إظهار خيارات Motion إذا كان الفلتر motion-full
-        updateMotionOptionsVisibility();
         
         // ربط زر التبديل السريع للترتيب A-Z / Z-A
         if (elements.sortToggle) {
@@ -144,6 +165,20 @@ TEXTORO.Panels.Presets = (function() {
         // زر التحديث
         TEXTORO.Utils.bindClick('presetsRefreshBtn', function() {
             load(true);
+        });
+
+        // زر استيراد البريسات
+        TEXTORO.Utils.bindClick('btnImportPresets', function() {
+            if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.importPresets === 'function') {
+                TEXTORO.Ops.Presets.importPresets();
+            }
+        });
+
+        // زر تصدير كل البريسات المخصصة
+        TEXTORO.Utils.bindClick('btnExportAllPresets', function() {
+            if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.exportAll === 'function') {
+                TEXTORO.Ops.Presets.exportAll();
+            }
         });
         
         // زر فتح المجلد
@@ -228,6 +263,32 @@ TEXTORO.Panels.Presets = (function() {
         }
 
         return ['type'];
+    }
+
+    function syncPreviewLangUI() {
+        if (!elements.previewLangBtn) return;
+        var isAr = (previewLang === 'rtl');
+        elements.previewLangBtn.textContent = isAr ? '\u0639' : 'EN';
+        elements.previewLangBtn.classList.toggle('active', isAr);
+        elements.previewLangBtn.setAttribute('aria-pressed', isAr ? 'true' : 'false');
+        elements.previewLangBtn.title = isAr
+            ? 'Preview & New-Layer Language: Arabic (RTL) — click for English (LTR)'
+            : 'Preview & New-Layer Language: English (LTR) — click for Arabic (RTL)';
+    }
+
+    function setPreviewLang(lang) {
+        previewLang = (lang === 'rtl') ? 'rtl' : 'ltr';
+        syncPreviewLangUI();
+        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
+            TEXTORO.State.Manager.set('presetsPreviewLang', previewLang);
+        }
+        TEXTORO.UI.StatusBar.set(
+            previewLang === 'rtl'
+                ? 'Presets preview & new layers: Arabic (RTL)'
+                : 'Presets preview & new layers: English (LTR)',
+            ''
+        );
+        render();
     }
 
     function syncWithTypewriterUI() {
@@ -328,7 +389,6 @@ TEXTORO.Panels.Presets = (function() {
             TEXTORO.State.Manager.set('presetsActiveModules', activeModuleFilters);
         }
 
-        updateMotionOptionsVisibility();
         render();
     }
     
@@ -392,8 +452,46 @@ TEXTORO.Panels.Presets = (function() {
     }
     
     /**
-     * تحميل البريسات
+     * تحميل البريسات (رحلة واحدة عبر getAllPresets لتقليل حمل ExtendScript)
      */
+    function _selectPresetTargetInDOM(selectTargetName) {
+        if (!selectTargetName || !elements.container) return;
+        var targetEl = null;
+        var items = elements.container.querySelectorAll('.preset-item');
+        for (var it = 0; it < items.length; it++) {
+            var pName = items[it].querySelector('.preset-name');
+            if (pName && pName.textContent.trim().indexOf(selectTargetName) !== -1) {
+                targetEl = items[it];
+                break;
+            }
+        }
+        if (targetEl) {
+            items.forEach(function(el) { el.classList.remove('selected'); });
+            targetEl.classList.add('selected');
+            var tKey = targetEl.dataset.key;
+            selectedPreset = cache.find(function(p) { return getPresetKey(p) === tKey; }) || selectedPreset;
+            try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e) {}
+        }
+    }
+
+    function _renderPresetsLoadError(msg) {
+        if (!elements.container) return;
+        elements.container.textContent = '';
+        var errBox = document.createElement('div');
+        errBox.className = 'presets-loading';
+        var errIcon = document.createElement('i');
+        errIcon.className = 'ph-bold ph-warning';
+        var errP = document.createElement('p');
+        errP.appendChild(document.createTextNode('Failed to load presets'));
+        errP.appendChild(document.createElement('br'));
+        var errSmall = document.createElement('small');
+        errSmall.textContent = String(msg || 'Unknown error');
+        errP.appendChild(errSmall);
+        errBox.appendChild(errIcon);
+        errBox.appendChild(errP);
+        elements.container.appendChild(errBox);
+    }
+
     function load(forceReload, selectTargetName) {
         if (!elements.container) {
             elements.container = document.getElementById('presetsListContainer');
@@ -401,82 +499,26 @@ TEXTORO.Panels.Presets = (function() {
         if (!elements.container) return;
 
         var mySeq = ++_loadSeq;
-        clearActiveHoverIntervals();
+        clearActiveHoverAnimations();
         elements.container.innerHTML = '<div class="presets-loading"><i class="ph-bold ph-spinner ph-spin"></i><p>Loading...</p></div>';
-        
-        var categories = TEXTORO.Config.PRESET_CATEGORIES;
-        var loadedCount = 0;
-        var allPresets = [];
-        var failCount = 0;      // E-01
-        var lastError = '';     // E-01
 
-        categories.forEach(function(category) {
-            TEXTORO.HostBridge.run('loadPresets', {
-                category: category,
-                forceReload: forceReload || false
-            }, function(res) {
-                if (mySeq !== _loadSeq) return;
-                loadedCount++;
-
-                if (res.success && res.data && res.data.presets) {
-                    res.data.presets.forEach(function(preset) {
-                        preset.category = category;
-                        allPresets.push(preset);
-                    });
-                } else {
-                    // E-01: لا نبتلع الفشل - نسجله ونعرفه للمستخدم
-                    failCount++;
-                    lastError = (res && res.error) || 'Unknown error';
-                    TEXTORO.error('[PresetsPanel] loadPresets("' + category + '") failed: ' + lastError);
+        TEXTORO.HostBridge.run('getAllPresets', { forceReload: forceReload || false }, function(res) {
+            if (mySeq !== _loadSeq) return;
+            if (res && res.success && res.data && Array.isArray(res.data.presets)) {
+                cache = res.data.presets;
+                render();
+                _selectPresetTargetInDOM(selectTargetName);
+                if (forceReload) {
+                    TEXTORO.UI.StatusBar.success('Presets refreshed!');
                 }
+                return;
+            }
 
-                if (loadedCount === categories.length) {
-                    cache = allPresets;
-                    render();
-
-                    if (selectTargetName && elements.container) {
-                        var targetEl = null;
-                        var items = elements.container.querySelectorAll('.preset-item');
-                        for (var it = 0; it < items.length; it++) {
-                            var pName = items[it].querySelector('.preset-name');
-                            if (pName && pName.textContent.trim().indexOf(selectTargetName) !== -1) {
-                                targetEl = items[it];
-                                break;
-                            }
-                        }
-                        if (targetEl) {
-                            items.forEach(function(el) { el.classList.remove('selected'); });
-                            targetEl.classList.add('selected');
-                            var tKey = targetEl.dataset.key;
-                            selectedPreset = cache.find(function(p) { return getPresetKey(p) === tKey; }) || selectedPreset;
-                            try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e) {}
-                        }
-                    }
-
-                    // E-01: رسائل واضحة حسب حجم الفشل
-                    if (!allPresets.length && failCount > 0) {
-                        TEXTORO.UI.StatusBar.error('Presets failed to load (' + failCount + '/' + categories.length + '): ' + lastError);
-                        elements.container.textContent = '';
-                        var errBox = document.createElement('div');
-                        errBox.className = 'presets-loading';
-                        var errIcon = document.createElement('i');
-                        errIcon.className = 'ph-bold ph-warning';
-                        var errP = document.createElement('p');
-                        errP.appendChild(document.createTextNode('Failed to load presets'));
-                        errP.appendChild(document.createElement('br'));
-                        var errSmall = document.createElement('small');
-                        errSmall.textContent = String(lastError);
-                        errP.appendChild(errSmall);
-                        errBox.appendChild(errIcon);
-                        errBox.appendChild(errP);
-                        elements.container.appendChild(errBox);
-                    } else if (failCount > 0) {
-                        TEXTORO.UI.StatusBar.warning(failCount + ' preset category(ies) failed: ' + lastError);
-                    } else if (forceReload) {
-                        TEXTORO.UI.StatusBar.success('Presets refreshed!');
-                    }
-                }
-            });
+            // Fallback آمن إذا لم يستجب getAllPresets
+            var errMsg = (res && res.error) || 'Unknown error';
+            TEXTORO.error('[PresetsPanel] getAllPresets failed: ' + errMsg);
+            TEXTORO.UI.StatusBar.error('Presets failed to load: ' + errMsg);
+            _renderPresetsLoadError(errMsg);
         });
     }
     
@@ -526,7 +568,7 @@ TEXTORO.Panels.Presets = (function() {
      */
     function render() {
         if (!elements.container) return;
-        clearActiveHoverIntervals();
+        clearActiveHoverAnimations();
         
         // فلترة
         var filtered = cache.filter(function(preset) {
@@ -595,25 +637,19 @@ TEXTORO.Panels.Presets = (function() {
     }
     
     /**
-     * Typewriter Animation Controller for on-hover preview
-     */
-    /**
-     * Typewriter WYSIWYG Animation Controller (rAF + real Easing / Blur / Reverse / Word Mode)
+     * Typewriter WYSIWYG Animation Controller (rAF + real Easing / Blur / Reverse / Word Mode + dynamic SVG sync)
      */
     function _cancelElRaf(el, prop) {
         if (el && el[prop]) {
             cancelAnimationFrame(el[prop]);
+            _untrackRaf(el[prop]);
             el[prop] = null;
         }
     }
 
-    function playTypewriterHover(textEl, fullText, typeVals) {
+    function playTypewriterHover(textEl, fullText, typeVals, onStep) {
         if (!textEl) return;
         _cancelElRaf(textEl, '_twRaf');
-        if (textEl._twInterval) {
-            clearInterval(textEl._twInterval);
-            textEl._twInterval = null;
-        }
 
         typeVals = typeVals || {};
         var isWordMode = !!typeVals.wordMode;
@@ -628,8 +664,10 @@ TEXTORO.Panels.Presets = (function() {
         var units = isWordMode ? fullText.split(' ') : fullText.split('');
         var total = units.length;
         var startTs = null;
+        var lastCount = -1;
 
         function step(ts) {
+            _untrackRaf(textEl._twRaf);
             if (startTs === null) startTs = ts;
             var tNorm = Math.min(1, (ts - startTs) / durMs);
             var p = (typeof window !== 'undefined' && typeof window.easeVal === 'function')
@@ -640,7 +678,11 @@ TEXTORO.Panels.Presets = (function() {
             var count = isReverse
                 ? Math.max(0, Math.round(total * (1 - p)))
                 : Math.min(total, Math.round(total * p));
-            textEl.textContent = isWordMode ? units.slice(0, count).join(' ') : units.slice(0, count).join('');
+            if (count !== lastCount) {
+                lastCount = count;
+                textEl.textContent = isWordMode ? units.slice(0, count).join(' ') : units.slice(0, count).join('');
+                if (typeof onStep === 'function') onStep();
+            }
 
             if (blurPx > 0) {
                 var curB = isReverse ? (blurPx * p) : (blurPx * (1 - p));
@@ -648,24 +690,21 @@ TEXTORO.Panels.Presets = (function() {
             }
 
             if (tNorm < 1) {
-                textEl._twRaf = requestAnimationFrame(step);
+                textEl._twRaf = _trackRaf(requestAnimationFrame(step));
             } else {
                 textEl._twRaf = null;
                 textEl.style.filter = '';
             }
         }
-        textEl._twRaf = requestAnimationFrame(step);
+        textEl._twRaf = _trackRaf(requestAnimationFrame(step));
     }
 
-    function stopTypewriterHover(textEl, fullText) {
+    function stopTypewriterHover(textEl, fullText, onStep) {
         if (!textEl) return;
         _cancelElRaf(textEl, '_twRaf');
-        if (textEl._twInterval) {
-            clearInterval(textEl._twInterval);
-            textEl._twInterval = null;
-        }
         textEl.textContent = fullText;
         textEl.style.filter = '';
+        if (typeof onStep === 'function') onStep();
     }
 
     /**
@@ -863,11 +902,23 @@ TEXTORO.Panels.Presets = (function() {
         var estH = 22.2 + pTop + pBottom;
         _renderSvgBoxGeometry(svgEl, estW, estH, vals);
 
-        requestAnimationFrame(function() {
+        function syncSvgGeometry() {
             if (el.offsetWidth > 4 && el.offsetHeight > 4) {
                 _renderSvgBoxGeometry(svgEl, el.offsetWidth, el.offsetHeight, vals);
             }
-        });
+        }
+
+        el._syncSvg = syncSvgGeometry;
+        var initRafId = _trackRaf(requestAnimationFrame(function() {
+            _untrackRaf(initRafId);
+            if (el.offsetWidth > 4 && el.offsetHeight > 4) {
+                if (vals.lockBoxSize === true) {
+                    el.style.minWidth = el.offsetWidth + 'px';
+                    el.style.minHeight = el.offsetHeight + 'px';
+                }
+                _renderSvgBoxGeometry(svgEl, el.offsetWidth, el.offsetHeight, vals);
+            }
+        }));
     }
 
     /**
@@ -909,7 +960,7 @@ TEXTORO.Panels.Presets = (function() {
     /**
      * تطبيق تنسيقات النصوص ومؤشر الآلة الكاتبة (WYSIWYG صارم مطابق لـ AE)
      */
-    function applyTypewriterStyles(textEl, cursorEl, typeVals) {
+    function applyTypewriterStyles(textEl, cursorEl, typeVals, isRTL) {
         if (!typeVals) return;
 
         // مطابقة حرفية لـ PresetManager._applyTypePreset: لا تلوين إلا عند applyTextColor === true
@@ -917,14 +968,14 @@ TEXTORO.Panels.Presets = (function() {
             var tRgb = parsePresetColor(typeVals.textColor, 255, 255, 255);
             textEl.style.setProperty('color', 'rgb(' + tRgb[0] + ',' + tRgb[1] + ',' + tRgb[2] + ')', 'important');
         }
-        if (textEl && typeVals.boxRTL) {
+        if (textEl && isRTL) {
             textEl.dir = 'rtl';
         }
         if (textEl && typeVals.applyTypography === true && typeVals.typography) {
             var typ = typeVals.typography;
             if (typ.fauxItalic) textEl.style.fontStyle = 'italic';
-            if (typ.allCaps) textEl.style.textTransform = 'uppercase';
-            if (typ.tracking != null) textEl.style.letterSpacing = (Math.max(-2, Math.min(8, Number(typ.tracking) * 0.02))) + 'px';
+            if (typ.allCaps && !isRTL) textEl.style.textTransform = 'uppercase';
+            if (typ.tracking != null && !isRTL) textEl.style.letterSpacing = (Math.max(-2, Math.min(8, Number(typ.tracking) * 0.02))) + 'px';
         }
 
         if (cursorEl) {
@@ -937,7 +988,13 @@ TEXTORO.Panels.Presets = (function() {
             }
             if (typeVals.cursorSpacing != null) {
                 var sp = Math.min(Math.max(typeVals.cursorSpacing, 1), 10);
-                cursorEl.style.setProperty('margin-left', sp + 'px', 'important');
+                if (isRTL) {
+                    cursorEl.style.setProperty('margin-left', '0px', 'important');
+                    cursorEl.style.setProperty('margin-right', sp + 'px', 'important');
+                } else {
+                    cursorEl.style.setProperty('margin-left', sp + 'px', 'important');
+                    cursorEl.style.setProperty('margin-right', '0px', 'important');
+                }
             }
             if (typeVals.blinkSpeed != null && typeVals.blinkSpeed > 0) {
                 var freq = Math.min(Math.max(typeVals.blinkSpeed, 0.5), 8);
@@ -976,23 +1033,41 @@ TEXTORO.Panels.Presets = (function() {
         var fromY = vals.animatePosition ? scalePos(vals.posFromY, 44) : 0;
         var toX = vals.animatePosition ? scalePos(vals.posToX, 90) : 0;
         var toY = vals.animatePosition ? scalePos(vals.posToY, 44) : 0;
+        var posUnlinked = (Number(vals.posLinkMode) === 1);
+        var outFromX = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutFromX, 90) : toX) : 0;
+        var outFromY = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutFromY, 44) : toY) : 0;
+        var outToX = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutToX, 90) : fromX) : 0;
+        var outToY = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutToY, 44) : fromY) : 0;
 
         var fromScale = vals.animateScale ? ((vals.scaleFrom != null ? Number(vals.scaleFrom) : 100) / 100) : 1;
         var toScale = vals.animateScale ? ((vals.scaleTo != null ? Number(vals.scaleTo) : 100) / 100) : 1;
+        var scaleUnlinked = (Number(vals.scaleLinkMode) === 1);
+        var outFromScale = vals.animateScale ? (scaleUnlinked ? ((vals.scaleOutFrom != null ? Number(vals.scaleOutFrom) : 100) / 100) : toScale) : 1;
+        var outToScale = vals.animateScale ? (scaleUnlinked ? ((vals.scaleOutTo != null ? Number(vals.scaleOutTo) : 100) / 100) : fromScale) : 1;
 
         var fromRot = vals.animateRotation ? (Number(vals.rotFrom) || 0) : 0;
         var toRot = vals.animateRotation ? (Number(vals.rotTo) || 0) : 0;
+        var rotUnlinked = (Number(vals.rotLinkMode) === 1);
+        var outFromRot = vals.animateRotation ? (rotUnlinked ? (Number(vals.rotOutFrom) || 0) : toRot) : 0;
+        var outToRot = vals.animateRotation ? (rotUnlinked ? (Number(vals.rotOutTo) || 0) : fromRot) : 0;
 
         var fromOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityFrom != null ? Number(vals.opacityFrom) : 0)) / 100) : 1;
         var toOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityTo != null ? Number(vals.opacityTo) : 100)) / 100) : 1;
+        var opUnlinked = (Number(vals.opacityLinkMode) === 1);
+        var outFromOp = vals.animateOpacity ? (opUnlinked ? (Math.max(0, Math.min(100, vals.opacityOutFrom != null ? Number(vals.opacityOutFrom) : 100)) / 100) : toOp) : 1;
+        var outToOp = vals.animateOpacity ? (opUnlinked ? (Math.max(0, Math.min(100, vals.opacityOutTo != null ? Number(vals.opacityOutTo) : 0)) / 100) : fromOp) : 1;
 
         var hasOut = (vals.outEnable !== false) && (vals.outStart == null || Number(vals.outStart) >= 0);
 
         return {
             fromX: fromX, fromY: fromY, toX: toX, toY: toY,
+            outFromX: outFromX, outFromY: outFromY, outToX: outToX, outToY: outToY,
             fromScale: fromScale, toScale: toScale,
+            outFromScale: outFromScale, outToScale: outToScale,
             fromRot: fromRot, toRot: toRot,
+            outFromRot: outFromRot, outToRot: outToRot,
             fromOp: fromOp, toOp: toOp,
+            outFromOp: outFromOp, outToOp: outToOp,
             duration: duration,
             outDuration: outDuration,
             hasOut: hasOut,
@@ -1018,16 +1093,17 @@ TEXTORO.Panels.Presets = (function() {
         var startTs = null;
 
         function applyFrame(p) {
-            var x = reverseOut ? (k.toX + (k.fromX - k.toX) * p) : (k.fromX + (k.toX - k.fromX) * p);
-            var y = reverseOut ? (k.toY + (k.fromY - k.toY) * p) : (k.fromY + (k.toY - k.fromY) * p);
-            var sc = reverseOut ? (k.toScale + (k.fromScale - k.toScale) * p) : (k.fromScale + (k.toScale - k.fromScale) * p);
-            var rt = reverseOut ? (k.toRot + (k.fromRot - k.toRot) * p) : (k.fromRot + (k.toRot - k.fromRot) * p);
-            var op = reverseOut ? (k.toOp + (k.fromOp - k.toOp) * p) : (k.fromOp + (k.toOp - k.fromOp) * p);
+            var x = reverseOut ? (k.outFromX + (k.outToX - k.outFromX) * p) : (k.fromX + (k.toX - k.fromX) * p);
+            var y = reverseOut ? (k.outFromY + (k.outToY - k.outFromY) * p) : (k.fromY + (k.toY - k.fromY) * p);
+            var sc = reverseOut ? (k.outFromScale + (k.outToScale - k.outFromScale) * p) : (k.fromScale + (k.toScale - k.fromScale) * p);
+            var rt = reverseOut ? (k.outFromRot + (k.outToRot - k.outFromRot) * p) : (k.fromRot + (k.toRot - k.fromRot) * p);
+            var op = reverseOut ? (k.outFromOp + (k.outToOp - k.outFromOp) * p) : (k.fromOp + (k.toOp - k.fromOp) * p);
             motionWrap.style.transform = 'translate(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px) scale(' + Math.max(0.01, sc).toFixed(3) + ') rotate(' + rt.toFixed(2) + 'deg)';
             motionWrap.style.opacity = String(Math.max(0, Math.min(1, op)).toFixed(3));
         }
 
         function tick(ts) {
+            _untrackRaf(motionWrap._motRaf);
             if (startTs === null) startTs = ts;
             var elapsedSec = (ts - startTs) / 1000;
             var p;
@@ -1035,7 +1111,7 @@ TEXTORO.Panels.Presets = (function() {
                 var str0 = Math.max(0.05, k.eStr / 100);
                 p = window.solveSpring(elapsedSec, k.spK * str0 * str0, 0, k.spM, k.spV * str0);
                 applyFrame(p);
-                motionWrap._motRaf = requestAnimationFrame(tick);
+                motionWrap._motRaf = _trackRaf(requestAnimationFrame(tick));
                 return;
             }
             var tNorm = Math.min(1, elapsedSec / Math.max(0.05, durSec));
@@ -1046,7 +1122,7 @@ TEXTORO.Panels.Presets = (function() {
             }
             applyFrame(p);
             if (tNorm < 1) {
-                motionWrap._motRaf = requestAnimationFrame(tick);
+                motionWrap._motRaf = _trackRaf(requestAnimationFrame(tick));
             } else {
                 motionWrap._motRaf = null;
                 if (reverseOut) {
@@ -1056,7 +1132,7 @@ TEXTORO.Panels.Presets = (function() {
                 }
             }
         }
-        motionWrap._motRaf = requestAnimationFrame(tick);
+        motionWrap._motRaf = _trackRaf(requestAnimationFrame(tick));
     }
 
     /**
@@ -1077,9 +1153,9 @@ TEXTORO.Panels.Presets = (function() {
     }
 
     /**
-     * Build realistic live WYSIWYG preview window stage (SVG Box + Canonical Physics + True TW)
+     * Build realistic live WYSIWYG preview window stage (SVG Box + Canonical Physics + True TW + Bilingual AR/EN)
      */
-    function buildPresetPreview(preset, onHover) {
+    function buildPresetPreview(preset, onHover, previewOpts) {
         var stage = document.createElement('div');
         stage.className = 'preset-preview-stage';
         
@@ -1088,13 +1164,18 @@ TEXTORO.Panels.Presets = (function() {
         var boxVals = subVals.box;
         var motionVals = subVals.motion;
 
-        // 1. Text & Typewriter Element (Arabic RTL aware!)
+        // 1. Text & Typewriter Element (Explicit AR/EN toggle aware across all categories)
         var isWordMode = !!(typeVals && typeVals.wordMode);
-        var isRTL = !!(typeVals && typeVals.boxRTL);
-        var fullText = isRTL ? (isWordMode ? '\u0646\u0635 \u0639\u0631\u0628\u064A' : '\u062A\u064A\u0643\u0633\u062A\u0648\u0631\u0648') : (isWordMode ? 'TEXT ORO' : 'TEXTORO');
+        var activeLang = (previewOpts && (previewOpts.lang === 'rtl' || previewOpts.lang === 'ltr'))
+            ? previewOpts.lang : previewLang;
+        var isRTL = (activeLang === 'rtl');
+        var fullText = isRTL
+            ? (isWordMode ? '\u0623\u0637\u0644\u0642 \u0627\u0644\u0646\u0635' : '\u062A\u064A\u0643\u0633\u062A\u0648\u0631\u0648')
+            : (isWordMode ? 'TEXT ORO' : 'TEXTORO');
         
         var textEl = document.createElement('span');
         textEl.className = 'preview-type-text';
+        textEl.dir = isRTL ? 'rtl' : 'ltr';
         textEl.textContent = fullText;
 
         var cursorEl = null;
@@ -1107,13 +1188,14 @@ TEXTORO.Panels.Presets = (function() {
         }
 
         if (typeVals) {
-            applyTypewriterStyles(textEl, cursorEl, typeVals);
+            applyTypewriterStyles(textEl, cursorEl, typeVals, isRTL);
         }
 
         var textContainer = document.createElement('div');
         textContainer.className = 'preview-type-wrap';
-        if (isRTL) textContainer.dir = 'rtl';
-        if (typeVals && typeVals.cursorBefore && cursorEl) {
+        textContainer.dir = isRTL ? 'rtl' : 'ltr';
+        // In RTL flex-row, [textEl, cursorEl] renders text on the right and typing cursor on the left (natural RTL flow)
+        if (!isRTL && typeVals && typeVals.cursorBefore && cursorEl) {
             textContainer.appendChild(cursorEl);
             textContainer.appendChild(textEl);
         } else {
@@ -1123,8 +1205,9 @@ TEXTORO.Panels.Presets = (function() {
 
         var hasTwAnimation = !!typeVals;
 
-        // 2. Parametric SVG Box Decorator
+        // 2. Parametric SVG Box Decorator (with live dynamic SVG sync during Typewriter hover)
         var coreElement = textContainer;
+        var onBoxStep = null;
         if (boxVals) {
             var boxEl = document.createElement('div');
             boxEl.className = 'preview-box-shape';
@@ -1133,10 +1216,13 @@ TEXTORO.Panels.Presets = (function() {
             contentWrap.appendChild(textContainer);
             boxEl.appendChild(contentWrap);
             applyBoxStyles(boxEl, boxVals, textEl);
+            if (boxVals.lockBoxSize !== true && typeof boxEl._syncSvg === 'function') {
+                onBoxStep = boxEl._syncSvg;
+            }
             coreElement = boxEl;
         }
 
-        // 3. Canonical Physics Motion Wrapper (rAF driven by shared/easing.js)
+        // 3. Canonical Physics Motion Wrapper (rAF driven by shared/easing.js with independent OUT support)
         if (motionVals) {
             var k = getMotionKinematics(motionVals);
             var motionWrap = document.createElement('div');
@@ -1145,12 +1231,12 @@ TEXTORO.Panels.Presets = (function() {
             stage.appendChild(motionWrap);
 
             onHover.enter = function() {
-                if (hasTwAnimation) playTypewriterHover(textEl, fullText, typeVals);
+                if (hasTwAnimation) playTypewriterHover(textEl, fullText, typeVals, onBoxStep);
                 _playCanonicalMotion(motionWrap, k, false);
             };
 
             onHover.leave = function() {
-                if (hasTwAnimation) stopTypewriterHover(textEl, fullText);
+                if (hasTwAnimation) stopTypewriterHover(textEl, fullText, onBoxStep);
                 if (k.hasOut) {
                     _playCanonicalMotion(motionWrap, k, true);
                 } else {
@@ -1164,10 +1250,10 @@ TEXTORO.Panels.Presets = (function() {
 
             if (hasTwAnimation) {
                 onHover.enter = function() {
-                    playTypewriterHover(textEl, fullText, typeVals);
+                    playTypewriterHover(textEl, fullText, typeVals, onBoxStep);
                 };
                 onHover.leave = function() {
-                    stopTypewriterHover(textEl, fullText);
+                    stopTypewriterHover(textEl, fullText, onBoxStep);
                 };
             }
         }
@@ -1231,24 +1317,17 @@ TEXTORO.Panels.Presets = (function() {
         var pMods = getPresetModules(preset);
         var iconsWrap = document.createElement('span');
         iconsWrap.className = 'preset-modules-icons';
-        pMods.forEach(function(m) {
-            var ico = document.createElement('i');
-            var mTitle = (m === 'type') ? 'Text' : (m === 'box' ? 'Box' : 'Motion');
-            if (m === 'type') {
-                ico.className = 'ph-bold ph-textbox preset-icon-type';
-            } else if (m === 'box') {
-                ico.className = 'ph-bold ph-bounding-box preset-icon-box';
-            } else if (m === 'motion') {
-                ico.className = 'ph-bold ph-wave-sine preset-icon-motion';
-            }
-            ico.title = 'Transfer ' + mTitle + ' only to layer';
-            ico.style.cursor = 'pointer';
-            ico.addEventListener('click', function(e) {
-                e.stopPropagation();
-                applyModule(preset, m);
-            });
-            iconsWrap.appendChild(ico);
-        });
+        var primaryIco = document.createElement('i');
+        if (pMods.length > 1) {
+            primaryIco.className = 'ph-bold ph-sparkle preset-icon-type';
+        } else if (pMods[0] === 'box') {
+            primaryIco.className = 'ph-bold ph-bounding-box preset-icon-box';
+        } else if (pMods[0] === 'motion') {
+            primaryIco.className = 'ph-bold ph-wave-sine preset-icon-motion';
+        } else {
+            primaryIco.className = 'ph-bold ph-textbox preset-icon-type';
+        }
+        iconsWrap.appendChild(primaryIco);
         nameSpan.appendChild(iconsWrap);
 
         var textNode = document.createTextNode(String(preset.name || ''));
@@ -1321,20 +1400,6 @@ TEXTORO.Panels.Presets = (function() {
         });
         
         return item;
-    }
-    
-    /**
-     * خيارات الحركة مربوطة دائماً بالـ Markers
-     */
-    function updateMotionOptionsVisibility() {
-        // Enforced: sync with markers is always enabled and mandatory
-    }
-    
-    /**
-     * ربط الحركة بالعلامات مفروض دائماً
-     */
-    function isSyncWithMarkersEnabled() {
-        return true;
     }
     
     /**
@@ -1413,7 +1478,7 @@ TEXTORO.Panels.Presets = (function() {
     }
     
     /**
-     * عرض قائمة السياق
+     * عرض قائمة السياق الكاملة (Apply / Export / Rename / Delete)
      */
     function showContextMenu(e, preset) {
         TEXTORO.UI.ContextMenu.show(e, [
@@ -1422,11 +1487,30 @@ TEXTORO.Panels.Presets = (function() {
                 icon: 'ph-bold ph-play',
                 action: function() { apply(preset); }
             },
+            {
+                label: 'Export (.txpreset)',
+                icon: 'ph-bold ph-upload-simple',
+                action: function() {
+                    if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.exportPreset === 'function') {
+                        TEXTORO.Ops.Presets.exportPreset(preset);
+                    }
+                }
+            },
             { separator: true },
+            {
+                label: preset.builtin ? 'Rename (Built-in)' : 'Rename',
+                icon: 'ph-bold ph-pencil-simple',
+                disabled: !!preset.builtin,
+                action: function() {
+                    if (TEXTORO.Ops && TEXTORO.Ops.Presets && typeof TEXTORO.Ops.Presets.renamePreset === 'function') {
+                        TEXTORO.Ops.Presets.renamePreset(preset);
+                    }
+                }
+            },
             {
                 label: preset.builtin ? 'Delete (Built-in)' : 'Delete',
                 icon: 'ph-bold ph-trash',
-                disabled: preset.builtin,
+                disabled: !!preset.builtin,
                 danger: !preset.builtin,
                 action: function() { confirmDelete(preset); }
             }
@@ -1484,7 +1568,6 @@ TEXTORO.Panels.Presets = (function() {
         }
         
         syncFilterButtonsUI();
-        updateMotionOptionsVisibility();
         render();
     }
 
@@ -1527,7 +1610,9 @@ TEXTORO.Panels.Presets = (function() {
         clearSearch: clearSearch,
         isFavorite: isFavorite,
         toggleFavorite: toggleFavorite,
-        getWithTypewriter: function() { return withTypewriter; }
+        getWithTypewriter: function() { return withTypewriter; },
+        getPreviewLang: function() { return previewLang; },
+        setPreviewLang: setPreviewLang
     };
 })();
 

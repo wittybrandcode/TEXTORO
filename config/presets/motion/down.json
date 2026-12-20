@@ -11,7 +11,7 @@
     "outEnable": true,
     "outStart": 4,
     "outEnd": 4.6,
-    "syncMode": 0,
+    "syncMode": 2,
     "animatePosition": true,
     "posFromX": 0,
     "posFromY": -60,

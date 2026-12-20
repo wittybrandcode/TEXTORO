@@ -662,6 +662,7 @@
             <button class="filter-btn fav square-icon-btn subbar-btn" data-filter="favorites" title="Favorites" aria-label="Favorites"><i class="ph-bold ph-star"></i></button>
         </div>
         <div class="presets-actions-right">
+            <button class="ib square-icon-btn subbar-btn presets-lang-btn" id="presetsPreviewLangBtn" title="Preview & New-Layer Language: English (LTR) — click for Arabic (RTL)" aria-label="Toggle Arabic / English Preview" aria-pressed="false">EN</button>
             <button class="ib square-icon-btn subbar-btn" id="presetsWithTypewriterBtn" title="Optional: Enable Typewriter automatically when applying Box presets" aria-label="Include Typewriter" aria-pressed="false"><i class="ph-bold ph-textbox"></i></button>
         </div>
     </div>
@@ -683,7 +684,9 @@
 
 <!-- Action Buttons -->
 <div class="presets-actions">
-<button class="btn-s" id="openPresetsFolderBtn" title="Open presets folder" style="display:inline-flex;align-items:center;gap:6px;"><i class="ph-bold ph-folder-open"></i> Presets Folder</button>
+<button class="btn-s presets-action-btn" id="btnImportPresets" title="Import preset (.txpreset) or pack (.txpack)"><i class="ph-bold ph-download-simple"></i> Import</button>
+<button class="btn-s presets-action-btn" id="btnExportAllPresets" title="Export all custom presets as a pack (.txpack)"><i class="ph-bold ph-upload-simple"></i> Export</button>
+<button class="btn-s presets-action-btn" id="openPresetsFolderBtn" title="Open presets folder"><i class="ph-bold ph-folder-open"></i> Folder</button>
 </div>
 </section>
 

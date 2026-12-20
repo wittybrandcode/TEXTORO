@@ -16,6 +16,7 @@ TEXTORO.HostBridge = (function() {
     // Read-only idempotent queries eligible for concurrent in-flight deduplication
     var DEDUPE_READ_FUNCS = {
         'loadPresets': 1,
+        'getAllPresets': 1,
         'getPresetsPathSetting': 1,
         'getAvailableVersionsJS': 1,
         'getCompInfo': 1
@@ -31,7 +32,7 @@ TEXTORO.HostBridge = (function() {
 
     // P0-2: Allowlist - prevents arbitrary HostBridge code execution
     var ALLOWED_HOST_FUNCS = {
-        'loadPresets':1, 'getPreset':1, 'savePreset':1, 'deletePreset':1, 'renamePreset':1,
+        'loadPresets':1, 'getAllPresets':1, 'getPreset':1, 'savePreset':1, 'deletePreset':1, 'renamePreset':1,
         'applyPreset':1, 'applyMotionPreset':1, 'applyMotion':1, 'applyMotionMulti':1, 'removeMotion':1,
         'createBox':1, 'removeBox':1, 'hasBox':1, 'getAllTextoroLayers':1,
         'applyTypewriter':1, 'removeTypewriter':1, 'getLayerText':1, 'updateLayerText':1, 'hasTypewriter':1,

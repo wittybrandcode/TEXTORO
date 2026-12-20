@@ -1069,7 +1069,9 @@ TEXTORO.UI.Modals = (function() {
         var draft = _buildDraftPresetFromSaveModal();
         if (!draft.category) return;
         var onHover = { enter: null, leave: null };
-        var stage = TEXTORO.Panels.Presets.buildPresetPreview(draft, onHover);
+        var layerIsRTL = !!(presetSaveData && presetSaveData.values && presetSaveData.values.type && presetSaveData.values.type.boxRTL);
+        var previewLangOpt = layerIsRTL ? 'rtl' : null;
+        var stage = TEXTORO.Panels.Presets.buildPresetPreview(draft, onHover, previewLangOpt ? { lang: previewLangOpt } : null);
         hostEl.appendChild(stage);
         hostEl.onmouseenter = function() { if (typeof onHover.enter === 'function') onHover.enter(); };
         hostEl.onmouseleave = function() { if (typeof onHover.leave === 'function') onHover.leave(); };

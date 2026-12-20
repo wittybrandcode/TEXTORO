@@ -828,24 +828,22 @@ function getPresetList(optsJSON) {
 /**
  * قراءة جميع الـ Presets من كل الفئات
  */
-function getAllPresets() {
+function getAllPresets(optsJSON) {
     try {
+        var opts = optsJSON ? safeJSONParse(optsJSON, {}) : {};
+        var forceReload = !!(opts && opts.forceReload);
         var allPresets = [];
         var categories = ["templates", "type", "box", "compound", "motion"];
         
         for (var c = 0; c < categories.length; c++) {
             var category = categories[c];
-            
-            // الـ Presets المدمجة (Auto-Discovery)
-            var builtinList = _discoverBuiltinPresets(category);
-            for (var i = 0; i < builtinList.length; i++) {
-                allPresets.push(builtinList[i]);
-            }
-            
-            // الـ Presets المخصصة (Index + Disk Auto-Discovery)
-            var userList = _discoverUserPresets(category);
-            for (var j = 0; j < userList.length; j++) {
-                allPresets.push(userList[j]);
+            var catRes = safeJSONParse(loadPresets(JSON.stringify({ category: category, forceReload: forceReload })), null);
+            if (catRes && catRes.success && catRes.data && catRes.data.presets) {
+                var list = catRes.data.presets;
+                for (var i = 0; i < list.length; i++) {
+                    list[i].category = category;
+                    allPresets.push(list[i]);
+                }
             }
         }
         
@@ -1849,11 +1847,18 @@ function applyPreset(optsJSON) {
         
         app.beginUndoGroup("TEXTORO - Apply Preset");
         undoStarted = true;
-        // إذا لم يكن هناك نص محدد، ننشئ طبقة جديدة
+        // إذا لم يكن هناك نص محدد، ننشئ طبقة جديدة (مع احترام preferredDirection عند اختيار العربية/الإنجليزية)
+        var createdDirOverride = null;
         if (layers.length === 0) {
             var isRTL = false;
             var pv = preset.values || {};
-            if (category === "type" && pv.boxRTL) {
+            if (opts.preferredDirection === "rtl") {
+                isRTL = true;
+                createdDirOverride = "rtl";
+            } else if (opts.preferredDirection === "ltr") {
+                isRTL = false;
+                createdDirOverride = "ltr";
+            } else if (category === "type" && pv.boxRTL) {
                 isRTL = pv.boxRTL;
             } else if ((category === "compound" || category === "mix") && pv.type && pv.type.boxRTL) {
                 isRTL = pv.type.boxRTL;
@@ -1870,8 +1875,8 @@ function applyPreset(optsJSON) {
             newLayer.name = "TEXTORO";
             newLayer.property("ADBE Transform Group").property("ADBE Position").setValue([comp.width/2, comp.height/2]);
             var presetNewColor = "#ffffff";
-            if (category === "type" && pv.textColor) presetNewColor = pv.textColor;
-            else if (pv.type && pv.type.textColor) presetNewColor = pv.type.textColor;
+            if (category === "type" && pv.applyTextColor === true && pv.textColor) presetNewColor = pv.textColor;
+            else if (pv.type && pv.type.applyTextColor === true && pv.type.textColor) presetNewColor = pv.type.textColor;
             if (typeof enforceTextDocumentProperties === "function") {
                 enforceTextDocumentProperties(newLayer, {
                     isNewLayer: true,
@@ -2004,7 +2009,7 @@ function migratePresetToCurrent(rawObj) {
         try {
             for (var i = 0; i < validLayers.length; i++) {
                 var layer = validLayers[i];
-                if (_applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, withTypewriter) !== false) {
+                if (_applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, withTypewriter, createdNew ? createdDirOverride : null) !== false) {
                     appliedCount++;
                 }
             }
@@ -2066,7 +2071,7 @@ function _ensureOptionalTypewriterForBox(layer) {
     });
 }
 
-function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, withTypewriter) {
+function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, withTypewriter, dirOverride) {
     if (!preset || !preset.values || typeof preset.values !== "object" || (preset.values instanceof Array)) {
         return false;
     }
@@ -2081,7 +2086,7 @@ function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, wi
         if (onlyModule === "type") {
             var typeVals = pvObj.type || (!isMultiModule && normCat === "type" ? pvObj : null);
             if (!typeVals) return false;
-            _applyTypePreset(layer, typeVals);
+            _applyTypePreset(layer, typeVals, dirOverride);
         } else if (onlyModule === "box") {
             var boxVals = pvObj.box || (!isMultiModule && normCat === "box" ? pvObj : null);
             if (!boxVals) return false;
@@ -2097,7 +2102,7 @@ function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, wi
     }
     
     if (normCat === "type") {
-        _applyTypePreset(layer, preset.values);
+        _applyTypePreset(layer, preset.values, dirOverride);
     } else if (normCat === "box") {
         if (withTypewriter === true) {
             _ensureOptionalTypewriterForBox(layer);
@@ -2105,7 +2110,7 @@ function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, wi
         _applyBoxPreset(layer, comp, preset.values);
     } else if (normCat === "compound" || normCat === "mix") {
         if (preset.values.type) {
-            _applyTypePreset(layer, preset.values.type);
+            _applyTypePreset(layer, preset.values.type, dirOverride);
         }
         if (preset.values.box) {
             _applyBoxPreset(layer, comp, preset.values.box);
@@ -2119,7 +2124,7 @@ function _applyPresetToSingleLayer(layer, comp, category, preset, onlyModule, wi
     } else if (normCat === "templates" || normCat === "toro") {
         _debugLog("[TEXTORO] Applying Template preset: " + preset.name);
         if (preset.values.type) {
-            _applyTypePreset(layer, preset.values.type);
+            _applyTypePreset(layer, preset.values.type, dirOverride);
         }
         if (preset.values.box) {
             _applyBoxPreset(layer, comp, preset.values.box);
@@ -2278,7 +2283,7 @@ function _updateTypewriterMarkers(layer, values) {
 /**
  * تطبيق قيم Type على الطبقة
  */
-function _applyTypePreset(layer, values) {
+function _applyTypePreset(layer, values, dirOverride) {
     _debugLog("[TEXTORO] ========== _applyTypePreset START ==========");
     _debugLog("[TEXTORO] values: " + JSON.stringify(values));
     
@@ -2311,10 +2316,20 @@ function _applyTypePreset(layer, values) {
     }
 
     var isArabic = (typeof isArabicText === "function") ? isArabicText(originalText) : false;
-    var isRTL = (values.boxRTL !== undefined)
-        ? (isArabic || values.boxRTL === true)
-        : (isArabic || prevRTL);
+    var isRTL;
+    if (dirOverride === "rtl") {
+        isRTL = true;
+    } else if (dirOverride === "ltr") {
+        isRTL = isArabic;
+    } else {
+        isRTL = (values.boxRTL !== undefined)
+            ? (isArabic || values.boxRTL === true)
+            : (isArabic || prevRTL);
+    }
     var wordMode = (values.wordMode === true);
+    var resolvedCursorBefore = (dirOverride === "rtl" && values.boxRTL !== true)
+        ? true
+        : ((dirOverride === "ltr" && values.boxRTL === true && !isArabic) ? false : values.cursorBefore);
 
     _removeTypewriter(layer);
     
@@ -2328,7 +2343,7 @@ function _applyTypePreset(layer, values) {
         twAuto: (values.twAuto !== undefined) ? values.twAuto : true,
         twProgress: (values.twProgress !== undefined) ? values.twProgress : 0,
         showCursor: values.showCursor,
-        cursorBefore: values.cursorBefore,
+        cursorBefore: resolvedCursorBefore,
         cursorType: (values.cursorType != null) ? values.cursorType : 0,
         customCursor: values.customCursor || "",
         cursorColor: values.cursorColor,

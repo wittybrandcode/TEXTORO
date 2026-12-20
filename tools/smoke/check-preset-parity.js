@@ -33,6 +33,7 @@ const presetsPanel = readText('js/panels/PresetsPanel.js');
 const presetsOps = readText('js/operations/PresetsOps.js');
 const modalsJs = readText('js/ui/Modals.js');
 const indexHtml = readText('index.html');
+const presetsCss = readText('css/src/03-panels/panel-presets.css');
 
 // Explicit mapping from AE Controller Name -> Preset JSON Key
 const TYPE_MAP = {
@@ -186,21 +187,52 @@ for (const dir of ['box', 'type', 'compound', 'templates']) {
     }
 }
 
-// 4. WYSIWYG Preview Engine & Unified Apply Pipeline checks
+// 4. WYSIWYG Preview Engine, Bilingual AR/EN, Lifecycle CRUD & Unified Apply Pipeline checks
 assert(presetsPanel.includes('typeVals.applyTextColor === true && typeVals.textColor') && !presetsPanel.includes('typeVals.applyTextColor !== false'),
     'PresetsPanel.applyTypewriterStyles enforces strict applyTextColor === true (zero WYSIWYG color lies)');
 assert(presetsPanel.includes('preview-box-svg') && presetsPanel.includes('stroke-dasharray') && presetsPanel.includes('stroke-linecap'),
     'PresetsPanel renders parametric SVG Box preview (4 corners, align, sides, dash, cap/join, trim)');
+assert(presetsPanel.includes('el._syncSvg = syncSvgGeometry') && presetsPanel.includes('vals.lockBoxSize === true'),
+    'PresetsPanel re-renders SVG dynamically during Typewriter hover and honors lockBoxSize');
 assert(presetsPanel.includes('window.solveSpring') && presetsPanel.includes('window.easeVal') && presetsPanel.includes('_playCanonicalMotion'),
     'PresetsPanel motion preview runs canonical window.solveSpring / window.easeVal via rAF');
+assert(presetsPanel.includes('posOutFromX') && presetsPanel.includes('outFromX') && presetsPanel.includes('outToRot'),
+    'PresetsPanel motion preview honors independent OUT values when *LinkMode === 1');
+assert(presetsPanel.includes('_activeHoverRafs') && presetsPanel.includes('clearActiveHoverAnimations') && !presetsPanel.includes('_activeHoverIntervals'),
+    'PresetsPanel tracks and cancels all hover rAF loops on re-render (zero rAF leaks)');
+assert(presetsPanel.includes('getPreviewLang: function()') && presetsPanel.includes('setPreviewLang: setPreviewLang'),
+    'PresetsPanel exposes bilingual AR/EN preview toggle API (getPreviewLang / setPreviewLang)');
+assert(presetsPanel.includes("'getAllPresets'") && presetsPanel.includes("Export (.txpreset)") && presetsPanel.includes("Rename"),
+    'PresetsPanel uses single-call getAllPresets and exposes Export & Rename in context menu');
 assert(presetsPanel.includes('buildPresetPreview: buildPresetPreview'),
     'PresetsPanel exports buildPresetPreview for shared live Save Modal preview');
-assert(presetsOps.includes('function applyPreset(') && presetsOps.includes('function normalizeCategory('),
-    'PresetsOps provides single unified applyPreset & normalizeCategory pipeline');
+assert(presetsOps.includes('function applyPreset(') && presetsOps.includes('function normalizeCategory(') && presetsOps.includes('opts.preferredDirection'),
+    'PresetsOps provides unified applyPreset forwarding preferredDirection & normalizeCategory');
+assert(presetsOps.includes('function renamePreset(') && presetsOps.includes('function exportPreset(') && presetsOps.includes('function exportAll(') && presetsOps.includes('function importPresets('),
+    'PresetsOps exposes full CRUD/IO operations (renamePreset, exportPreset, exportAll, importPresets)');
+assert(presetMgr.includes('opts.preferredDirection === "rtl"') && presetMgr.includes('function getAllPresets(optsJSON)'),
+    'PresetManager honors preferredDirection="rtl" for new layers and supports full getAllPresets(optsJSON)');
+assert(indexHtml.includes('id="presetsPreviewLangBtn"') && indexHtml.includes('id="btnImportPresets"') && indexHtml.includes('id="btnExportAllPresets"'),
+    'index.html Presets panel provides AR/EN toggle + Import & Export buttons');
+assert(presetsCss.includes('.preview-type-wrap[dir="rtl"]') && presetsCss.includes('letter-spacing: 0 !important'),
+    'panel-presets.css forces letter-spacing: 0 on RTL previews to preserve Arabic ligatures');
+assert(!presetsCss.includes('@keyframes preset-anim-bounce') && !presetsCss.includes('.anim-spin-zoom'),
+    'panel-presets.css has zero dead legacy CSS motion keyframes');
 assert(indexHtml.includes('id="presetSavePreviewWrap"') && indexHtml.includes('id="chkSaveTextColor"') && indexHtml.includes('id="chkSaveTypography"'),
     'index.html Save Preset modal provides live preview stage + Text Color & Typography opt-in toggles');
 assert(modalsJs.includes('refreshPresetSavePreview') && modalsJs.includes('chkSaveTypography'),
     'Modals.js drives live WYSIWYG preview & opt-in Text Color / Typography controls');
+
+// 5. Built-in Motion & Templates unified syncMode: 2 (M_* dedicated markers)
+for (const mDir of ['motion', 'templates']) {
+    const fullMDir = path.join(ROOT, 'config', 'presets', mDir);
+    for (const f of fs.readdirSync(fullMDir)) {
+        if (!f.endsWith('.json') || f.startsWith('_')) continue;
+        const p = readJson(path.join('config/presets', mDir, f));
+        const mv = (mDir === 'motion') ? p.values : (p.values && p.values.motion);
+        assert(mv && mv.syncMode === 2, `Built-in ${mDir}/${f} uses unified syncMode: 2 (M_* markers)`);
+    }
+}
 
 if (fails > 0) {
     console.error('[SMOKE][preset-parity] FAILED with ' + fails + ' error(s).');

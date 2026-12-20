@@ -11,7 +11,7 @@
     "outEnable": true,
     "outStart": 4,
     "outEnd": 4.6,
-    "syncMode": 0,
+    "syncMode": 2,
     "animatePosition": false,
     "posFromX": 0,
     "posFromY": 0,
@@ -44,7 +44,7 @@
     "easingStrength": 120,
     "springStiffness": 280,
     "springDamping": 18,
-    "springMass": 1.0,
+    "springMass": 1,
     "springVelocityBoost": 0
   },
   "inLibrary": true

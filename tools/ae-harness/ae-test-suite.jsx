@@ -559,6 +559,48 @@
         }
 
         // ════════════════════════════════════════════════════════════════
+        // 6c. Bilingual AR (preferredDirection="rtl") New-Layer Preset + Single-Call getAllPresets
+        // ════════════════════════════════════════════════════════════════
+        var allPRes = safeJSONParse(getAllPresets(JSON.stringify({ forceReload: true })), null);
+        var allPCount = (allPRes && allPRes.success && allPRes.data && allPRes.data.presets) ? allPRes.data.presets.length : 0;
+        var allPHasValues = (allPCount >= 32);
+        if (allPHasValues) {
+            for (var api = 0; api < allPCount; api++) {
+                if (!allPRes.data.presets[api].values) { allPHasValues = false; break; }
+            }
+        }
+        record(allPHasValues, "L3: getAllPresets(forceReload) returns all built-in presets with full values in 1 call", "count=" + allPCount);
+
+        for (var dsi3 = 1; dsi3 <= comp23976.numLayers; dsi3++) comp23976.layer(dsi3).selected = false;
+        var arPresetRes = safeJSONParse(applyPreset(JSON.stringify({
+            category: "compound",
+            fileName: "blue-rounded.json",
+            preferredDirection: "rtl"
+        })), null);
+        var arLayer = getSelectedTextLayer(comp23976);
+        var arBox = arLayer ? findBoxLayerById(comp23976, getBaseId(arLayer)) : null;
+        var arOk = false;
+        var arDetail = arPresetRes ? (arPresetRes.success ? "layer=" + (arLayer ? arLayer.name : "null") : ("err=" + arPresetRes.error)) : "null";
+        if (arPresetRes && arPresetRes.success && arPresetRes.data && arPresetRes.data.createdNew && arLayer && arBox) {
+            var arFx = arLayer.property("ADBE Effect Parade");
+            var arDoc = arLayer.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
+            var arOrigText = getOriginalText(arLayer) || arDoc.text || "";
+            arOk = (
+                arDoc.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT &&
+                arDoc.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE &&
+                arDoc.justification === ParagraphJustification.RIGHT_JUSTIFY &&
+                arFx.property("Box RTL").property(1).value === 1 &&
+                arFx.property("Cursor Before Text").property(1).value === 1 &&
+                isArabicText(arOrigText) === true
+            );
+            arDetail = "dir=" + arDoc.direction + " eng=" + arDoc.composerEngine + " just=" + arDoc.justification +
+                " rtl=" + arFx.property("Box RTL").property(1).value + " curBef=" + arFx.property("Cursor Before Text").property(1).value;
+            scanExpressionErrors(arLayer, "ArabicPresetText");
+            scanExpressionErrors(arBox, "ArabicPresetBox");
+        }
+        record(arOk, "L4: applyPreset(preferredDirection='rtl') creates Arabic RTL+Universal+Box layer from built-in LTR preset", arDetail);
+
+        // ════════════════════════════════════════════════════════════════
         // 7. Dual Expression Engine Verification (javascript-1.0 & extendscript)
         // ════════════════════════════════════════════════════════════════
         var origEngine = "";
