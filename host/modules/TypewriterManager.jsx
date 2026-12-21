@@ -42,6 +42,7 @@ function applyTypewriter(optsJSON) {
         if (!comp) return error("Open a composition first");
         
         var textLayer = getSelectedTextLayer(comp);
+        if (textLayer && textLayer.locked) return error("Selected text layer is locked");
         
         var createdNewLayer = false;
         if (!textLayer) {
@@ -125,6 +126,7 @@ function removeTypewriter() {
         
         var textLayer = getSelectedTextLayer(comp);
         if (!textLayer) return error("Select a text layer");
+        if (textLayer.locked) return error("Selected text layer is locked");
         
         app.beginUndoGroup("TEXTORO - Remove");
         undoStarted = true;
@@ -209,6 +211,7 @@ function updateLayerText(optsJSON) {
         
         var textLayer = getSelectedTextLayer(comp);
         if (!textLayer) return error("Select a text layer");
+        if (textLayer.locked) return error("Selected text layer is locked");
         
         app.beginUndoGroup("TEXTORO - Update Text");
         undoStarted = true;
@@ -426,15 +429,30 @@ function _applyTypewriter(textLayer, opts) {
         : (typeof isArabicText === "function" && isArabicText(originalText));
 
     // فرض اتجاه الفقرة ومحرك التشكيل والمحاذاة والخط الاختياري على TextDocument لضمان عدم تغلّب افتراضيات AE
+    var explicitFontSize = _numOrDefault(opts.fontSize, 0);
+    var mergedTypo = (opts.applyTypography === true && opts.typography) ? opts.typography : null;
+    if (explicitFontSize > 0) {
+        if (!mergedTypo) mergedTypo = { fontSize: explicitFontSize };
+        else if (!mergedTypo.fontSize) mergedTypo.fontSize = explicitFontSize;
+    }
     if (typeof enforceTextDocumentProperties === "function") {
         enforceTextDocumentProperties(textLayer, {
             direction: isRTL ? "rtl" : "ltr",
             enforceJustification: (explicitDir !== null || isRTL),
-            applyTypography: (opts.applyTypography === true),
-            typography: (opts.applyTypography === true) ? (opts.typography || null) : null
+            applyTypography: (opts.applyTypography === true || explicitFontSize > 0),
+            typography: mergedTypo
         });
     }
     
+    // قراءة حجم الخط الفعلي للطبقة لتهيئة متحكم Font Size (متوافق مع MOGRT)
+    var resolvedFontSize = explicitFontSize;
+    if (resolvedFontSize <= 0) {
+        try {
+            var curDocFS = textProp.value;
+            if (curDocFS && curDocFS.fontSize > 0) resolvedFontSize = Math.round(curDocFS.fontSize);
+        } catch(_eFSRead) {}
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Effect Controls - استخدام ControllerManager مع Fallback ذكي
     // ─────────────────────────────────────────────────────────────
@@ -450,6 +468,7 @@ function _applyTypewriter(textLayer, opts) {
         "TW Reverse": opts.reverse || false,
         "Word Mode": opts.wordMode || false,
         "Random Speed": _numOrDefault(opts.randomSpeed, 0),
+        "Font Size": resolvedFontSize,
         "Type Blur": typeBlur,
         "Blur Out": (opts.blurOut !== false),
         "Show Cursor": (typeBlur > 0) ? false : cursorOpts.show,
@@ -481,6 +500,7 @@ function _applyTypewriter(textLayer, opts) {
         addCheckbox(fx, "TW Reverse", opts.reverse || false);
         addCheckbox(fx, "Word Mode", opts.wordMode || false);
         addSlider(fx, "Random Speed", _numOrDefault(opts.randomSpeed, 0));
+        addSlider(fx, "Font Size", resolvedFontSize);
         addSlider(fx, "Type Blur", typeBlur);
         addCheckbox(fx, "Blur Out", opts.blurOut !== false);
         addCheckbox(fx, "Show Cursor", (typeBlur > 0) ? false : cursorOpts.show);
@@ -591,7 +611,7 @@ function _removeTypewriter(textLayer) {
     if (!removed) {
         if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Using direct controller removal (fallback)");
         var controls = [
-            "TW Progress", "TW Auto", "TW Reverse", "Random Speed",
+            "TW Progress", "TW Auto", "TW Reverse", "Random Speed", "Font Size",
             "Show Cursor", "Cursor Before Text", "Cursor Type", "Cursor Color", "Cursor Spacing",
             "Blink Speed", "Blink In Hold", "Easing Type", "Easing Strength", "Word Mode", "Live Text", "Type Blur", "Blur Out"
         ];

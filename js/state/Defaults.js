@@ -12,6 +12,7 @@ TEXTORO.Defaults = {
         twReverse: false,
         wordMode: false,
         randomSpeed: 0,
+        fontSize: 0,
         typeBlur: 0,
         blurOut: true,
         showCursor: true,

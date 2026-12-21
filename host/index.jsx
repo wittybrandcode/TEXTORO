@@ -57,6 +57,9 @@ if (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO
 // 11. مدير الحركة (Motion)
 #include "modules/MotionManager.jsx"
 
+// 12. مدير قوالب الموغرت (MOGRT / Essential Graphics)
+#include "modules/MogrtManager.jsx"
+
 // ═══════════════════════════════════════════════════════════════════
 // VERIFICATION - التحقق من تحميل الوحدات
 // ═══════════════════════════════════════════════════════════════════
@@ -76,9 +79,10 @@ if (typeof LAYEROPERATIONS_MODULE_LOADED !== "undefined") _loadedModules.push("L
 if (typeof PRESETMANAGER_MODULE_LOADED !== "undefined") _loadedModules.push("PresetManager");
 if (typeof IMPORTEXPORT_MODULE_LOADED !== "undefined") _loadedModules.push("ImportExport");
 if (typeof MOTIONMANAGER_MODULE_LOADED !== "undefined") _loadedModules.push("MotionManager");
+if (typeof MOGRTMANAGER_MODULE_LOADED !== "undefined") _loadedModules.push("MogrtManager");
 
 if (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Loaded modules: " + _loadedModules.join(", "));
-if (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Total: " + _loadedModules.length + "/12 modules");
+if (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Total: " + _loadedModules.length + "/13 modules");
 
 // ═══════════════════════════════════════════════════════════════════
 // DEBUG FUNCTIONS - دوال التصحيح

@@ -674,7 +674,11 @@ function enforceTextDocumentProperties(textLayer, opts) {
                     doc.justification = opts.justification;
                     changed = true;
                 } else if (typeof ParagraphJustification !== "undefined") {
-                    doc.justification = isRTL ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                    // Verified in AE 25.3.2 Universal Type Engine:
+                    // LEFT_JUSTIFY (7413) means Logical-Start (Visual Left in LTR, Visual Right in RTL),
+                    // anchoring Arabic text on the right edge (r.right ≈ 0) so it grows naturally Right -> Left.
+                    // RIGHT_JUSTIFY (7414) under DIRECTION_RIGHT_TO_LEFT anchors Visual Left and pushes Arabic right!
+                    doc.justification = ParagraphJustification.LEFT_JUSTIFY;
                     changed = true;
                 }
             } catch(_ePJ) {}
@@ -691,6 +695,11 @@ function enforceTextDocumentProperties(textLayer, opts) {
             var fsNum = parseFloat(typ.fontSize);
             if (!isNaN(fsNum) && isFinite(fsNum) && fsNum > 0) {
                 try { doc.fontSize = fsNum; changed = true; } catch(_eTypFS) {}
+                try {
+                    var fxFsSync = textLayer.property("ADBE Effect Parade");
+                    var fsEffSync = (fxFsSync && typeof findEffectControl === "function") ? findEffectControl(fxFsSync, "Font Size") : null;
+                    if (fsEffSync) fsEffSync.property(1).setValue(fsNum);
+                } catch(_eFxFsSync) {}
             }
         }
         if (typ.tracking !== undefined && typ.tracking !== null) {
@@ -703,9 +712,15 @@ function enforceTextDocumentProperties(textLayer, opts) {
             try {
                 var jVal = typ.justification;
                 if (typeof jVal === "string" && typeof ParagraphJustification !== "undefined") {
-                    if (jVal === "left") jVal = ParagraphJustification.LEFT_JUSTIFY;
-                    else if (jVal === "center") jVal = ParagraphJustification.CENTER_JUSTIFY;
-                    else if (jVal === "right") jVal = ParagraphJustification.RIGHT_JUSTIFY;
+                    var rtlNow = false;
+                    try {
+                        var rtlCheck = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                            ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
+                        rtlNow = (doc.direction === rtlCheck);
+                    } catch(_eDrC) {}
+                    if (jVal === "center") jVal = ParagraphJustification.CENTER_JUSTIFY;
+                    else if (jVal === "left") jVal = rtlNow ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                    else if (jVal === "right") jVal = rtlNow ? ParagraphJustification.LEFT_JUSTIFY : ParagraphJustification.RIGHT_JUSTIFY;
                 }
                 if (typeof jVal === "number") {
                     doc.justification = jVal;
@@ -763,9 +778,15 @@ function extractLayerTypography(textLayer) {
         var justStr = "left";
         try {
             if (typeof ParagraphJustification !== "undefined") {
-                if (doc.justification === ParagraphJustification.RIGHT_JUSTIFY) justStr = "right";
-                else if (doc.justification === ParagraphJustification.CENTER_JUSTIFY) justStr = "center";
-                else justStr = "left";
+                var rtlExt = false;
+                try {
+                    var rtlConstExt = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                        ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
+                    rtlExt = (doc.direction === rtlConstExt);
+                } catch(_eDrE) {}
+                if (doc.justification === ParagraphJustification.CENTER_JUSTIFY) justStr = "center";
+                else if (doc.justification === ParagraphJustification.RIGHT_JUSTIFY) justStr = rtlExt ? "left" : "right";
+                else justStr = rtlExt ? "right" : "left";
             }
         } catch(_eJ) {}
         var out = {
@@ -1472,6 +1493,40 @@ function setLayerText(layer, text) {
     } catch(e) {
         return false;
     }
+}
+
+/**
+ * فحص جاهزية الطبقة العربية للـ RTL ومحرك Universal Type Engine (للقراءة فقط)
+ * يحتفظ بجميع إشارات ParagraphDirection/ComposerEngine داخل Utilities.jsx وفق القانون الثالث
+ * @param {TextLayer} textLayer
+ * @returns {Object} { isArabic: bool, isRTL: bool, isUniversal: bool, rtlReady: bool }
+ */
+function inspectLayerRtlReadiness(textLayer) {
+    var out = { isArabic: false, isRTL: false, isUniversal: false, rtlReady: true };
+    if (!textLayer) return out;
+    try {
+        var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (!textProp) return out;
+        var sampleT = 0;
+        try { if (textLayer.containingComp) sampleT = textLayer.containingComp.time; } catch(_eSt) {}
+        var doc = null;
+        try { doc = textProp.valueAtTime(sampleT, true); } catch(_eDt) { doc = textProp.value; }
+        if (!doc) return out;
+        var probe = "";
+        try {
+            var orig = getOriginalText(textLayer);
+            probe = orig ? String(orig) : String(doc.text || "");
+        } catch(_ePr) { probe = String(doc.text || ""); }
+        out.isArabic = isArabicText(probe);
+        var rtlCode = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+            ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
+        var uniCode = (typeof ComposerEngine !== "undefined" && ComposerEngine.UNIVERSAL_TYPE_ENGINE !== undefined)
+            ? ComposerEngine.UNIVERSAL_TYPE_ENGINE : 10413;
+        try { out.isRTL = (doc.direction === rtlCode); } catch(_eDr) {}
+        try { out.isUniversal = (doc.composerEngine === uniCode); } catch(_eCe) {}
+        out.rtlReady = !out.isArabic || (out.isRTL && out.isUniversal);
+    } catch(_eAll) {}
+    return out;
 }
 
 /**

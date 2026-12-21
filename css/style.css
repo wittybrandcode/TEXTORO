@@ -508,10 +508,16 @@ body {
     margin-left: 0 !important;
 }
 
-@media (max-width: 315px) {
+@media (max-width: 335px) {
     .brand-version,
     .header-brand .ver {
         display: none !important;
+    }
+
+    .brand-text,
+    .header-brand .logo {
+        font-size: 10px !important;
+        letter-spacing: 0.4px !important;
     }
 
     .tabs.studio-tab-row,
@@ -522,9 +528,35 @@ body {
 
     .tab.square-icon-btn,
     .studio-tab-btn {
-        width: 24px !important;
-        min-width: 24px !important;
-        flex: 0 0 24px !important;
+        width: 23px !important;
+        min-width: 23px !important;
+        flex: 0 0 23px !important;
+    }
+}
+
+@media (max-width: 295px) {
+    .header,
+    .unified-top-bar {
+        padding: 0 4px !important;
+    }
+
+    .brand-text,
+    .header-brand .logo {
+        font-size: 9.5px !important;
+        letter-spacing: 0.2px !important;
+    }
+
+    .tab.square-icon-btn,
+    .studio-tab-btn {
+        width: 22px !important;
+        min-width: 22px !important;
+        flex: 0 0 22px !important;
+        font-size: 12.5px !important;
+    }
+
+    .tab.square-icon-btn i,
+    .studio-tab-btn i {
+        font-size: 12.5px !important;
     }
 }
 
@@ -3357,10 +3389,14 @@ button.copied {
     color: #68687a !important;
     cursor: pointer !important;
     padding: 0 4px !important;
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
+}
+
+.presets-search-clear[style*="none"] {
+    display: none !important;
 }
 
 .presets-search-clear:hover {
@@ -4040,17 +4076,52 @@ button.copied {
 }
 
 .markers-table input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
     width: 13px !important;
     height: 13px !important;
-    accent-color: #10b981 !important;
+    margin: 0 !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
     border-radius: 0 !important;
     cursor: pointer !important;
     vertical-align: middle !important;
+    position: relative !important;
+    display: inline-block !important;
+    box-sizing: border-box !important;
+    transition: background 0.12s ease, border-color 0.12s ease !important;
 }
 
-.markers-table .cb-cell {
+.markers-table input[type="checkbox"]:hover {
+    border-color: rgba(16, 185, 129, 0.7) !important;
+    background: #1a1a26 !important;
+}
+
+.markers-table input[type="checkbox"]:checked {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+}
+
+.markers-table input[type="checkbox"]:checked::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 3px !important;
+    top: 1px !important;
+    width: 4px !important;
+    height: 7px !important;
+    border: solid #0b0b10 !important;
+    border-width: 0 2px 2px 0 !important;
+    transform: rotate(45deg) !important;
+}
+
+.markers-table .cb-cell,
+.markers-table th:first-child,
+.markers-table td:first-child {
     text-align: center !important;
     width: 28px !important;
+    padding: 4px 2px !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
 }
 
 .markers-table .layer-cell {
@@ -4938,6 +5009,529 @@ button.copied {
 }
 
 
+/* >>> MODULE: 03-panels/panel-mogrt.css <<< */
+
+/* ============================================================
+   TEXTORO PANEL: MOGRT BUILDER (Essential Graphics Studio)
+   Industrial Slate 2-Column Color-Coded Chip Picker
+   ============================================================ */
+
+#panel-mogrt .studio-card {
+    gap: 5px !important;
+}
+
+#panel-mogrt .precision-input-box input.mogrt-name-input,
+.mogrt-name-input {
+    text-align: left !important;
+    padding-left: 6px !important;
+}
+
+/* Header Meta Pill (Selected / In EGP counter) */
+.mogrt-summary-pill {
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.1) !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    padding: 1px 6px !important;
+    border-radius: 0 !important;
+    margin-left: auto !important;
+    margin-right: 6px !important;
+    white-space: nowrap !important;
+}
+
+/* Target Layers Selector Strip */
+.mogrt-layers-strip {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.mogrt-layer-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    height: 24px !important;
+    padding: 0 7px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 0 !important;
+    color: #9ca3af !important;
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.mogrt-layer-chip:hover {
+    background: #1c1c28 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: #e5e7eb !important;
+}
+
+.mogrt-layer-chip.active {
+    background: rgba(16, 185, 129, 0.14) !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+.mogrt-layer-name {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    max-width: 150px !important;
+}
+
+.mogrt-layer-badges {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    flex-shrink: 0 !important;
+}
+
+.mogrt-mod-tag {
+    font-size: 8px !important;
+    font-weight: 800 !important;
+    padding: 0 3px !important;
+    line-height: 13px !important;
+    border-radius: 0 !important;
+    letter-spacing: 0.3px !important;
+}
+
+.mogrt-mod-t {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #34d399 !important;
+}
+
+.mogrt-mod-b {
+    background: rgba(56, 189, 248, 0.22) !important;
+    color: #38bdf8 !important;
+}
+
+.mogrt-mod-m {
+    background: rgba(139, 92, 246, 0.24) !important;
+    color: #a78bfa !important;
+}
+
+/* Exposed Controls Container & Groups */
+.mogrt-controls-container {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+.mogrt-empty-state {
+    padding: 12px 8px !important;
+    text-align: center !important;
+    font-size: 10px !important;
+    color: #6b7280 !important;
+    background: #12121a !important;
+    border: 1px dashed rgba(255, 255, 255, 0.08) !important;
+}
+
+.mogrt-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    width: 100% !important;
+}
+
+.mogrt-group-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.mogrt-group-title-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    color: #cbd5e1 !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.6px !important;
+    cursor: pointer !important;
+    text-transform: uppercase !important;
+}
+
+.mogrt-group-title-btn:hover {
+    color: #ffffff !important;
+}
+
+.mogrt-group-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.mogrt-group-count {
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    color: #64748b !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+.mogrt-group-toggle-btn {
+    height: 18px !important;
+    padding: 0 5px !important;
+    background: #181822 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 0 !important;
+    color: #9ca3af !important;
+    font-size: 8.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    cursor: pointer !important;
+    text-transform: uppercase !important;
+}
+
+.mogrt-group-toggle-btn:hover {
+    background: #232332 !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* 2-Column Color-Coded Industrial Slate Chips (Matches panel-markers.css) */
+.mogrt-chips-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.mogrt-group.is-collapsed .mogrt-chips-grid {
+    display: none !important;
+}
+
+.mogrt-chip {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    height: 26px !important;
+    padding: 0 6px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 0 !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease !important;
+}
+
+.mogrt-chip:hover {
+    background: #1b1b26 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.mogrt-chip-left {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+}
+
+.mogrt-dot {
+    width: 6px !important;
+    height: 6px !important;
+    border-radius: 0 !important;
+    flex-shrink: 0 !important;
+    opacity: 0.45 !important;
+    transition: opacity 0.12s ease, box-shadow 0.12s ease !important;
+}
+
+.mogrt-dot-text { background: #10b981 !important; }
+.mogrt-dot-box { background: #38bdf8 !important; }
+.mogrt-dot-motion { background: #8b5cf6 !important; }
+
+.mogrt-chip-label {
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.25px !important;
+    color: #9ca3af !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+}
+
+.mogrt-chip-custom-dot {
+    width: 4px !important;
+    height: 4px !important;
+    background: #f59e0b !important;
+    flex-shrink: 0 !important;
+}
+
+.mogrt-chip-right {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    flex-shrink: 0 !important;
+}
+
+.mogrt-chip-rename {
+    width: 16px !important;
+    height: 16px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 0 !important;
+    color: #94a3b8 !important;
+    font-size: 10px !important;
+    cursor: pointer !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease !important;
+}
+
+.mogrt-chip.is-selected:hover .mogrt-chip-rename,
+.mogrt-chip.is-selected:focus-within .mogrt-chip-rename,
+.mogrt-chip.is-renamed .mogrt-chip-rename {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+.mogrt-chip-rename:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+}
+
+.mogrt-chip-check {
+    font-size: 10px !important;
+    color: transparent !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 12px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Active Selected States per Category */
+.mogrt-chip.is-selected .mogrt-dot {
+    opacity: 1 !important;
+}
+
+.mogrt-chip.is-selected .mogrt-chip-label {
+    color: #ffffff !important;
+}
+
+.mogrt-chip.mogrt-chip-text.is-selected {
+    background: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.6) !important;
+}
+
+.mogrt-chip.mogrt-chip-text.is-selected .mogrt-chip-check {
+    color: #10b981 !important;
+}
+
+.mogrt-chip.mogrt-chip-box.is-selected {
+    background: rgba(56, 189, 248, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.6) !important;
+}
+
+.mogrt-chip.mogrt-chip-box.is-selected .mogrt-chip-check {
+    color: #38bdf8 !important;
+}
+
+.mogrt-chip.mogrt-chip-motion.is-selected {
+    background: rgba(139, 92, 246, 0.16) !important;
+    border-color: rgba(139, 92, 246, 0.65) !important;
+}
+
+.mogrt-chip.mogrt-chip-motion.is-selected .mogrt-chip-check {
+    color: #a78bfa !important;
+}
+
+/* Responsive Design — Time Section */
+.mogrt-regions-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+}
+
+.mogrt-check-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    min-width: 0 !important;
+}
+
+.mogrt-check-input {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+}
+
+.mogrt-check-box {
+    width: 15px !important;
+    height: 15px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: transparent !important;
+    font-size: 10px !important;
+    flex-shrink: 0 !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.mogrt-check-input:checked + .mogrt-check-box {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+.mogrt-check-text {
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    color: #cbd5e1 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.mogrt-sync-btn {
+    height: 24px !important;
+    padding: 0 8px !important;
+    background: #1a1a24 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 0 !important;
+    color: #cbd5e1 !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.3px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+}
+
+.mogrt-sync-btn:hover {
+    background: #242432 !important;
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #ffffff !important;
+}
+
+.mogrt-regions-inputs.is-disabled {
+    opacity: 0.45 !important;
+    pointer-events: none !important;
+}
+
+/* Preflight Readiness Checklist */
+.mogrt-preflight-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    width: 100% !important;
+}
+
+.mogrt-preflight-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 4px 7px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    font-size: 9.5px !important;
+    color: #d1d5db !important;
+}
+
+.mogrt-preflight-left {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+}
+
+.mogrt-pf-icon {
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+}
+
+.mogrt-pf-ok .mogrt-pf-icon { color: #10b981 !important; }
+.mogrt-pf-warn .mogrt-pf-icon { color: #f59e0b !important; }
+.mogrt-pf-err .mogrt-pf-icon { color: #ef4444 !important; }
+
+.mogrt-pf-badge {
+    font-size: 8.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.4px !important;
+    padding: 1px 5px !important;
+    text-transform: uppercase !important;
+    flex-shrink: 0 !important;
+}
+
+.mogrt-pf-ok .mogrt-pf-badge {
+    color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.12) !important;
+}
+
+.mogrt-pf-warn .mogrt-pf-badge {
+    color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.14) !important;
+}
+
+.mogrt-pf-err .mogrt-pf-badge {
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.14) !important;
+}
+
+.mogrt-autofix-btn {
+    width: 100% !important;
+    height: 26px !important;
+    margin-top: 4px !important;
+    background: rgba(245, 158, 11, 0.14) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    border-radius: 0 !important;
+    color: #fbbf24 !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    cursor: pointer !important;
+}
+
+.mogrt-autofix-btn:hover {
+    background: rgba(245, 158, 11, 0.24) !important;
+    color: #ffffff !important;
+}
+
+.mogrt-autofix-btn[style*="none"] {
+    display: none !important;
+}
+
+
 /* >>> MODULE: 03-panels/panel-config.css <<< */
 
 /* ============================================================
@@ -4976,16 +5570,6 @@ button.copied {
     padding: 0 4px;
 }
 
-/* Expression Note & Value Badges */
-.expr-note {
-    font-size: 10px !important;
-    color: #64748b !important;
-    margin-top: 8px !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-}
-
 .p-val {
     display: flex !important;
     align-items: center !important;
@@ -4994,28 +5578,100 @@ button.copied {
     font-weight: 600 !important;
 }
 
-.engine-ver-desc {
-    color: #e2e8f0 !important;
+/* About TEXTORO Studio Card */
+.about-brand-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 4px 2px 6px 2px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
-/* Engine Badges (Zero-radius Studio Slate) */
-.engine-badge {
+.about-brand-title {
     display: inline-flex !important;
     align-items: center !important;
-    justify-content: center !important;
-    padding: 1px 6px !important;
-    font-size: 8.5px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.5px !important;
-    border-radius: 0 !important;
-    text-transform: uppercase !important;
+    gap: 6px !important;
 }
 
-.engine-badge.active,
-.engine-badge.unified {
-    background: rgba(16, 185, 129, 0.15) !important;
+.about-brand-name {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1px !important;
+    color: #ffffff !important;
+}
+
+.about-ver-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 1px 6px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
     color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.14) !important;
     border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+
+.about-build-pill {
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    color: #94a3b8 !important;
+    letter-spacing: 0.3px !important;
+}
+
+.about-desc {
+    margin: 6px 0 2px 0 !important;
+    font-size: 10.5px !important;
+    line-height: 1.45 !important;
+    color: #94a3b8 !important;
+}
+
+.about-meta-val {
+    flex: 1 !important;
+    justify-content: center !important;
+    font-size: 10.5px !important;
+    color: #cbd5e1 !important;
+}
+
+.about-github-btn {
+    width: 100% !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0 !important;
+    color: #e2e8f0 !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+    box-sizing: border-box !important;
+}
+
+.about-github-btn:hover {
+    background: #192420 !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+}
+
+.about-github-left {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.about-github-left i {
+    font-size: 14px !important;
+    color: #10b981 !important;
+    flex-shrink: 0 !important;
 }
 
 /* Path Status Indicators */

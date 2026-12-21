@@ -23,6 +23,8 @@ TEXTORO.UI.ActionBar = (function() {
     var PH_LAYERS = '<i class="ph-bold ph-stack"></i>';
     var PH_WIND = '<i class="ph-bold ph-wave-sine"></i>';
     var PH_REFRESH = '<i class="ph-bold ph-arrow-counter-clockwise"></i>';
+    var PH_EXPORT = '<i class="ph-bold ph-export"></i>';
+    var PH_PACKAGE = '<i class="ph-bold ph-package"></i>';
     
     /** أزرار كل تبويب */
     var tabActions = {
@@ -47,6 +49,9 @@ TEXTORO.UI.ActionBar = (function() {
                  
         motion: '<button class="ab ab-icon ab-p square-icon-btn" id="btnApplyMotion" title="Apply Motion">' + PH_CHECK + '</button>' +
                 '<button class="ab ab-icon ab-d square-icon-btn" id="btnRemoveMotion" title="Remove Motion">' + PH_TRASH + '</button>',
+
+        mogrt: '<button class="ab ab-icon square-icon-btn" id="btnMogrtPushEgp" title="Push Selected Controls to Essential Graphics">' + PH_EXPORT + '</button>' +
+               '<button class="ab ab-icon ab-p square-icon-btn" id="btnMogrtExport" title="Export Clean .MOGRT Template">' + PH_PACKAGE + '</button>',
                 
         settings: ''
     };
@@ -167,6 +172,19 @@ TEXTORO.UI.ActionBar = (function() {
                 });
                 bindClick('btnRemoveMotion', function() {
                     if (typeof removeMotion === 'function') removeMotion();
+                });
+                break;
+
+            case 'mogrt':
+                bindClick('btnMogrtPushEgp', function() {
+                    if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.pushToEgp === 'function') {
+                        TEXTORO.Panels.Mogrt.pushToEgp();
+                    }
+                });
+                bindClick('btnMogrtExport', function() {
+                    if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.exportMogrt === 'function') {
+                        TEXTORO.Panels.Mogrt.exportMogrt();
+                    }
                 });
                 break;
         }

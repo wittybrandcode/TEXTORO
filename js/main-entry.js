@@ -74,6 +74,13 @@
                     }
                 }
 
+                // Refresh MOGRT Builder if active
+                if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('mogrt')) {
+                    if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.refresh === 'function') {
+                        TEXTORO.Panels.Mogrt.refresh(true);
+                    }
+                }
+
                 // Resync FPS when selection changes
                 syncCompFPS(false);
             });
@@ -279,6 +286,13 @@
                 TEXTORO.Panels.MultiLines.init();
             }
         } catch(e) { TEXTORO.error('Failed to init MultiLinesPanel: ' + e.message); }
+
+        // MOGRT Builder Panel
+        try {
+            if (TEXTORO.Panels && TEXTORO.Panels.Mogrt) {
+                TEXTORO.Panels.Mogrt.init();
+            }
+        } catch(e) { TEXTORO.error('Failed to init MogrtPanel: ' + e.message); }
 
         // Sync SubBar after all panels are ready
         try {

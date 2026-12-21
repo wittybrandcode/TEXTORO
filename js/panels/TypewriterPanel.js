@@ -16,6 +16,7 @@ TEXTORO.Panels.Typewriter = (function() {
     var _layerSnapshot = null;
     var _forceColorApply = false;
     var _forceDirectionApply = false;
+    var _forceFontSizeApply = false;
     var _txtInputFromSync = false;
 
     function cancelPendingUpdates() {
@@ -50,6 +51,7 @@ TEXTORO.Panels.Typewriter = (function() {
             blinkSpeed: values.blinkSpeed,
             blinkInHold: values.blinkInHold,
             randomSpeed: values.randomSpeed,
+            fontSize: values.fontSize,
             typeBlur: values.typeBlur,
             blurOut: values.blurOut,
             easingType: values.easingType,
@@ -253,6 +255,17 @@ TEXTORO.Panels.Typewriter = (function() {
         }
 
         // Live input listeners for all numeric, select & checkbox controls
+        var numFontSizeEl = document.getElementById('numFontSize');
+        if (numFontSizeEl) {
+            var onFontSizeEdit = function() {
+                if (_isUpdatingFromHost) return;
+                _forceFontSizeApply = true;
+                debouncedUpdate(120);
+            };
+            numFontSizeEl.addEventListener('change', onFontSizeEdit);
+            numFontSizeEl.addEventListener('input', onFontSizeEdit);
+        }
+
         var liveControlIds = [
             'numInStart', 'numInEnd', 'numOutStart', 'numOutEnd', 'chkNoOut',
             'chkCursor', 'chkCursorBefore', 'selCursorType', 'txtCustomCursor',
@@ -344,10 +357,8 @@ TEXTORO.Panels.Typewriter = (function() {
         if (btnLTR) btnLTR.classList.toggle('active', dir === 'ltr');
         if (btnRTL) btnRTL.classList.toggle('active', dir === 'rtl');
         
-        var cursorBeforeCheckbox = document.getElementById('chkCursorBefore');
-        if (cursorBeforeCheckbox && !_isUpdatingFromHost) {
-            cursorBeforeCheckbox.checked = (dir === 'rtl');
-        }
+        // Under real AE ParagraphDirection.DIRECTION_RIGHT_TO_LEFT, cursorBefore=false places the cursor
+        // at logical end = visual left (typing front). Do not force cursorBefore=true on RTL switch.
 
         var txtInput = document.getElementById('txtInput');
         if (txtInput) {
@@ -539,6 +550,7 @@ TEXTORO.Panels.Typewriter = (function() {
             reverse: getChk('chkReverse'),
             wordMode: getChk('chkWordMode'),
             randomSpeed: getNum('rangeRandom', 0),
+            fontSize: getNum('numFontSize', 0),
             typeBlur: getNum('rangeTypeBlur', 0),
             blurOut: (function() { var bEl = document.getElementById('chkBlurOut'); return bEl ? bEl.checked : true; })(),
             // Easing options
@@ -590,6 +602,11 @@ TEXTORO.Panels.Typewriter = (function() {
                 payload.boxRTL = (dirNow === 'rtl');
                 _forceDirectionApply = false;
             }
+            if (_forceFontSizeApply) {
+                var fsNow = values.fontSize;
+                if (fsNow > 0) payload.fontSize = fsNow;
+                _forceFontSizeApply = false;
+            }
             if (!Object.keys(payload).length) {
                 if (typeof callback === 'function') callback({ success: true });
                 return;
@@ -617,6 +634,10 @@ TEXTORO.Panels.Typewriter = (function() {
                 payload.direction = dirExist;
                 payload.boxRTL = (dirExist === 'rtl');
                 _forceDirectionApply = false;
+            }
+            if (_forceFontSizeApply) {
+                payload.fontSize = values.fontSize;
+                _forceFontSizeApply = false;
             }
         }
 
@@ -678,6 +699,10 @@ TEXTORO.Panels.Typewriter = (function() {
                         if (res.data.textDirection === 'rtl' || res.data.textDirection === 'ltr') {
                             setDirection(res.data.textDirection);
                         }
+                        var numFsPlain = document.getElementById('numFontSize');
+                        if (numFsPlain && res.data.textFontSize > 0) {
+                            numFsPlain.value = Math.round(res.data.textFontSize);
+                        }
                         var chkTC = document.getElementById('chkTextColor');
                         if (chkTC) chkTC.checked = !!res.data.hasTextColor;
                         var colorEl = document.getElementById('colorText');
@@ -736,6 +761,9 @@ TEXTORO.Panels.Typewriter = (function() {
                 }
 
                 setDirection(tw.boxRTL ? 'rtl' : 'ltr');
+                if (tw.fontSize !== undefined && tw.fontSize !== null) {
+                    setNum('numFontSize', Math.round(tw.fontSize));
+                }
                 setChk('chkReverse', tw.twReverse);
                 setChk('chkWordMode', tw.twWordByWord);
 

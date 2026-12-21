@@ -19,7 +19,8 @@ TEXTORO.HostBridge = (function() {
         'getAllPresets': 1,
         'getPresetsPathSetting': 1,
         'getAvailableVersionsJS': 1,
-        'getCompInfo': 1
+        'getCompInfo': 1,
+        'inspectCompForMogrt': 1
     };
 
     /** request counter for debug traces */
@@ -45,7 +46,9 @@ TEXTORO.HostBridge = (function() {
         'getAvailableVersionsJS':1, 'setActiveVersionJS':1, 'clearExpressionCache':1,
         'getPresetsPathSetting':1, 'setPresetsPathSetting':1, 'browseForPresetsFolder':1, 'openPresetsFolder':1,
         'exportPreset':1, 'exportAllPresets':1, 'importPresets':1, 'importPresetFromPath':1, 'exportPresetByFileName':1,
-        'createNewTextLayer':1, 'repairPresetIndex':1
+        'createNewTextLayer':1, 'repairPresetIndex':1,
+        'inspectCompForMogrt':1, 'autoFixMogrtReadiness':1, 'applyMogrtProtectedRegions':1,
+        'pushToEssentialGraphics':1, 'exportCleanMogrt':1, 'openEssentialGraphics':1
     };
     var FUNC_NAME_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 

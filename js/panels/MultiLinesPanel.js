@@ -200,11 +200,8 @@ TEXTORO.Panels.MultiLines = (function() {
         if (btnLTR) btnLTR.classList.toggle('active', dir === 'ltr');
         if (btnRTL) btnRTL.classList.toggle('active', dir === 'rtl');
         
-        // تفعيل Cursor Before تلقائياً للعربية
-        var cursorBeforeCheckbox = document.getElementById('chkCursorBefore');
-        if (cursorBeforeCheckbox) {
-            cursorBeforeCheckbox.checked = (dir === 'rtl');
-        }
+        // Under real AE ParagraphDirection.DIRECTION_RIGHT_TO_LEFT, logical end (cursorBefore=false)
+        // sits naturally at the visual left typing front; do not force cursorBefore=true on RTL switch.
         
         TEXTORO.log('Direction set to: ' + dir);
     }

@@ -220,6 +220,7 @@ function applyMotion(optsJSON) {
         
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
+        if (layer.locked) return error("Selected text layer is locked");
         
         app.beginUndoGroup("TEXTORO - Motion");
         undoStarted = true;
@@ -403,6 +404,7 @@ function removeMotion() {
         
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
+        if (layer.locked) return error("Selected text layer is locked");
         
         app.beginUndoGroup("TEXTORO - Remove Motion");
         undoStarted = true;

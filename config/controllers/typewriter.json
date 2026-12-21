@@ -5,7 +5,7 @@
   "description": "Typewriter Controllers - متحكمات تأثير الآلة الكاتبة",
   "sourceFile": "host/modules/TypewriterManager.jsx",
   "sourceLines": "224-270",
-  "controllersCount": 19,
+  "controllersCount": 20,
 
   "groups": {
     "progress": {
@@ -18,7 +18,7 @@
       "label": "الوضع",
       "labelEn": "Mode",
       "order": 2,
-      "controllers": ["Word Mode", "Random Speed", "Box RTL", "Live Text", "Type Blur", "Blur Out"]
+      "controllers": ["Word Mode", "Random Speed", "Box RTL", "Live Text", "Font Size", "Type Blur", "Blur Out"]
     },
     "cursor": {
       "label": "المؤشر",
@@ -114,6 +114,18 @@
       "description": "التحرير الحي للنص مباشرة من الطبقة (Mogrt)",
       "descriptionEn": "Live text editing directly from layer (Mogrt-ready)",
       "expressionRef": "effect(\"Live Text\")(\"Checkbox\")",
+      "usedInExpressions": ["typewriter/sourceText"]
+    },
+    "Font Size": {
+      "type": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 500,
+      "unit": "pixels",
+      "group": "mode",
+      "description": "حجم الخط (0 = افتراضي الطبقة، قابل للتمرير في الموغرت)",
+      "descriptionEn": "Font size override (0 = inherit layer size, MOGRT-ready)",
+      "expressionRef": "effect(\"Font Size\")(\"Slider\")",
       "usedInExpressions": ["typewriter/sourceText"]
     },
     "Type Blur": {

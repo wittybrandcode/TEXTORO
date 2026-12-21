@@ -258,4 +258,11 @@ if (showCursor == 1) {
     }
 }
 
-beforeText == 1 ? (cursor + spaces + visibleText) : (visibleText + spaces + cursor);
+var outText = beforeText == 1 ? (cursor + spaces + visibleText) : (visibleText + spaces + cursor);
+var fontSizeCtrl = 0;
+try { fontSizeCtrl = effect("Font Size")(1).value; } catch(e) { fontSizeCtrl = 0; }
+if (fontSizeCtrl > 0 && typeof style !== "undefined" && style && typeof style.setFontSize === "function") {
+    style.setFontSize(Math.max(1, fontSizeCtrl)).setText(outText);
+} else {
+    outText;
+}

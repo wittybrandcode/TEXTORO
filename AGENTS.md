@@ -14,12 +14,12 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 
 | Path | Ownership & Responsibility | Hard Rules |
 | :--- | :--- | :--- |
-| `index.html` | CEP Studio UI shell (7 tabs) | Keep `DEBUG: false`; load canonical `host/expressions/shared/easing.js` before `PhysicsVisualizer.js`. |
+| `index.html` | CEP Studio UI shell (8 tabs) | Keep `DEBUG: false`; load canonical `host/expressions/shared/easing.js` before `PhysicsVisualizer.js`. |
 | `CSXS/manifest.xml` | CEP 9.0 manifest | Version MUST match `package-release.js` / `Config.js` / `Config.jsx` / `host/index.jsx`. |
 | `assets/` | Extension icons (4 manifest PNGs) | Never reference unbundled/dead icons. |
 | `config/controllers/` | **Single Source of Truth** for all AE Effect Controls | Every control in Host MUST be registered in `{box,typewriter,motion}.json` matching discriminated `_schema.json` + `_registry.json`. |
 | `config/presets/` | Built-in JSON presets | Strict module isolation (`box` never touches text/motion; `type` uses opt-in `applyTextColor`). |
-| `css/src/` | Modular CSS source (25 modules) | **NEVER hand-edit `css/style.css`**. Edit `css/src/` and rebuild with `node tools/build-css.js`. |
+| `css/src/` | Modular CSS source (26 modules) | **NEVER hand-edit `css/style.css`**. Edit `css/src/` and rebuild with `node tools/build-css.js`. |
 | `host/index.jsx` | ExtendScript host bootstrap | Strict ES3; `#include` load order must preserve dependency DAG. |
 | `host/modules/` | ExtendScript host engines | **Strict ES3 only**; no ES5+ syntax/APIs; every public API allowlisted in `js/core/HostBridge.js`. |
 | `host/expressions/` | Versioned AE expressions (`box`, `typewriter`, `cursor`, `motion`, `shared`) | **Strict ES3 + Dual Engine (`javascript-1.0` & `extendscript`)** with `0` expression errors. |
@@ -44,6 +44,9 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
   - `thisLayer.threeDLayer` inside AE expressions → USE `(value.length > 2)`.
   - `content("Rect")` → USE `content("Box").content("Fill").content("Path")`.
 - Always enforce `ComposerEngine.UNIVERSAL_TYPE_ENGINE` (`10413`) for Arabic / RTL text.
+- **AE Universal Type Engine RTL Anchor & Cursor Truth (verified in AE 25.3.2):**
+  - Under `ParagraphDirection.DIRECTION_RIGHT_TO_LEFT` (`10213`), `ParagraphJustification.LEFT_JUSTIFY` (`7413`) means **Logical Start = Visually Right-Aligned** (`r.right ≈ 0`, growing Right → Left); `RIGHT_JUSTIFY` (`7414`) anchors visually Left!
+  - Under `DIRECTION_RIGHT_TO_LEFT`, `cursorBefore: false` (`visibleText + cursor`) puts the cursor at Logical End = **Visual Left (typing front)**; NEVER auto-force `cursorBefore: true` for RTL.
 
 ### Law 3 — Unified TextDocument Enforcement (Single Source of Truth)
 - **NEVER** scatter ad-hoc `doc.direction =` or `doc.fillColor =` overrides across modules.
@@ -84,6 +87,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 
 ### Law 10 — MOGRT & Dormant Animator Readiness
 - Keep `"Type Blur"` and `"Cursor Blink"` animators present (dormant when off) with `ADBE Text Selector Smoothness = 0` so Essential Graphics / MOGRT toggles work live without CEP.
+- All Essential Graphics / MOGRT operations live in `host/modules/MogrtManager.jsx` using verified AE 25.3.2 APIs (`setMotionGraphicsControllerName`, reverse-order `addToMotionGraphicsTemplateAs`, `MarkerValue.protectedRegion`, and Clean Clone `exportAsMotionGraphicsTemplate` with `finally` cleanup).
 
 ### Law 11 — Production & Packaging Hygiene
 - `DEBUG` MUST remain `false` in `js/core/Config.js` and `host/modules/Config.jsx`.

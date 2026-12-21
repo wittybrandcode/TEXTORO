@@ -13,11 +13,11 @@
   ],
 
   "statistics": {
-    "totalControllers": 92,
+    "totalControllers": 93,
     "totalExpressions": 16,
     "totalSharedCode": 2,
     "categories": {
-      "typewriter": 19,
+      "typewriter": 20,
       "box": 34,
       "motion": 39
     },
@@ -33,7 +33,7 @@
       "file": "typewriter.json",
       "description": "متحكمات تأثير الآلة الكاتبة",
       "sourceFile": "host/modules/TypewriterManager.jsx",
-      "controllersCount": 19
+      "controllersCount": 20
     },
     "box": {
       "file": "box.json",

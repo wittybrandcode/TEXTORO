@@ -120,13 +120,15 @@ const errHandler = readText('js/core/ErrorHandler.js');
 assert(!subBar.includes('_unusedOldBindSoga') && !/function syncSoga\(/.test(subBar), 'SubBar.js has zero dead _unusedOldBindSoga / duplicate syncSoga code');
 assert(errHandler.includes('_isDebug() && typeof console'), 'ErrorHandler._safeLog guards console.log behind _isDebug()');
 
-// 6. Safe DOM construction in ContextMenu, SettingsPanel, MarkersPanel
+// 6. Safe DOM construction in ContextMenu, SettingsPanel, MarkersPanel, MogrtPanel
 const ctxMenu = readText('js/ui/ContextMenu.js');
 const settingsPanel = readText('js/panels/SettingsPanel.js');
 const markersPanel = readText('js/panels/MarkersPanel.js');
+const mogrtPanel = readText('js/panels/MogrtPanel.js');
 assert(!ctxMenu.includes('.innerHTML'), 'ContextMenu.js avoids innerHTML (uses safe DOM nodes)');
 assert(!settingsPanel.includes('.innerHTML'), 'SettingsPanel.js avoids innerHTML (uses safe DOM nodes)');
 assert(!markersPanel.includes('tr.innerHTML'), 'MarkersPanel.js builds table rows via safe DOM nodes instead of tr.innerHTML');
+assert(!mogrtPanel.includes('.innerHTML'), 'MogrtPanel.js avoids innerHTML (uses safe DOM nodes)');
 
 // 7. host/index.jsx fallback VERSION synced with manifest
 const manifest = readText('CSXS/manifest.xml');
@@ -186,8 +188,8 @@ for (const forbidden of ['.debug', 'tools', 'docs', 'assets/icon.png', 'config/d
 // 11. Main tab tooltips & SubBar dead-ID hygiene
 const indexHtml = readText('index.html');
 const tabMatches = [...indexHtml.matchAll(/<button[^>]*class="[^"]*\bstudio-tab-btn\b[^"]*"[^>]*>/g)];
-assert(tabMatches.length === 7, 'index.html declares 7 main studio tab buttons');
-assert(tabMatches.every((m) => /\btitle="[^"]+"/.test(m[0])), 'All 7 main studio tabs have explicit title tooltip attributes');
+assert(tabMatches.length === 8, 'index.html declares 8 main studio tab buttons');
+assert(tabMatches.every((m) => /\btitle="[^"]+"/.test(m[0])), 'All 8 main studio tabs have explicit title tooltip attributes');
 for (const deadId of ['motionLibraryInBtn', 'motionArenaInBtn', 'motionLibraryOutBtn', 'motionArenaOutBtn', 'settingsResetBtn']) {
     assert(!subBar.includes(deadId), `SubBar.js does not reference non-existent DOM ID "${deadId}"`);
 }

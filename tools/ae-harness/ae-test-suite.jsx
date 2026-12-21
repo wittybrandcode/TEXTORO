@@ -437,14 +437,16 @@
         scanExpressionErrors(lNewLtr, "EnforcedNewLTR");
         lNewLtr.selected = false;
 
-        // Test B: New Arabic RTL layer must enforce ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + RIGHT_JUSTIFY + fillColor
-        var resNewRtl = safeJSONParse(applyTypewriter(JSON.stringify({ customText: "\u0645\u0631\u062D\u0628\u0627 AE!", direction: "rtl", applyTextColor: true, textColor: "#ffcc00", showCursor: true })), null);
+        // Test B: New Arabic RTL layer must enforce ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + LEFT_JUSTIFY (Logical Start = Visual Right!) + fillColor
+        var resNewRtl = safeJSONParse(applyTypewriter(JSON.stringify({ customText: "\u0645\u0631\u062D\u0628\u0627 \u0628\u0627\u0644\u0639\u0631\u0628\u064A\u0629 AE!", direction: "rtl", applyTextColor: true, textColor: "#ffcc00", showCursor: true })), null);
         var lNewRtl = comp23976.layer(1);
         var dRtl = lNewRtl.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
         var cRtl = dRtl.fillColor;
-        record(resNewRtl && resNewRtl.success && dRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && dRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && dRtl.justification === ParagraphJustification.RIGHT_JUSTIFY && dRtl.applyFill === true && _colorNear(cRtl, 1.0, 0.8, 0.0),
-            "L4: New Arabic RTL layer enforces ParagraphDirection.RTL, UNIVERSAL_TYPE_ENGINE, RIGHT_JUSTIFY & fillColor=#ffcc00",
-            "dir=" + dRtl.direction + " eng=" + dRtl.composerEngine + " just=" + dRtl.justification + " fill=" + String(cRtl));
+        var rRtlBounds = lNewRtl.sourceRectAtTime(3.5, false);
+        var rtlRightAnchored = (rRtlBounds.left < -30 && (rRtlBounds.left + rRtlBounds.width) <= 8);
+        record(resNewRtl && resNewRtl.success && dRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && dRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && dRtl.justification === ParagraphJustification.LEFT_JUSTIFY && rtlRightAnchored && dRtl.applyFill === true && _colorNear(cRtl, 1.0, 0.8, 0.0),
+            "L4: New Arabic RTL layer enforces ParagraphDirection.RTL, UNIVERSAL_TYPE_ENGINE, Logical-Start Right Anchor (LEFT_JUSTIFY) & fillColor=#ffcc00",
+            "dir=" + dRtl.direction + " eng=" + dRtl.composerEngine + " just=" + dRtl.justification + " l=" + Math.round(rRtlBounds.left) + " r=" + Math.round(rRtlBounds.left + rRtlBounds.width) + " fill=" + String(cRtl));
         scanExpressionErrors(lNewRtl, "EnforcedNewRTL");
         lNewRtl.selected = false;
 
@@ -467,8 +469,8 @@
         // Switch back to RTL live
         var resPlainRtl = safeJSONParse(setLayerEffectValues(JSON.stringify({ typewriter: { direction: "rtl", boxRTL: true } })), null);
         var pDocRtl = tpPlain.value;
-        record(resPlainRtl && resPlainRtl.success && pDocRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && pDocRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && pDocRtl.justification === ParagraphJustification.RIGHT_JUSTIFY,
-            "L4: Plain layer live switch back to RTL enforces ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + RIGHT_JUSTIFY",
+        record(resPlainRtl && resPlainRtl.success && pDocRtl.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT && pDocRtl.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE && pDocRtl.justification === ParagraphJustification.LEFT_JUSTIFY,
+            "L4: Plain layer live switch back to RTL enforces ParagraphDirection.RTL + UNIVERSAL_TYPE_ENGINE + Logical-Start LEFT_JUSTIFY",
             "dir=" + pDocRtl.direction + " eng=" + pDocRtl.composerEngine + " just=" + pDocRtl.justification);
         scanExpressionErrors(tPlain, "EnforcedPlain");
         tPlain.selected = false;
@@ -585,20 +587,178 @@
             var arFx = arLayer.property("ADBE Effect Parade");
             var arDoc = arLayer.property("ADBE Text Properties").property("ADBE Text Document").valueAtTime(comp23976.time, true);
             var arOrigText = getOriginalText(arLayer) || arDoc.text || "";
+            var arRect = arLayer.sourceRectAtTime(3.5, false);
+            var arRightAnchored = (arRect.left < -30 && (arRect.left + arRect.width) <= 8);
             arOk = (
                 arDoc.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT &&
                 arDoc.composerEngine === ComposerEngine.UNIVERSAL_TYPE_ENGINE &&
-                arDoc.justification === ParagraphJustification.RIGHT_JUSTIFY &&
+                arDoc.justification === ParagraphJustification.LEFT_JUSTIFY &&
+                arRightAnchored &&
                 arFx.property("Box RTL").property(1).value === 1 &&
-                arFx.property("Cursor Before Text").property(1).value === 1 &&
+                arFx.property("Cursor Before Text").property(1).value === 0 &&
                 isArabicText(arOrigText) === true
             );
             arDetail = "dir=" + arDoc.direction + " eng=" + arDoc.composerEngine + " just=" + arDoc.justification +
+                " l=" + Math.round(arRect.left) + " r=" + Math.round(arRect.left + arRect.width) +
                 " rtl=" + arFx.property("Box RTL").property(1).value + " curBef=" + arFx.property("Cursor Before Text").property(1).value;
             scanExpressionErrors(arLayer, "ArabicPresetText");
             scanExpressionErrors(arBox, "ArabicPresetBox");
         }
-        record(arOk, "L4: applyPreset(preferredDirection='rtl') creates Arabic RTL+Universal+Box layer from built-in LTR preset", arDetail);
+        record(arOk, "L4: applyPreset(preferredDirection='rtl') creates right-anchored Arabic RTL+Universal+Box layer with logical-end cursor", arDetail);
+
+        // ════════════════════════════════════════════════════════════════
+        // 6d. Locked-Layer Clean Rejection Guard across all mutating Host entry points
+        // ════════════════════════════════════════════════════════════════
+        for (var dsi4 = 1; dsi4 <= comp23976.numLayers; dsi4++) comp23976.layer(dsi4).selected = false;
+        var tLocked = comp23976.layers.addText("Locked Layer Guard\nLine 2");
+        tLocked.selected = true;
+        tLocked.locked = true;
+        var lockChecks = [
+            safeJSONParse(applyTypewriter(JSON.stringify({ direction: "ltr" })), null),
+            safeJSONParse(removeTypewriter(), null),
+            safeJSONParse(updateLayerText(JSON.stringify({ text: "Changed" })), null),
+            safeJSONParse(createBox(JSON.stringify({})), null),
+            safeJSONParse(removeBox(), null),
+            safeJSONParse(applyMotion(JSON.stringify({ animateOpacity: true })), null),
+            safeJSONParse(removeMotion(), null),
+            safeJSONParse(setLayerEffectValues(JSON.stringify({ typewriter: { typeBlur: 5 } })), null),
+            safeJSONParse(splitTextToLayers(JSON.stringify({ lineSpacing: 20 })), null)
+        ];
+        var lockAllClean = true;
+        var lockMsgs = [];
+        for (var lci = 0; lci < lockChecks.length; lci++) {
+            var lc = lockChecks[lci];
+            var isCleanLockErr = !!(lc && lc.success === false && String(lc.error || "").indexOf("locked") !== -1 && String(lc.error || "").indexOf("After Effects error") === -1);
+            if (!isCleanLockErr) lockAllClean = false;
+            lockMsgs.push(lc ? String(lc.error) : "null");
+        }
+        tLocked.locked = false;
+        record(lockAllClean, "L3: All 9 mutating Host entry points cleanly reject locked layers without raw AE exceptions", lockMsgs.slice(0, 4).join(" | "));
+
+        // ════════════════════════════════════════════════════════════════
+        // 6e. MOGRT Builder System (Preflight, Auto-Fix, Protected Regions, Reverse-Order EGP, Clean Clone .mogrt Export)
+        // ════════════════════════════════════════════════════════════════
+        var mogrtComp = app.project.items.addComp("TEXTORO_MOGRT_TEST", 1920, 1080, 1.0, 8.0, 25);
+        mogrtComp.openInViewer();
+        var mText = mogrtComp.layers.addText("MOGRT Studio Title");
+        mText.selected = true;
+        applyTypewriter(JSON.stringify({
+            text: "MOGRT Studio Title",
+            direction: "ltr",
+            inStart: 0.5,
+            inEnd: 1.5,
+            outStart: 6.0,
+            outEnd: 7.0,
+            showCursor: true,
+            liveText: true
+        }));
+        createBox(JSON.stringify({ parentToText: true, fillColor: "#2563EB" }));
+
+        // Force Live Text = 0 to verify preflight detection & 1-click auto-fix
+        var mFx = mText.property("ADBE Effect Parade");
+        var mLiveCtrl = findEffectControl(mFx, "Live Text");
+        if (mLiveCtrl) mLiveCtrl.property(1).setValue(0);
+
+        var inspBefore = safeJSONParse(inspectCompForMogrt(JSON.stringify({})), null);
+        var pfDetectOk = !!(inspBefore && inspBefore.success && inspBefore.data &&
+            inspBefore.data.layers.length === 1 &&
+            inspBefore.data.layers[0].controls.length >= 10 &&
+            inspBefore.data.preflight && inspBefore.data.preflight.liveTextOk === false &&
+            inspBefore.data.preflight.canAutoFix === true &&
+            inspBefore.data.suggestedRegions && inspBefore.data.suggestedRegions.hasMarkers === true);
+        record(pfDetectOk, "L3: MOGRT inspectCompForMogrt detects controls, marker regions, and Live Text == 0 preflight warning",
+            inspBefore && inspBefore.data ? ("ctrls=" + (inspBefore.data.layers[0] ? inspBefore.data.layers[0].controls.length : 0) + " liveOk=" + inspBefore.data.preflight.liveTextOk) : "null");
+
+        var fixRes = safeJSONParse(autoFixMogrtReadiness(JSON.stringify({ layerIndices: [mText.index] })), null);
+        var inspAfter = safeJSONParse(inspectCompForMogrt(JSON.stringify({})), null);
+        var pfFixOk = !!(fixRes && fixRes.success && fixRes.data && fixRes.data.fixedLiveText === 1 &&
+            inspAfter && inspAfter.success && inspAfter.data && inspAfter.data.preflight &&
+            inspAfter.data.preflight.liveTextOk === true && inspAfter.data.preflight.exprErrorsOk === true);
+        record(pfFixOk, "L3: MOGRT autoFixMogrtReadiness enables Live Text == 1 with 0 expression errors",
+            fixRes && fixRes.data ? ("fixedLive=" + fixRes.data.fixedLiveText) : "null");
+
+        // Protected Regions (Responsive Design — Time)
+        var regRes = safeJSONParse(applyMogrtProtectedRegions(JSON.stringify({
+            enabled: true,
+            introStart: 0.5,
+            introEnd: 1.5,
+            outroStart: 6.0,
+            outroEnd: 7.0
+        })), null);
+        var regOk = !!(regRes && regRes.success && regRes.data && regRes.data.regions &&
+            regRes.data.regions.hasIntro === true && regRes.data.regions.hasOutro === true &&
+            Math.abs(regRes.data.regions.introEnd - 1.5) < 0.05 &&
+            Math.abs(regRes.data.regions.outroStart - 6.0) < 0.05);
+        record(regOk, "L3: MOGRT applyMogrtProtectedRegions writes verified Intro & Outro protectedRegion markers",
+            regRes && regRes.data && regRes.data.regions ? ("count=" + regRes.data.regions.count + " inEnd=" + regRes.data.regions.introEnd + " outS=" + regRes.data.regions.outroStart) : "null");
+
+        // Reverse-order EGP Push verification (including Font Size!)
+        var mFontCtrl = findEffectControl(mFx, "Font Size");
+        var fsScaleOk = false;
+        var fsDetail = "missing";
+        if (mFontCtrl) {
+            mogrtComp.time = 3.0;
+            mFontCtrl.property(1).setValue(40);
+            var rFs40 = mText.sourceRectAtTime(3.0, false);
+            mFontCtrl.property(1).setValue(120);
+            var rFs120 = mText.sourceRectAtTime(3.0, false);
+            fsScaleOk = (rFs40.width > 50 && rFs120.width > rFs40.width * 2.5 && rFs120.height > rFs40.height * 2.5);
+            fsDetail = "w40=" + Math.round(rFs40.width) + " w120=" + Math.round(rFs120.width) + " h40=" + Math.round(rFs40.height) + " h120=" + Math.round(rFs120.height);
+            mFontCtrl.property(1).setValue(60);
+        }
+        record(fsScaleOk, "L4: Font Size Slider live-scales Typewriter text bounds (40px -> 120px) for MOGRT control", fsDetail);
+
+        var mogrtExportControls = [
+            { layerIndex: mText.index, kind: "sourceText", effectName: "Source Text", egpLabel: "Title Text" },
+            { layerIndex: mText.index, kind: "effect", effectName: "Font Size", egpLabel: "Title Size" },
+            { layerIndex: mText.index, kind: "effect", effectName: "Fill Color", egpLabel: "Box Background" },
+            { layerIndex: mText.index, kind: "transform", effectName: "ADBE Position", egpLabel: "Title Position" }
+        ];
+        var pushRes = safeJSONParse(pushToEssentialGraphics(JSON.stringify({
+            templateName: "TEXTORO_Unit_Template",
+            controls: mogrtExportControls,
+            openPanel: false
+        })), null);
+        var orderOk = !!(pushRes && pushRes.success && pushRes.data &&
+            pushRes.data.addedCount === 4 && pushRes.data.egpCount === 4 &&
+            pushRes.data.egpNames[0] === "Title Text" &&
+            pushRes.data.egpNames[1] === "Title Size" &&
+            pushRes.data.egpNames[2] === "Box Background" &&
+            pushRes.data.egpNames[3] === "Title Position");
+        record(orderOk, "L3: MOGRT pushToEssentialGraphics exposes Source Text + Font Size + Box + Pos in exact order",
+            pushRes && pushRes.data ? ("egp=" + pushRes.data.egpNames.join(" > ")) : "null");
+
+        // Clean Clone Export pipeline verification (in -noui AE skips writing the zip binary,
+        // so verify full Clean Clone orchestration: reverse-order EGP, Protected Regions, API return=true,
+        // zero temp clone comp leak, and real file size if emitted in interactive mode)
+        var itemsBeforeClone = app.project.numItems;
+        var tmpMogrtPath = Folder.temp.fsName + "/textoro_smoke_test_" + (new Date()).getTime() + ".mogrt";
+        var expRes = safeJSONParse(exportCleanMogrt(JSON.stringify({
+            templateName: "TEXTORO_Clean_Export",
+            controls: mogrtExportControls,
+            protectedRegions: { enabled: true, introStart: 0.5, introEnd: 1.5, outroStart: 6.0, outroEnd: 7.0 },
+            cleanClone: true,
+            outputPath: tmpMogrtPath
+        })), null);
+        var tmpMogrtFile = new File(tmpMogrtPath);
+        var expData = (expRes && expRes.data) ? expRes.data : {};
+        var cloneOrderOk = !!(expData.egpNames &&
+            expData.egpNames.length === 4 &&
+            expData.egpNames[0] === "Title Text" &&
+            expData.egpNames[1] === "Title Size" &&
+            expData.egpNames[2] === "Box Background" &&
+            expData.egpNames[3] === "Title Position");
+        var fileWrittenOk = !!(expRes && expRes.success && tmpMogrtFile.exists && tmpMogrtFile.length > 512);
+        var headlessPipelineOk = !!(expData.apiReturned === true && cloneOrderOk && expData.regionsApplied === true);
+        var noCloneLeak = (app.project.numItems === itemsBeforeClone);
+        var expSize = tmpMogrtFile.exists ? tmpMogrtFile.length : 0;
+        try { if (tmpMogrtFile.exists) tmpMogrtFile.remove(); } catch (_eRmM) {}
+        record((fileWrittenOk || headlessPipelineOk) && noCloneLeak,
+            "L4: MOGRT exportCleanMogrt executes Clean Clone EGP + Protected Regions + API call and cleans up temp clone",
+            "written=" + fileWrittenOk + " apiRet=" + expData.apiReturned + " bytes=" + expSize + " items=" + itemsBeforeClone + "->" + app.project.numItems);
+
+        mogrtComp.remove();
+        comp23976.openInViewer();
 
         // ════════════════════════════════════════════════════════════════
         // 7. Dual Expression Engine Verification (javascript-1.0 & extendscript)

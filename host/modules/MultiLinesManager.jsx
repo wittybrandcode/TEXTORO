@@ -52,6 +52,7 @@ function splitTextToLayers(optsJSON) {
         
         var sourceLayer = getSelectedTextLayer(comp);
         if (!sourceLayer) return error("Select a text layer");
+        if (sourceLayer.locked) return error("Selected text layer is locked");
         
         var textProp = sourceLayer.property("ADBE Text Properties").property("ADBE Text Document");
         var fxSrc = sourceLayer.property("ADBE Effect Parade");
@@ -409,6 +410,7 @@ function splitAndApply(optsJSON) {
         
         var sourceLayer = getSelectedTextLayer(comp);
         if (!sourceLayer) return error("Select a text layer");
+        if (sourceLayer.locked) return error("Selected text layer is locked");
         
         app.beginUndoGroup("TEXTORO - Split & Apply");
         undoStarted = true;

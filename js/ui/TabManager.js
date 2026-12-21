@@ -19,6 +19,7 @@ TEXTORO.UI.TabManager = (function() {
         soga: 'INSPECTOR',
         markers: 'MARKERS',
         motion: 'MOTION',
+        mogrt: 'MOGRT',
         settings: 'CONFIG'
     };
     
@@ -124,6 +125,12 @@ TEXTORO.UI.TabManager = (function() {
                 // F-01: تحديث عدد الطبقات المحددة لإظهار خيار Multi-layer
                 if (TEXTORO.Panels && TEXTORO.Panels.Motion && typeof TEXTORO.Panels.Motion.updateLayerCount === 'function') {
                     TEXTORO.Panels.Motion.updateLayerCount();
+                }
+                break;
+
+            case 'mogrt':
+                if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.refresh === 'function') {
+                    TEXTORO.Panels.Mogrt.refresh(true);
                 }
                 break;
                 

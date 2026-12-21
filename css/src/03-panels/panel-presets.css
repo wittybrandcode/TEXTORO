@@ -552,10 +552,14 @@
     color: #68687a !important;
     cursor: pointer !important;
     padding: 0 4px !important;
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
+}
+
+.presets-search-clear[style*="none"] {
+    display: none !important;
 }
 
 .presets-search-clear:hover {

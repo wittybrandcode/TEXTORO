@@ -1279,10 +1279,14 @@ function renamePreset(optsJSON) {
 function getPresetsPathSetting() {
     try {
         var settings = _loadSettings();
-        var path = settings.presetsPath ? _normalizePath(settings.presetsPath) : "";
+        var isDefault = !settings.presetsPath;
+        var path = settings.presetsPath
+            ? _normalizePath(settings.presetsPath)
+            : _normalizePath(getPresetsPath()).replace(/\/+$/, "");
         
         var result = {
             path: path,
+            isDefault: isDefault,
             exists: false,
             writable: false
         };
@@ -1421,6 +1425,7 @@ function _extractTypeValues(layer) {
         twReverse: _getCheckboxValue(fx, "TW Reverse", false),
         wordMode: _getCheckboxValue(fx, "Word Mode", false),
         randomSpeed: _getSliderValue(fx, "Random Speed", 0),
+        fontSize: _getSliderValue(fx, "Font Size", 0),
         typeBlur: _getSliderValue(fx, "Type Blur", 0),
         blurOut: _getCheckboxValue(fx, "Blur Out", true),
         showCursor: _getCheckboxValue(fx, "Show Cursor", true),
@@ -2055,7 +2060,7 @@ function _ensureOptionalTypewriterForBox(layer) {
         direction: isRtl ? "rtl" : "ltr",
         wordMode: false,
         showCursor: true,
-        cursorBefore: isRtl,
+        cursorBefore: false,
         cursorSpacing: 0,
         blinkSpeed: 2,
         blinkInHold: true,
@@ -2327,9 +2332,9 @@ function _applyTypePreset(layer, values, dirOverride) {
             : (isArabic || prevRTL);
     }
     var wordMode = (values.wordMode === true);
-    var resolvedCursorBefore = (dirOverride === "rtl" && values.boxRTL !== true)
-        ? true
-        : ((dirOverride === "ltr" && values.boxRTL === true && !isArabic) ? false : values.cursorBefore);
+    // Under real AE ParagraphDirection.DIRECTION_RIGHT_TO_LEFT, logical end (cursorBefore=false)
+    // renders the cursor at the visual left (typing front); cursorBefore=true puts it at sentence start (visual right).
+    var resolvedCursorBefore = (dirOverride === "rtl" || dirOverride === "ltr") ? false : values.cursorBefore;
 
     _removeTypewriter(layer);
     
@@ -2352,6 +2357,7 @@ function _applyTypePreset(layer, values, dirOverride) {
         blinkInHold: values.blinkInHold,
         reverse: (values.twReverse !== undefined) ? values.twReverse : values.reverse,
         randomSpeed: values.randomSpeed,
+        fontSize: (values.fontSize != null && values.fontSize > 0) ? values.fontSize : 0,
         typeBlur: (values.typeBlur != null) ? values.typeBlur : 0,
         blurOut: (values.blurOut !== false),
         liveText: (values.liveText !== undefined) ? values.liveText : true,

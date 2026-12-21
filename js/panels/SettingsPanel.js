@@ -74,90 +74,42 @@ TEXTORO.Panels.Settings = (function() {
             if (aboutVer) aboutVer.textContent = 'v' + TEXTORO.Config.VERSION;
         }
 
-        initExpressionVersions();
+        // Open GitHub repository safely in system browser (never hijacks CEP panel)
+        var btnGitHub = document.getElementById('btnOpenGitHub');
+        if (btnGitHub) {
+            btnGitHub.addEventListener('click', function() {
+                openExternalUrl(this.getAttribute('data-url') || 'https://github.com/wittybrandcode/TEXTORO');
+            });
+        }
+
         TEXTORO.log('SettingsPanel initialized');
     }
 
     /**
-     * Initialize expression version indicators.
+     * Open an external URL in the system default browser via CEP CSInterface.
      */
-    function initExpressionVersions() {
-        var categories = ['typewriter', 'cursor', 'box', 'motion'];
-
-        categories.forEach(function(category) {
-            var selectId = 'selExpr' + category.charAt(0).toUpperCase() + category.slice(1);
-            var element = document.getElementById(selectId);
-
-            if (element) {
-                loadExpressionVersions(category, element);
-            }
-        });
-    }
-
-    /**
-     * Map UI category to host expression name.
-     */
-    function getExpressionName(category) {
-        if (category === 'cursor') return 'blink';
-        if (category === 'box') return 'path4corners';
-        if (category === 'motion') return 'opacity';
-        return 'sourceText';
-    }
-
-    /**
-     * Load available expression versions from host and display active status.
-     */
-    function loadExpressionVersions(category, element) {
-        if (category === 'motion') {
-            return;
-        }
-
-        var params = {
-            category: category,
-            name: getExpressionName(category)
-        };
-
-        TEXTORO.HostBridge.run('getAvailableVersionsJS', params, function(res) {
-            if (res.success && res.data) {
-                var current = res.data.current || (category === 'typewriter' ? 'v1.4' : 'v1.0');
-                var descEl = element.querySelector ? element.querySelector('.engine-ver-desc') : null;
-                if (descEl) {
-                    var subtitle = '';
-                    if (category === 'typewriter') subtitle = ' (RTL & Live Text)';
-                    else if (category === 'cursor') subtitle = ' (Adaptive Blink)';
-                    else if (category === 'box') subtitle = ' (4-Corner Bezier)';
-                    descEl.textContent = current + subtitle;
-                } else if (element.tagName === 'SELECT') {
-                    element.textContent = '';
-                    var optEl = document.createElement('option');
-                    optEl.value = String(current);
-                    optEl.textContent = String(current) + ' (active)';
-                    element.appendChild(optEl);
-                    element.disabled = true;
+    function openExternalUrl(url) {
+        if (!url) return;
+        try {
+            if (typeof CSInterface !== 'undefined') {
+                var cs = new CSInterface();
+                if (typeof cs.openURLInDefaultBrowser === 'function') {
+                    cs.openURLInDefaultBrowser(url);
+                    TEXTORO.UI.StatusBar.success('Opened GitHub in browser');
+                    return;
                 }
-            } else if (!res.success) {
-                TEXTORO.log('Notice: using default engine versions: ' + formatHostError(res));
             }
-        });
-    }
-
-    /**
-     * Save selected expression version (internal programmatic utility).
-     */
-    function saveExpressionVersion(category, version) {
-        var params = {
-            category: category,
-            name: getExpressionName(category),
-            version: version
-        };
-
-        TEXTORO.HostBridge.run('setActiveVersionJS', params, function(res) {
-            if (res.success) {
-                TEXTORO.UI.StatusBar.success('Expression version updated. Reload panel to apply.');
-            } else {
-                TEXTORO.UI.StatusBar.error('Failed to update version: ' + formatHostError(res));
+        } catch (_eCepUrl) {}
+        try {
+            if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
+                window.cep.util.openURLInDefaultBrowser(url);
+                TEXTORO.UI.StatusBar.success('Opened GitHub in browser');
+                return;
             }
-        });
+        } catch (_eRawUrl) {}
+        try {
+            window.open(url, '_blank', 'noopener');
+        } catch (_eWinUrl) {}
     }
 
     /**
@@ -180,7 +132,7 @@ TEXTORO.Panels.Settings = (function() {
 
                 if (pathStatus) {
                     if (res.data.path && res.data.exists && res.data.writable) {
-                        pathStatus.textContent = 'Folder is ready';
+                        pathStatus.textContent = res.data.isDefault ? 'Default folder ready' : 'Custom folder ready';
                         pathStatus.className = 'path-status valid';
                     } else if (res.data.path && res.data.exists) {
                         pathStatus.textContent = 'Folder exists but may not be writable';

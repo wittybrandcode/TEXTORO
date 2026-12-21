@@ -66,6 +66,7 @@ function _getHardcodedDefaults(category) {
             "TW Reverse": false,
             "Word Mode": false,
             "Random Speed": 0,
+            "Font Size": 0,
             "Type Blur": 0,
             "Blur Out": true,
             "Show Cursor": true,
@@ -236,6 +237,16 @@ function getLayerEffectValues() {
         } catch(_eTLC) {}
 
         var textDirection = (typeof getLayerTextDirection === "function") ? getLayerTextDirection(layer) : "ltr";
+        var textFontSize = 0;
+        try {
+            var fsCtrlRead = findEffectControl(fx, "Font Size");
+            if (fsCtrlRead && Number(fsCtrlRead.property(1).value) > 0) {
+                textFontSize = Math.round(Number(fsCtrlRead.property(1).value));
+            } else {
+                var fsDocRead = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
+                if (fsDocRead && fsDocRead.fontSize > 0) textFontSize = Math.round(fsDocRead.fontSize);
+            }
+        } catch(_eTFS) {}
 
         var result = {
             layerName: layer.name,
@@ -245,6 +256,7 @@ function getLayerEffectValues() {
             hasTextColor: hasTextColorCtrl,
             textLayerColor: textLayerColor,
             textDirection: textDirection,
+            textFontSize: textFontSize,
             status: status,
             typewriter: null,
             box: null,
@@ -340,6 +352,22 @@ function _readTypewriterValues(fx) {
         wordMode: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
         twWordByWord: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
         randomSpeed: _getSliderValue(fx, "Random Speed", d["Random Speed"]),
+        fontSize: (function() {
+            var fsEff = findEffectControl(fx, "Font Size");
+            if (fsEff) {
+                try {
+                    var fsV = Number(fsEff.property(1).value);
+                    if (!isNaN(fsV) && fsV > 0) return Math.round(fsV);
+                } catch(_eFsR) {}
+            }
+            try {
+                if (layer && layer instanceof TextLayer) {
+                    var docFs = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
+                    if (docFs && docFs.fontSize > 0) return Math.round(docFs.fontSize);
+                }
+            } catch(_eFsD) {}
+            return 0;
+        })(),
         typeBlur: _getSliderValue(fx, "Type Blur", 0),
         blurOut: _getCheckboxValue(fx, "Blur Out", d["Blur Out"] !== false),
         showCursor: _getCheckboxValue(fx, "Show Cursor", d["Show Cursor"]),
@@ -515,6 +543,7 @@ function setLayerEffectValues(optsJSON) {
         
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
+        if (layer.locked) return error("Selected text layer is locked");
         
         var fx = layer.property("ADBE Effect Parade");
         
@@ -774,6 +803,35 @@ function _writeTypewriterValues(fx, tw, layerRef) {
         if (tw.liveText !== undefined) _setCheckboxValue(fx, "Live Text", tw.liveText);
         if (tw.easingType !== undefined) _setSliderValue(fx, "Easing Type", tw.easingType);
         if (tw.easingStrength !== undefined) _setSliderValue(fx, "Easing Strength", tw.easingStrength);
+    }
+
+    // حجم الخط (يعمل لطبقات Typewriter عبر Font Size Slider + TextDocument، وللطبقات العادية عبر TextDocument)
+    if (tw.fontSize !== undefined && tw.fontSize !== null) {
+        var reqFs = parseFloat(tw.fontSize);
+        if (!isNaN(reqFs) && isFinite(reqFs) && reqFs >= 0) {
+            if (isTWLayer) {
+                if (findEffectControl(fx, "Font Size") !== null) {
+                    _setSliderValue(fx, "Font Size", reqFs);
+                } else if (reqFs > 0 && typeof addSlider === "function") {
+                    addSlider(fx, "Font Size", reqFs);
+                }
+                if (reqFs > 0 && targetLayer && targetLayer instanceof TextLayer) {
+                    try {
+                        var tpFs = targetLayer.property("ADBE Text Properties").property("ADBE Text Document");
+                        if (tpFs && tpFs.expression && String(tpFs.expression).indexOf('"Font Size"') === -1 && typeof buildSourceTextExpr === "function") {
+                            tpFs.expression = buildSourceTextExpr();
+                        }
+                    } catch(_eFsEx) {}
+                }
+            }
+            if (reqFs > 0 && targetLayer && targetLayer instanceof TextLayer && typeof enforceTextDocumentProperties === "function") {
+                enforceTextDocumentProperties(targetLayer, {
+                    applyTypography: true,
+                    typography: { fontSize: reqFs },
+                    applyTextColor: false
+                });
+            }
+        }
     }
 
     // فرض اتجاه النص ومحرك التشكيل والمحاذاة على AE TextDocument (يعمل لطبقات Typewriter والعادية)

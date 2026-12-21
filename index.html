@@ -21,6 +21,7 @@
         <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="inspector" aria-label="CONTROL" title="Control — Live Layer Inspector"><i class="ph-bold ph-sliders"></i></button>
         <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="markers" aria-label="MARKERS" title="Markers — Timing & Cues"><i class="ph-bold ph-bookmark-simple"></i></button>
         <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="motion" aria-label="MOTION" title="Motion — Kinematics & Physics"><i class="ph-bold ph-wave-sine"></i></button>
+        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="mogrt" aria-label="MOGRT" title="MOGRT — Essential Graphics & Export"><i class="ph-bold ph-package"></i></button>
         <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="settings" aria-label="SETTINGS" title="Settings — Configuration"><i class="ph-bold ph-gear-six"></i></button>
     </nav>
 </header>
@@ -65,6 +66,15 @@
         <div class="tg studio-btn-group">
             <button type="button" class="tb active square-icon-btn" id="btnLTR" title="Left to Right (English)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-left"></i></button>
             <button type="button" class="tb square-icon-btn" id="btnRTL" title="Right to Left (Arabic)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-right"></i></button>
+        </div>
+        <div class="precision-input-box" style="flex:1;min-width:68px;max-width:98px;" title="Font Size (px) — 0 = Auto (MOGRT-ready)">
+            <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
+            <input type="number" id="numFontSize" class="ni" value="0" step="2" min="0" max="500" title="Font Size (px)">
+            <span class="unit-tag">px</span>
+            <div class="stepper-actions">
+                <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+            </div>
         </div>
         <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
             <i class="ph-bold ph-palette color-swatch-icon"></i>
@@ -718,11 +728,22 @@
 <!-- 0. QUICK TEXT COLOR (shown when layer has no Typewriter controls) -->
 <div id="inspQuickTextColor" class="studio-card inspector-card" style="display:none">
     <div class="card-header-studio" style="margin-bottom:0 !important;">
-        <span class="card-title-studio"><i class="ph-bold ph-palette"></i> TEXT COLOR
+        <span class="card-title-studio"><i class="ph-bold ph-text-t"></i> TEXT STYLE
         </span>
-        <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
-            <i class="ph-bold ph-palette color-swatch-icon"></i>
-            <input type="color" id="inspStandaloneTextColor" class="ci" value="#ffffff" title="Text Color">
+        <div class="studio-combo-row" style="gap:5px;">
+            <div class="precision-input-box" style="width:82px;" title="Font Size (px)">
+                <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
+                <input type="number" id="inspStandaloneFontSize" class="ni" value="60" step="2" min="1" max="500" title="Font Size (px)">
+                <span class="unit-tag">px</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-color-box compact-color-swatch" data-base-tip="Text Color" title="Text Color">
+                <i class="ph-bold ph-palette color-swatch-icon"></i>
+                <input type="color" id="inspStandaloneTextColor" class="ci" value="#ffffff" title="Text Color">
+            </div>
         </div>
     </div>
 </div>
@@ -775,20 +796,20 @@
             </label>
         </div>
 
-        <!-- Row 2: Progress, Random Speed & Text Color -->
+        <!-- Row 2: Font Size, Progress & Text Color -->
         <div class="studio-combo-row mb-6">
-            <div class="precision-input-box" style="flex: 1;" title="Typewriter animation progress (0-100%)">
-                <span class="p-label" title="Typewriter progress %"><i class="ph-bold ph-chart-line-up"></i></span>
-                <input type="number" id="inspTwProgress" class="ni" value="0" step="1" min="0" max="100">
-                <span class="unit-tag">%</span>
+            <div class="precision-input-box" style="flex: 1;" title="Font Size (px) — 0 = Layer Default (MOGRT-ready)">
+                <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
+                <input type="number" id="inspFontSize" class="ni" value="0" step="2" min="0" max="500">
+                <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
         <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
     </div>
 </div>
-            <div class="precision-input-box" style="flex: 1;" title="Random speed variation (0-100%)">
-                <span class="p-label" title="Random speed variation %"><i class="ph-bold ph-shuffle"></i></span>
-                <input type="number" id="inspRandomSpeed" class="ni" value="0" step="5" min="0" max="100">
+            <div class="precision-input-box" style="flex: 1;" title="Typewriter animation progress (0-100%)">
+                <span class="p-label" title="Typewriter progress %"><i class="ph-bold ph-chart-line-up"></i></span>
+                <input type="number" id="inspTwProgress" class="ni" value="0" step="1" min="0" max="100">
                 <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -827,9 +848,18 @@
             </div>
         </div>
 
-        <!-- Row 4: Type Blur & Easing -->
-        <div class="studio-combo-row">
-            <div class="precision-input-box" style="flex: 0.9;" title="Kinetic Blur Reveal (0-50px)">
+        <!-- Row 4: Random Speed & Type Blur -->
+        <div class="studio-combo-row mb-6">
+            <div class="precision-input-box" style="flex: 1;" title="Random speed variation (0-100%)">
+                <span class="p-label" title="Random speed variation %"><i class="ph-bold ph-shuffle"></i></span>
+                <input type="number" id="inspRandomSpeed" class="ni" value="0" step="5" min="0" max="100">
+                <span class="unit-tag">%</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" style="flex: 1;" title="Kinetic Blur Reveal (0-50px)">
                 <span class="p-label" title="Type Blur (px)"><i class="ph-bold ph-drop"></i></span>
                 <input type="number" id="inspTypeBlur" class="ni" value="0" step="5" min="0" max="100">
                 <span class="unit-tag">px</span>
@@ -838,7 +868,11 @@
                     <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
                 </div>
             </div>
-            <div class="precision-select-box" style="flex: 1.25;" title="Animation easing curve">
+        </div>
+
+        <!-- Row 5: Easing Curve & Strength -->
+        <div class="studio-combo-row">
+            <div class="precision-select-box" style="flex: 1.3;" title="Animation easing curve">
                 <span class="p-label" title="Animation easing curve"><i class="ph-bold ph-wave-sine"></i></span>
                 <select id="inspEasingType" class="sel">
                     <option value="0">Linear</option>
@@ -2286,6 +2320,129 @@
 </div>
 </section>
 
+<!-- MOGRT PANEL -->
+<section class="panel" id="panel-mogrt">
+<!-- Secondary SubBar (Quick Exposure Bundles & EGP Tools) -->
+<div class="panel-subbar studio-icon-filter-bar">
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleEssential" title="Essential Bundle — Source Text & Core Colors" aria-label="Essential Bundle"><i class="ph-bold ph-star-four"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMogrtBundleStandard" title="Standard Bundle — Essential + Box, Cursor & Transform" aria-label="Standard Bundle"><i class="ph-bold ph-sliders-horizontal"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundlePro" title="Full Pro Bundle — All Detected Controls" aria-label="Full Pro Bundle"><i class="ph-bold ph-sparkle"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleClear" title="Clear All Selected Controls" aria-label="Clear Selection"><i class="ph-bold ph-prohibit"></i></button>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtRefresh" title="Refresh Composition Scan" aria-label="Refresh"><i class="ph-bold ph-arrows-clockwise"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtOpenEgp" title="Open After Effects Essential Graphics Panel" aria-label="Open EGP"><i class="ph-bold ph-arrow-square-out"></i></button>
+    <div class="subbar-spacer"></div>
+    <div class="subbar-divider"></div>
+    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subMogrtExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
+</div>
+
+<!-- 1. Template & Target Layers -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="mogrt-template-header">
+        <span class="card-title-studio"><i class="ph-bold ph-package"></i> TEMPLATE &amp; TARGET
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="mogrt-template-content" class="collapsible-content">
+        <div class="studio-combo-row">
+            <div class="precision-input-box" style="flex:1;" title="Motion Graphics Template Name">
+                <span class="p-label" title="Template Name"><i class="ph-bold ph-tag"></i></span>
+                <input type="text" id="mogrtTemplateName" class="ni mogrt-name-input" placeholder="Template Name..." autocomplete="off" spellcheck="false">
+            </div>
+            <button type="button" class="square-icon-btn active" id="btnMogrtCleanClone" title="Clean Clone Export — Export isolated .mogrt with ONLY selected controls" aria-label="Clean Clone Export"><i class="ph-bold ph-copy"></i></button>
+        </div>
+        <div class="mogrt-layers-strip mt-6" id="mogrtLayersList">
+            <div class="mogrt-empty-state">Click Refresh or select a composition to scan layers.</div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Exposed Controls Picker (2-Column Color-Coded Industrial Slate Chips) -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="mogrt-controls-header">
+        <span class="card-title-studio"><i class="ph-bold ph-sliders"></i> EXPOSED CONTROLS
+        </span>
+        <span class="mogrt-summary-pill" id="mogrtSummaryPill" title="Selected controls vs existing EGP controls">0 SEL &middot; 0 EGP</span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="mogrt-controls-content" class="collapsible-content">
+        <div class="mogrt-controls-container" id="mogrtControlsContainer">
+            <div class="mogrt-empty-state">Select a target text layer above to choose MOGRT controls.</div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Responsive Design — Time (Protected Regions) -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="mogrt-regions-header">
+        <span class="card-title-studio"><i class="ph-bold ph-arrows-left-right"></i> RESPONSIVE TIME
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="mogrt-regions-content" class="collapsible-content">
+        <div class="mogrt-regions-top">
+            <label class="mogrt-check-label" title="Protect Intro & Outro timing when stretching duration in Premiere Pro">
+                <input type="checkbox" id="chkMogrtRegions" class="mogrt-check-input">
+                <span class="mogrt-check-box"><i class="ph-bold ph-check"></i></span>
+                <span class="mogrt-check-text">Protected Regions (Intro / Outro)</span>
+            </label>
+            <button type="button" class="mogrt-sync-btn" id="btnMogrtSyncMarkers" title="Sync Intro & Outro bounds from TEXTORO markers"><i class="ph-bold ph-bookmark-simple"></i> Sync</button>
+        </div>
+        <div class="metrics-grid-4 mt-6 mogrt-regions-inputs is-disabled" id="mogrtRegionsInputs">
+            <div class="precision-input-box" title="Intro Protected Start (s)">
+                <span class="p-label" title="Intro Start (s)"><i class="ph-bold ph-sign-in"></i><small>S</small></span>
+                <input type="number" id="mogrtIntroStart" class="ni" value="0" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Intro Protected End (s)">
+                <span class="p-label" title="Intro End (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
+                <input type="number" id="mogrtIntroEnd" class="ni" value="0" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Outro Protected Start (s)">
+                <span class="p-label" title="Outro Start (s)"><i class="ph-bold ph-sign-out"></i><small>S</small></span>
+                <input type="number" id="mogrtOutroStart" class="ni" value="0" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+            <div class="precision-input-box" title="Outro Protected End (s)">
+                <span class="p-label" title="Outro End (s)"><i class="ph-bold ph-sign-out"></i><small>E</small></span>
+                <input type="number" id="mogrtOutroEnd" class="ni" value="0" step="0.1" min="0">
+                <span class="unit-tag">s</span>
+                <div class="stepper-actions">
+                    <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
+                    <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Preflight Readiness Audit -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="mogrt-preflight-header">
+        <span class="card-title-studio"><i class="ph-bold ph-shield-check"></i> PREFLIGHT READINESS
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="mogrt-preflight-content" class="collapsible-content">
+        <div class="mogrt-preflight-list" id="mogrtPreflightList"></div>
+        <button type="button" class="mogrt-autofix-btn" id="btnMogrtAutoFix" style="display:none" title="Auto-fix Live Text, Arabic RTL & JS expression engine"><i class="ph-bold ph-magic-wand"></i> AUTO-FIX READINESS</button>
+    </div>
+</div>
+</section>
+
 <!-- SETTINGS PANEL -->
 <section class="panel" id="panel-settings">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
@@ -2312,74 +2469,10 @@
     </div>
 </div>
 
-<!-- 2. Expression Engines & Systems Section -->
-<div class="studio-card">
-    <div class="card-header-studio collapsible-header" id="settings-expr-header">
-        <span class="card-title-studio"><i class="ph-bold ph-cpu"></i> CORE ENGINE SYSTEMS
-        </span>
-        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
-    </div>
-    <div id="settings-expr-content" class="collapsible-content">
-        <div class="precision-input-box mb-4" title="Typewriter expression engine">
-            <span class="p-label" style="width:85px;">TYPEWRITER</span>
-            <span id="selExprTypewriter" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
-                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.4 (RTL &amp; Live Text)</span>
-                <span class="engine-badge active">ACTIVE</span>
-            </span>
-        </div>
-        <div class="precision-input-box mb-4" title="Cursor dynamics expression engine">
-            <span class="p-label" style="width:85px;">CURSOR</span>
-            <span id="selExprCursor" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
-                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (Adaptive Blink)</span>
-                <span class="engine-badge active">ACTIVE</span>
-            </span>
-        </div>
-        <div class="precision-input-box mb-4" title="Box geometry expression engine">
-            <span class="p-label" style="width:85px;">BOX</span>
-            <span id="selExprBox" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
-                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (4-Corner Bezier)</span>
-                <span class="engine-badge active">ACTIVE</span>
-            </span>
-        </div>
-        <div class="precision-input-box" title="Motion dynamics expression engine">
-            <span class="p-label" style="width:85px;">MOTION</span>
-            <span id="selExprMotion" class="p-val" style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:10px;font-weight:600;">
-                <span class="engine-ver-desc" style="color:#e2e8f0;">v1.0 (Kinetic Springs)</span>
-                <span class="engine-badge active">ACTIVE</span>
-            </span>
-        </div>
-        <div class="expr-note mt-6" title="System verification status" style="color:#10b981;display:flex;align-items:center;gap:5px;">
-            <i class="ph-bold ph-check-circle"></i>
-            Unified engines verified &amp; auto-optimized
-        </div>
-    </div>
-</div>
-
-<!-- 3. About Section -->
-<div class="studio-card">
-    <div class="card-header-studio collapsible-header" id="settings-about-header">
-        <span class="card-title-studio"><i class="ph-bold ph-info"></i> ABOUT
-        </span>
-        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
-    </div>
-    <div id="settings-about-content" class="collapsible-content">
-        <div class="metrics-grid-2">
-            <div class="precision-input-box" title="Current plugin version">
-                <span class="p-label">VERSION</span>
-                <span class="p-val" id="aboutVersion" style="flex:1;text-align:center;font-weight:700;color:#10b981;font-size:11px;">v1.1.0</span>
-            </div>
-            <div class="precision-input-box" title="Build release date">
-                <span class="p-label">BUILD</span>
-                <span class="p-val" id="aboutBuild" style="flex:1;text-align:center;font-weight:600;color:#94a3b8;font-size:11px;">November 2026</span>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- 4. Maintenance Section -->
+<!-- 2. Maintenance Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="settings-maint-header">
-        <span class="card-title-studio"><i class="ph-bold ph-gear"></i> MAINTENANCE
+        <span class="card-title-studio"><i class="ph-bold ph-wrench"></i> MAINTENANCE
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -2388,6 +2481,42 @@
             <button type="button" class="btn-s" id="btnClearCache" title="Clear cached data and settings" style="flex:1;height:28px;"><i class="ph-bold ph-trash" style="margin-right:4px;"></i> CLEAR CACHE</button>
             <button type="button" class="btn-s" id="btnReloadPanel" title="Reload the panel interface" style="flex:1;height:28px;"><i class="ph-bold ph-arrow-counter-clockwise" style="margin-right:4px;"></i> RELOAD PANEL</button>
         </div>
+    </div>
+</div>
+
+<!-- 3. About & GitHub Section -->
+<div class="studio-card">
+    <div class="card-header-studio collapsible-header" id="settings-about-header">
+        <span class="card-title-studio"><i class="ph-bold ph-info"></i> ABOUT TEXTORO
+        </span>
+        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    </div>
+    <div id="settings-about-content" class="collapsible-content">
+        <div class="about-brand-head">
+            <div class="about-brand-title">
+                <span class="about-brand-name">TEXTORO</span>
+                <span class="about-ver-pill" id="aboutVersion" title="Current extension version">v1.1.0</span>
+            </div>
+            <span class="about-build-pill" id="aboutBuild" title="Release build channel">Studio Release</span>
+        </div>
+        <p class="about-desc">Kinetic typography, parametric shape boxes, native Arabic RTL &amp; spring physics studio for Adobe After Effects.</p>
+        <div class="metrics-grid-2 mt-6">
+            <div class="precision-input-box" title="Developer">
+                <span class="p-label">AUTHOR</span>
+                <span class="p-val about-meta-val">WittyBrandCode</span>
+            </div>
+            <div class="precision-input-box" title="Supported host application">
+                <span class="p-label">HOST</span>
+                <span class="p-val about-meta-val">After Effects</span>
+            </div>
+        </div>
+        <button type="button" class="about-github-btn mt-6" id="btnOpenGitHub" data-url="https://github.com/wittybrandcode/TEXTORO" title="Open TEXTORO on GitHub (https://github.com/wittybrandcode/TEXTORO)">
+            <span class="about-github-left">
+                <i class="ph-bold ph-github-logo"></i>
+                <span>github.com/wittybrandcode/TEXTORO</span>
+            </span>
+            <i class="ph-bold ph-arrow-square-out"></i>
+        </button>
     </div>
 </div>
 </section>
@@ -2642,6 +2771,7 @@
 <script src="js/panels/MotionPanel.js?v=1.1.0"></script>
 <script src="js/panels/SettingsPanel.js?v=1.1.0"></script>
 <script src="js/panels/MultiLinesPanel.js?v=1.1.0"></script>
+<script src="js/panels/MogrtPanel.js?v=1.1.0"></script>
 
 <!-- Legacy Aliases (for backward compatibility) -->
 <script src="js/legacy/aliases.js?v=1.1.0"></script>

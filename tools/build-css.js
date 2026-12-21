@@ -44,6 +44,7 @@ const MODULE_ORDER = [
     '03-panels/panel-markers.css',
     '03-panels/panel-motion.css',
     '03-panels/panel-physics.css',
+    '03-panels/panel-mogrt.css',
     '03-panels/panel-config.css',
 
     // 04-utilities

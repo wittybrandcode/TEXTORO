@@ -370,6 +370,18 @@ assert(mlMgr.includes('newDoc.direction = textDoc.direction') && mlMgr.includes(
 assert(/id="chkTextColor"\s+checked/.test(html), 'index.html enables chkTextColor by default so visible Text Color swatch enforces out of the box');
 assert(twPanel.includes('_forceDirectionApply'), 'TypewriterPanel supports live direction enforcement on plain & Typewriter layers');
 
+// 6. Deep Bug-Hunt Regression Guards (RTL Logical-Start LEFT_JUSTIFY, RTL Cursor, Locked Guards, UI Polish)
+const mlPanel = readText('js/panels/MultiLinesPanel.js');
+const motMgr = readText('host/modules/MotionManager.jsx');
+const presetsCssSrc = readText('css/src/03-panels/panel-presets.css');
+const markersCssSrc = readText('css/src/03-panels/panel-markers.css');
+assert(!utils.includes('doc.justification = isRTL ? ParagraphJustification.RIGHT_JUSTIFY'), 'Utilities.jsx enforces AE Universal Type Engine logical-start LEFT_JUSTIFY (not inverted RIGHT_JUSTIFY) under RTL');
+assert(!twPanel.includes("cursorBeforeCheckbox.checked = (dir === 'rtl')") && !mlPanel.includes("cursorBeforeCheckbox.checked = (dir === 'rtl')"), 'TypewriterPanel & MultiLinesPanel do not auto-force cursorBefore=true on RTL switch');
+assert(twMgr.includes('if (textLayer && textLayer.locked)') && motMgr.includes('if (layer.locked) return error("Selected text layer is locked")') && inspMgr.includes('if (layer.locked) return error("Selected text layer is locked")') && mlMgr.includes('if (sourceLayer.locked) return error("Selected text layer is locked")'), 'All mutating Host modules enforce clean locked-layer guards');
+assert(!/\.presets-search-clear\s*\{[^}]*display:\s*inline-flex\s*!important/.test(presetsCssSrc), 'panel-presets.css does not force .presets-search-clear visible with !important');
+assert(markersCssSrc.includes('appearance: none !important') && markersCssSrc.includes('text-overflow: clip !important'), 'panel-markers.css styles dark studio table checkboxes without ellipsis clipping');
+assert(!html.includes('November 2026'), 'index.html About card does not contain stale hardcoded date');
+
 if (fails > 0) {
     console.error('[SMOKE][text-color] FAILED with ' + fails + ' error(s).');
     process.exit(1);

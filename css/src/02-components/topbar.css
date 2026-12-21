@@ -232,10 +232,16 @@
     margin-left: 0 !important;
 }
 
-@media (max-width: 315px) {
+@media (max-width: 335px) {
     .brand-version,
     .header-brand .ver {
         display: none !important;
+    }
+
+    .brand-text,
+    .header-brand .logo {
+        font-size: 10px !important;
+        letter-spacing: 0.4px !important;
     }
 
     .tabs.studio-tab-row,
@@ -246,8 +252,34 @@
 
     .tab.square-icon-btn,
     .studio-tab-btn {
-        width: 24px !important;
-        min-width: 24px !important;
-        flex: 0 0 24px !important;
+        width: 23px !important;
+        min-width: 23px !important;
+        flex: 0 0 23px !important;
+    }
+}
+
+@media (max-width: 295px) {
+    .header,
+    .unified-top-bar {
+        padding: 0 4px !important;
+    }
+
+    .brand-text,
+    .header-brand .logo {
+        font-size: 9.5px !important;
+        letter-spacing: 0.2px !important;
+    }
+
+    .tab.square-icon-btn,
+    .studio-tab-btn {
+        width: 22px !important;
+        min-width: 22px !important;
+        flex: 0 0 22px !important;
+        font-size: 12.5px !important;
+    }
+
+    .tab.square-icon-btn i,
+    .studio-tab-btn i {
+        font-size: 12.5px !important;
     }
 }

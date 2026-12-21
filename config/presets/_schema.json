@@ -57,6 +57,7 @@
       "blinkInHold": "boolean - Maintain blinking during timeline hold state",
       "boxRTL": "boolean - Right-to-Left text layout flag",
       "liveText": "boolean - Enable live text editing directly from AE Source Text",
+      "fontSize": "number 0-500 - Optional font size override in px (0 = inherit layer size, MOGRT-ready)",
       "applyTextColor": "boolean - Override text layer fill color via Color Control animator",
       "textColor": "array [R,G,B] 0-1 or hex string - Text color",
       "applyTypography": "boolean - Opt-in override of font, fontSize, tracking, justification & faux styles (default false)",

@@ -104,6 +104,10 @@ Write-Host '[SMOKE] Running Preset & WYSIWYG Parity checks...'
 node "$PSScriptRoot/check-preset-parity.js"
 if ($LASTEXITCODE -ne 0) { throw 'Preset parity check failed.' }
 
+Write-Host '[SMOKE] Running MOGRT Builder System checks...'
+node "$PSScriptRoot/check-mogrt-system.js"
+if ($LASTEXITCODE -ne 0) { throw 'MOGRT system check failed.' }
+
 Write-Host '[SMOKE] Running Architecture Guardian & Methodology Enforcement checks...'
 node "$PSScriptRoot/check-architecture-guardian.js"
 if ($LASTEXITCODE -ne 0) { throw 'Architecture guardian check failed.' }

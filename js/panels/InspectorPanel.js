@@ -53,7 +53,8 @@ TEXTORO.Panels.Inspector = (function() {
     var INSPECTOR_FIELD_IDS = {
         typewriter: {
             twProgress: 'inspTwProgress', twAuto: 'inspTwAuto', twReverse: 'inspTwReverse',
-            wordMode: 'inspWordMode', randomSpeed: 'inspRandomSpeed', showCursor: 'inspShowCursor',
+            wordMode: 'inspWordMode', randomSpeed: 'inspRandomSpeed', fontSize: 'inspFontSize',
+            showCursor: 'inspShowCursor',
             cursorBefore: 'inspCursorBefore', cursorColor: 'inspCursorColor',
             cursorSpacing: 'inspCursorSpacing', blinkSpeed: 'inspBlinkSpeed',
             textColor: 'inspTextColor',
@@ -134,6 +135,7 @@ TEXTORO.Panels.Inspector = (function() {
         var inputIds = [
             // Typewriter
             'inspTwProgress', 'inspTwAuto', 'inspTwReverse', 'inspWordMode', 'inspRandomSpeed',
+            'inspFontSize', 'inspStandaloneFontSize',
             'inspShowCursor', 'inspCursorBefore', 'inspCursorColor',
             'inspCursorSpacing', 'inspBlinkSpeed',
             'inspTextColor', 'inspStandaloneTextColor', 'inspEasingType', 'inspEasingStrength', 'inspTypeBlur', 'inspBlurOut',
@@ -396,6 +398,7 @@ TEXTORO.Panels.Inspector = (function() {
                 try {
                     if (showQuickTC) {
                         setColor('inspStandaloneTextColor', data.textLayerColor || [1, 1, 1]);
+                        if (data.textFontSize > 0) setValue('inspStandaloneFontSize', Math.round(data.textFontSize));
                     }
                     if (data.hasTypewriter && data.typewriter) {
                         populateTypewriter(data.typewriter);
@@ -412,6 +415,8 @@ TEXTORO.Panels.Inspector = (function() {
                     formSnapshot = captureFormSnapshot();
                     var stEl = getDom('inspStandaloneTextColor');
                     if (stEl) formSnapshot['inspStandaloneTextColor'] = String(stEl.value || '');
+                    var stFsEl = getDom('inspStandaloneFontSize');
+                    if (stFsEl) formSnapshot['inspStandaloneFontSize'] = parseFloat(stFsEl.value) || 0;
                 } finally {
                     _isPopulating = false;
                 }
@@ -499,6 +504,7 @@ TEXTORO.Panels.Inspector = (function() {
         setChecked('inspTwReverse', tw.twReverse);
         setChecked('inspWordMode', tw.wordMode || false);
         setValue('inspRandomSpeed', tw.randomSpeed);
+        setValue('inspFontSize', (tw.fontSize != null) ? Math.round(tw.fontSize) : 0);
         var isBlurOn = (tw.typeBlur != null && tw.typeBlur > 0);
         setValue('inspTypeBlur', (tw.typeBlur != null) ? tw.typeBlur : 0);
         setChecked('inspBlurOut', tw.blurOut !== false);
@@ -821,6 +827,7 @@ TEXTORO.Panels.Inspector = (function() {
                 twReverse: getChecked('inspTwReverse', false),
                 wordMode: getChecked('inspWordMode', false),
                 randomSpeed: getNum('inspRandomSpeed', twD.randomSpeed),
+                fontSize: getNum('inspFontSize', twD.fontSize || 0),
                 showCursor: (tbVal > 0) ? false : getChecked('inspShowCursor', false),
                 cursorBefore: getChecked('inspCursorBefore', false),
                 cursorColor: hexToRgb(getValue('inspCursorColor', '#ffffff')),
@@ -835,12 +842,19 @@ TEXTORO.Panels.Inspector = (function() {
         } else if (elQuickTC && elQuickTC.style.display !== 'none') {
             var stEl = getDom('inspStandaloneTextColor');
             var stVal = stEl ? stEl.value : '#ffffff';
-            if (_forceChangedIds['inspStandaloneTextColor'] || (stEl && stVal !== formSnapshot['inspStandaloneTextColor'])) {
-                opts.typewriter = {
-                    _standaloneColor: true,
-                    applyTextColor: true,
-                    textColor: hexToRgb(stVal)
-                };
+            var stFsEl = getDom('inspStandaloneFontSize');
+            var stFsVal = stFsEl ? (parseFloat(stFsEl.value) || 0) : 0;
+            var colorChanged = _forceChangedIds['inspStandaloneTextColor'] || (stEl && stVal !== formSnapshot['inspStandaloneTextColor']);
+            var fsChanged = _forceChangedIds['inspStandaloneFontSize'] || (stFsEl && stFsVal > 0 && stFsVal !== formSnapshot['inspStandaloneFontSize']);
+            if (colorChanged || fsChanged) {
+                opts.typewriter = { _standaloneColor: true };
+                if (colorChanged) {
+                    opts.typewriter.applyTextColor = true;
+                    opts.typewriter.textColor = hexToRgb(stVal);
+                }
+                if (fsChanged && stFsVal > 0) {
+                    opts.typewriter.fontSize = stFsVal;
+                }
             }
         }
         

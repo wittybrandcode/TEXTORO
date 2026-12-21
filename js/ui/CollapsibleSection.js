@@ -329,6 +329,27 @@ TEXTORO.UI.CollapsibleSection = (function() {
             }
         });
         
+        // MOGRT Tab Sections
+        var mogrtSections = [
+            { id: 'mogrt-template', defaultCollapsed: false },
+            { id: 'mogrt-controls', defaultCollapsed: false },
+            { id: 'mogrt-regions', defaultCollapsed: false },
+            { id: 'mogrt-preflight', defaultCollapsed: false }
+        ];
+
+        mogrtSections.forEach(function(s) {
+            var header = document.getElementById(s.id + '-header');
+            var content = document.getElementById(s.id + '-content');
+            if (header && content) {
+                init({
+                    id: s.id,
+                    header: header,
+                    content: content,
+                    defaultCollapsed: s.defaultCollapsed
+                });
+            }
+        });
+
         // Settings Tab Sections
         var settingsSections = [
             { id: 'settings-presets', defaultCollapsed: false },

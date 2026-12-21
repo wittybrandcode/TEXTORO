@@ -44,6 +44,7 @@ const TYPE_MAP = {
     'Random Speed': 'randomSpeed',
     'Box RTL': 'boxRTL',
     'Live Text': 'liveText',
+    'Font Size': 'fontSize',
     'Type Blur': 'typeBlur',
     'Blur Out': 'blurOut',
     'Show Cursor': 'showCursor',
