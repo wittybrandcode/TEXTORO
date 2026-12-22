@@ -32,10 +32,16 @@
     background: #1a1a24 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: #10b981 !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.link-btn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .link-btn.unlinked {
@@ -60,8 +66,8 @@
 /* Per-side Stroke miniature box edge icons */
 .side-edge-icon {
     display: inline-block !important;
-    width: 13px !important;
-    height: 13px !important;
+    width: 16px !important;
+    height: 16px !important;
     border: 1px dashed rgba(255, 255, 255, 0.25) !important;
     box-sizing: border-box !important;
 }
@@ -107,7 +113,7 @@
 }
 
 .stroke-seg-svg {
-    width: 14px !important;
-    height: 14px !important;
+    width: 17px !important;
+    height: 17px !important;
     display: block !important;
 }

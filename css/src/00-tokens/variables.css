@@ -63,6 +63,16 @@
     --sp-font-size-300: 13px;
     --sp-font-size-400: 14px;
     --sp-font-size-500: 16px;
+
+    /* ═══════════════════════════════════════════
+       UNIFIED STUDIO ICON SCALE (Phosphor Bold)
+       Compensates for Phosphor internal sidebearings
+       ═══════════════════════════════════════════ */
+    --icon-xs: 13px;
+    --icon-sm: 14.5px;
+    --icon-md: 15.5px;
+    --icon-lg: 17px;
+    --icon-xl: 26px;
     
     --sp-font-weight-regular: 400;
     --sp-font-weight-medium: 500;

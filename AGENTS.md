@@ -25,7 +25,6 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 | `host/expressions/` | Versioned AE expressions (`box`, `typewriter`, `cursor`, `motion`, `shared`) | **Strict ES3 + Dual Engine (`javascript-1.0` & `extendscript`)** with `0` expression errors. |
 | `js/` | CEP panel logic (`core`, `state`, `time`, `panels`, `operations`, `ui`, `legacy`) | Safe DOM construction (`textContent`, never untrusted `innerHTML`); use `HostBridge.run`. |
 | `tools/` | Build, smoke QA (`tools/smoke/`), AE harness (`tools/ae-harness/`) | Never shipped in `dist/TEXTORO/`. |
-| `docs/audit/` | Architecture & QA records | Keep synced with major architectural changes. |
 | `.agents/` | Guardian hooks & skills | Never shipped in `dist/TEXTORO/`. |
 
 ---

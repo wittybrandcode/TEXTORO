@@ -133,8 +133,13 @@
 }
 
 .about-github-left i {
-    font-size: 14px !important;
+    font-size: var(--icon-lg, 17px) !important;
     color: #10b981 !important;
+    flex-shrink: 0 !important;
+}
+
+.about-github-btn > i {
+    font-size: var(--icon-md, 15.5px) !important;
     flex-shrink: 0 !important;
 }
 
@@ -146,6 +151,11 @@
     align-items: center !important;
     gap: 6px !important;
     padding: 4px 0 !important;
+}
+
+.path-status i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    flex-shrink: 0 !important;
 }
 
 .path-status.valid {

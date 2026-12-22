@@ -51,7 +51,8 @@
 }
 
 .studio-toggle-chip .chip-label i.ph-bold {
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
     color: inherit !important;
 }
 
@@ -130,7 +131,7 @@
 
 .studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
 .studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
     margin: 0 !important;
     line-height: 1 !important;
 }
@@ -149,7 +150,7 @@
 
 .card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
 .card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
-    font-size: 12px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Equal-width horizontal strip of icon-only toggles */

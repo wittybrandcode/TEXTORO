@@ -20,6 +20,15 @@
     color: #8c8ca0 !important;
     flex-shrink: 0 !important;
     width: 95px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.studio-slider-row .slider-label i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
 }
 
 .studio-slider-row .slider-track-wrap {

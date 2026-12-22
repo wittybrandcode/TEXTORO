@@ -58,7 +58,7 @@
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -68,6 +68,8 @@
 .ab-p.square-icon-btn i,
 .btn-primary i {
     color: #ffffff !important;
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .ab-p.square-icon-btn:hover,
@@ -92,11 +94,18 @@
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.ab-d.square-icon-btn i,
+.btn-del i,
+.btn-danger i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .ab-d.square-icon-btn:hover,
@@ -111,7 +120,12 @@
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
+}
+
+.ab.square-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 /* Studio General Icon & Action Buttons */
@@ -140,6 +154,12 @@
     stroke: currentColor !important;
 }
 
+.ib i,
+.tb i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
+}
+
 .ib:hover,
 .tb:hover {
     background: #20202e !important;
@@ -165,9 +185,15 @@
     background: #181822 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: #8c8ca0 !important;
+    font-size: var(--icon-lg, 17px) !important;
     border-radius: 0 !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
     cursor: pointer !important;
+}
+
+.studio-action-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .studio-action-icon-btn:hover {
@@ -198,6 +224,15 @@
     justify-content: center !important;
     gap: 4px !important;
     user-select: none !important;
+}
+
+.btn-s i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+}
+
+.btn-s.square-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
 }
 
 .btn-s:hover { 

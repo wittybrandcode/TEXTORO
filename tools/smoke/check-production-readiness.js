@@ -184,6 +184,15 @@ assert(pkgOk && fs.existsSync(path.join(stageDir, 'CSXS', 'manifest.xml')) && fs
 for (const forbidden of ['.debug', 'tools', 'docs', 'assets/icon.png', 'config/defaults.json', 'config/expressions/_registry.json', 'config/i18n/en.json', 'js/core/I18n.js', 'host/expressions/physics/spring.js']) {
     assert(!fs.existsSync(path.join(stageDir, forbidden)), `dist/TEXTORO/ excludes "${forbidden}"`);
 }
+const stagedIndexHtml = fs.readFileSync(path.join(stageDir, 'index.html'), 'utf8');
+const missingStagedAssets = [];
+for (const m of stagedIndexHtml.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+)"/gi)) {
+    const rawRef = m[1].trim().split('?')[0].split('#')[0];
+    if (!rawRef || /^(?:https?:|data:|mailto:)/i.test(rawRef)) continue;
+    const relRef = rawRef.replace(/^\.\//, '');
+    if (!fs.existsSync(path.join(stageDir, relRef))) missingStagedAssets.push(relRef);
+}
+assert(missingStagedAssets.length === 0, 'dist/TEXTORO/index.html has zero missing local script/link assets (' + (missingStagedAssets.join(', ') || 'clean') + ')');
 
 // 11. Main tab tooltips & SubBar dead-ID hygiene
 const indexHtml = readText('index.html');

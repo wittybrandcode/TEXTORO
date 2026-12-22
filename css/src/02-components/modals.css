@@ -47,14 +47,19 @@
     background: transparent;
     border: none;
     color: #8c8ca0;
-    font-size: 11px;
+    font-size: var(--icon-md, 15.5px);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+}
+
+.modal-header .btn-close i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-header .btn-close:hover {
@@ -121,10 +126,16 @@
     color: #8c8ca0 !important;
     width: 26px !important;
     height: 26px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.modal-btn-cancel i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-btn-cancel:hover {
@@ -157,7 +168,8 @@
 
 .color-modal-icon {
     color: #10b981 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 /* Split Preview Box (Original vs Current) */
@@ -367,7 +379,7 @@
     background: #1d1d28 !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
     color: #cbd5e1 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -375,6 +387,12 @@
     border-radius: 0 !important;
     position: relative !important;
     transition: all 0.12s ease !important;
+}
+
+.color-action-btn i,
+.color-eyedropper-btn i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .color-action-btn:hover {
@@ -395,7 +413,7 @@
     height: 26px !important;
     min-width: 26px !important;
     padding: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     position: relative !important;
     overflow: hidden !important;
     cursor: pointer !important;
@@ -560,7 +578,7 @@
     background: transparent !important;
     border: none !important;
     color: #8c8ca0 !important;
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -589,7 +607,7 @@
     height: 26px !important;
     min-width: 26px !important;
     padding: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     background: #10b981 !important;
     border: 1px solid #10b981 !important;
     color: #0b1410 !important;
@@ -598,6 +616,11 @@
     align-items: center !important;
     justify-content: center !important;
     border-radius: 0 !important;
+}
+
+.modal-btn-ok i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-btn-ok:hover {
@@ -719,7 +742,8 @@ button.copied {
 
 .preset-module-chk .cl i {
     color: #10b981 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .preset-save-target-row {
@@ -743,7 +767,8 @@ button.copied {
 
 .preset-target-label i {
     color: #10b981 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .preset-save-input-group {

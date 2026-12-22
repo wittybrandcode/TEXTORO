@@ -270,7 +270,7 @@ textarea.ta:focus {
 }
 
 .precision-color-box.compact-color-swatch .color-swatch-icon {
-    font-size: 14px !important;
+    font-size: 17.5px !important;
     line-height: 1 !important;
     color: #ffffff !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65) !important;
@@ -314,14 +314,14 @@ textarea.ta:focus {
 }
 
 .card-header-studio .precision-color-box.compact-color-swatch .color-swatch-icon {
-    font-size: 12px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Icon styling inside precision labels */
 .precision-input-box .p-label i.ph-bold,
 .precision-select-box .p-label i.ph-bold,
 .precision-color-box .p-label i.ph-bold {
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -353,8 +353,12 @@ textarea.ta:focus {
 
 /* Compact spacing inside 4-column grids so values never clip */
 .metrics-grid-4 .precision-input-box .p-label {
-    padding: 0 2px 0 6px !important;
+    padding: 0 2px 0 5px !important;
     gap: 1px !important;
+}
+
+.metrics-grid-4 .precision-input-box .p-label i.ph-bold {
+    font-size: 14px !important;
 }
 
 .metrics-grid-4 .precision-input-box input.ni {

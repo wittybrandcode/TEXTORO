@@ -636,7 +636,8 @@
         record(lockAllClean, "L3: All 9 mutating Host entry points cleanly reject locked layers without raw AE exceptions", lockMsgs.slice(0, 4).join(" | "));
 
         // ════════════════════════════════════════════════════════════════
-        // 6e. MOGRT Builder System (Preflight, Auto-Fix, Protected Regions, Reverse-Order EGP, Clean Clone .mogrt Export)
+        // 6e. MOGRT Builder System v2 (Preflight v2, Auto-Fix, Broadcast Regions + Spring Settling,
+        //     True Zero-Stale Clean Clone, Smart Dropdowns, Auto Poster Frame, Typography Auto-Provision)
         // ════════════════════════════════════════════════════════════════
         var mogrtComp = app.project.items.addComp("TEXTORO_MOGRT_TEST", 1920, 1080, 1.0, 8.0, 25);
         mogrtComp.openInViewer();
@@ -653,6 +654,19 @@
             liveText: true
         }));
         createBox(JSON.stringify({ parentToText: true, fillColor: "#2563EB" }));
+        applyMotion(JSON.stringify({
+            syncMode: 2,
+            inStart: 0.5,
+            inEnd: 1.2,
+            outStart: 6.0,
+            outEnd: 7.0,
+            animatePosition: true,
+            posFromY: 60,
+            easingType: 6,
+            springStiffness: 180,
+            springDamping: 12,
+            springMass: 1
+        }));
 
         // Force Live Text = 0 to verify preflight detection & 1-click auto-fix
         var mFx = mText.property("ADBE Effect Parade");
@@ -665,9 +679,17 @@
             inspBefore.data.layers[0].controls.length >= 10 &&
             inspBefore.data.preflight && inspBefore.data.preflight.liveTextOk === false &&
             inspBefore.data.preflight.canAutoFix === true &&
-            inspBefore.data.suggestedRegions && inspBefore.data.suggestedRegions.hasMarkers === true);
-        record(pfDetectOk, "L3: MOGRT inspectCompForMogrt detects controls, marker regions, and Live Text == 0 preflight warning",
-            inspBefore && inspBefore.data ? ("ctrls=" + (inspBefore.data.layers[0] ? inspBefore.data.layers[0].controls.length : 0) + " liveOk=" + inspBefore.data.preflight.liveTextOk) : "null");
+            inspBefore.data.suggestedRegions && inspBefore.data.suggestedRegions.hasMarkers === true &&
+            inspBefore.data.suggestedRegions.introStart === 0 &&
+            Math.abs(inspBefore.data.suggestedRegions.outroEnd - 8.0) < 0.01 &&
+            inspBefore.data.suggestedRegions.introEnd > 1.5 &&
+            inspBefore.data.suggestedPosterTime > inspBefore.data.suggestedRegions.introEnd &&
+            inspBefore.data.suggestedPosterTime < inspBefore.data.suggestedRegions.outroStart);
+        record(pfDetectOk, "L3: MOGRT v2 inspectCompForMogrt detects Preflight warnings, Broadcast Intro=0/Outro=dur + Spring settle & Auto Poster Frame",
+            inspBefore && inspBefore.data ? ("ctrls=" + (inspBefore.data.layers[0] ? inspBefore.data.layers[0].controls.length : 0) +
+                " inE=" + inspBefore.data.suggestedRegions.introEnd.toFixed(2) +
+                " outE=" + inspBefore.data.suggestedRegions.outroEnd.toFixed(2) +
+                " poster=" + inspBefore.data.suggestedPosterTime.toFixed(2)) : "null");
 
         var fixRes = safeJSONParse(autoFixMogrtReadiness(JSON.stringify({ layerIndices: [mText.index] })), null);
         var inspAfter = safeJSONParse(inspectCompForMogrt(JSON.stringify({})), null);
@@ -680,17 +702,17 @@
         // Protected Regions (Responsive Design — Time)
         var regRes = safeJSONParse(applyMogrtProtectedRegions(JSON.stringify({
             enabled: true,
-            introStart: 0.5,
-            introEnd: 1.5,
-            outroStart: 6.0,
-            outroEnd: 7.0
+            introStart: 0,
+            introEnd: 2.2,
+            outroStart: 5.96,
+            outroEnd: 8.0
         })), null);
         var regOk = !!(regRes && regRes.success && regRes.data && regRes.data.regions &&
             regRes.data.regions.hasIntro === true && regRes.data.regions.hasOutro === true &&
-            Math.abs(regRes.data.regions.introEnd - 1.5) < 0.05 &&
-            Math.abs(regRes.data.regions.outroStart - 6.0) < 0.05);
-        record(regOk, "L3: MOGRT applyMogrtProtectedRegions writes verified Intro & Outro protectedRegion markers",
-            regRes && regRes.data && regRes.data.regions ? ("count=" + regRes.data.regions.count + " inEnd=" + regRes.data.regions.introEnd + " outS=" + regRes.data.regions.outroStart) : "null");
+            Math.abs(regRes.data.regions.introStart - 0) < 0.05 &&
+            Math.abs(regRes.data.regions.outroEnd - 8.0) < 0.05);
+        record(regOk, "L3: MOGRT applyMogrtProtectedRegions writes Broadcast-anchored Intro (0s) & Outro (comp.duration) markers",
+            regRes && regRes.data && regRes.data.regions ? ("count=" + regRes.data.regions.count + " inS=" + regRes.data.regions.introStart + " outE=" + regRes.data.regions.outroEnd) : "null");
 
         // Reverse-order EGP Push verification (including Font Size!)
         var mFontCtrl = findEffectControl(mFx, "Font Size");
@@ -728,34 +750,68 @@
         record(orderOk, "L3: MOGRT pushToEssentialGraphics exposes Source Text + Font Size + Box + Pos in exact order",
             pushRes && pushRes.data ? ("egp=" + pushRes.data.egpNames.join(" > ")) : "null");
 
-        // Clean Clone Export pipeline verification (in -noui AE skips writing the zip binary,
-        // so verify full Clean Clone orchestration: reverse-order EGP, Protected Regions, API return=true,
-        // zero temp clone comp leak, and real file size if emitted in interactive mode)
+        // True Zero-Stale Clean Clone + Smart Premiere Dropdown + Auto Poster Frame on a POLLUTED comp (4 existing EGP -> export ONLY 2!)
         var itemsBeforeClone = app.project.numItems;
+        mogrtComp.time = 0; // Start playhead at blank frame 0 to prove Auto Poster Frame moves it into Hold!
         var tmpMogrtPath = Folder.temp.fsName + "/textoro_smoke_test_" + (new Date()).getTime() + ".mogrt";
+        var subsetWithDropdown = [
+            { layerIndex: mText.index, kind: "sourceText", effectName: "Source Text", egpLabel: "Title Text" },
+            { layerIndex: mText.index, kind: "effect", effectName: "Stroke Align", egpLabel: "Align Mode" }
+        ];
         var expRes = safeJSONParse(exportCleanMogrt(JSON.stringify({
             templateName: "TEXTORO_Clean_Export",
-            controls: mogrtExportControls,
-            protectedRegions: { enabled: true, introStart: 0.5, introEnd: 1.5, outroStart: 6.0, outroEnd: 7.0 },
+            controls: subsetWithDropdown,
+            protectedRegions: { enabled: true, introStart: 0, introEnd: 2.2, outroStart: 5.96, outroEnd: 8.0 },
             cleanClone: true,
+            useDropdowns: true,
+            posterMode: "auto",
             outputPath: tmpMogrtPath
         })), null);
         var tmpMogrtFile = new File(tmpMogrtPath);
         var expData = (expRes && expRes.data) ? expRes.data : {};
-        var cloneOrderOk = !!(expData.egpNames &&
-            expData.egpNames.length === 4 &&
-            expData.egpNames[0] === "Title Text" &&
-            expData.egpNames[1] === "Title Size" &&
-            expData.egpNames[2] === "Box Background" &&
-            expData.egpNames[3] === "Title Position");
+        var zeroStaleOk = !!(expData.cloneMode === "zero-stale-rebuild" &&
+            expData.egpCount === 2 &&
+            expData.egpNames && expData.egpNames[0] === "Title Text" && expData.egpNames[1] === "Align Mode" &&
+            expData.dropdownCount === 1 &&
+            expData.posterTime > 2.2 && expData.posterTime < 5.96 &&
+            expData.regionsApplied === true &&
+            app.project.numItems === itemsBeforeClone);
         var fileWrittenOk = !!(expRes && expRes.success && tmpMogrtFile.exists && tmpMogrtFile.length > 512);
-        var headlessPipelineOk = !!(expData.apiReturned === true && cloneOrderOk && expData.regionsApplied === true);
-        var noCloneLeak = (app.project.numItems === itemsBeforeClone);
         var expSize = tmpMogrtFile.exists ? tmpMogrtFile.length : 0;
         try { if (tmpMogrtFile.exists) tmpMogrtFile.remove(); } catch (_eRmM) {}
-        record((fileWrittenOk || headlessPipelineOk) && noCloneLeak,
-            "L4: MOGRT exportCleanMogrt executes Clean Clone EGP + Protected Regions + API call and cleans up temp clone",
-            "written=" + fileWrittenOk + " apiRet=" + expData.apiReturned + " bytes=" + expSize + " items=" + itemsBeforeClone + "->" + app.project.numItems);
+        record((fileWrittenOk || (expData.apiReturned === true)) && zeroStaleOk,
+            "L4: MOGRT v2 True 0-EGP Clean Clone strips 4 stale controls -> exact 2 (with Smart Dropdown + Auto Poster Frame + 0 leak)",
+            "mode=" + expData.cloneMode + " egp=" + (expData.egpNames ? expData.egpNames.join(">") : "none") +
+            " dd=" + expData.dropdownCount + " poster=" + (expData.posterTime ? expData.posterTime.toFixed(2) : "0") +
+            " items=" + itemsBeforeClone + "->" + app.project.numItems + (expRes && expRes.error ? (" err=" + expRes.error) : ""));
+
+        // Plain Arabic RTL Layer Auto-Provisioning (Text Color + Font Size + Tracking + Line Spacing)
+        var arMogrtComp = app.project.items.addComp("TEXTORO_AR_PLAIN_MOGRT", 1920, 1080, 1.0, 6.0, 25);
+        arMogrtComp.openInViewer();
+        var arPlain = arMogrtComp.layers.addText("\u0623\u0637\u0644\u0642 \u0627\u0644\u0646\u0635\r\u0627\u0644\u0633\u0637\u0631 \u0627\u0644\u062B\u0627\u0646\u064A");
+        enforceTextDocumentProperties(arPlain, { direction: "rtl", textColor: "#ffffff", applyTextColor: true, isNewLayer: true });
+        var arProvRes = safeJSONParse(pushToEssentialGraphics(JSON.stringify({
+            templateName: "Arabic_Plain_Template",
+            controls: [
+                { layerIndex: arPlain.index, kind: "sourceText", effectName: "Source Text", egpLabel: "Arabic Text" },
+                { layerIndex: arPlain.index, kind: "fontSize", effectName: "Font Size", egpLabel: "Font Size" },
+                { layerIndex: arPlain.index, kind: "textColor", effectName: "Text Color", egpLabel: "Text Color" },
+                { layerIndex: arPlain.index, kind: "tracking", effectName: "Tracking", egpLabel: "Letter Spacing" },
+                { layerIndex: arPlain.index, kind: "leading", effectName: "Line Spacing", egpLabel: "Line Spacing" }
+            ],
+            openPanel: false
+        })), null);
+        arMogrtComp.time = 1.0;
+        var arPlainErrs = scanExpressionErrors(arPlain, "ArabicPlainMogrt");
+        var arPlainRtl = inspectLayerRtlReadiness(arPlain);
+        var arProvOk = !!(arProvRes && arProvRes.success && arProvRes.data &&
+            arProvRes.data.egpCount === 5 &&
+            arProvRes.data.egpNames[0] === "Arabic Text" &&
+            arProvRes.data.egpNames[4] === "Line Spacing" &&
+            arPlainErrs === 0 && arPlainRtl.rtlReady === true);
+        record(arProvOk, "L4: MOGRT v2 auto-provisions Font Size, Text Color, Tracking & Line Spacing on plain Arabic RTL layer with 0 errors",
+            arProvRes && arProvRes.data ? ("egp=" + arProvRes.data.egpNames.join(">") + " errs=" + arPlainErrs + " rtl=" + arPlainRtl.rtlReady) : "null");
+        arMogrtComp.remove();
 
         mogrtComp.remove();
         comp23976.openInViewer();

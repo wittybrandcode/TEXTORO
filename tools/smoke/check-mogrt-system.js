@@ -41,18 +41,26 @@ const mogrtHost = readText('host/modules/MogrtManager.jsx');
 
 assert(!mogrtHost.includes('setMotionGraphicsTemplateControllerName'), 'MogrtManager.jsx avoids non-existent setMotionGraphicsTemplateControllerName');
 assert(mogrtHost.includes('setMotionGraphicsControllerName'), 'MogrtManager.jsx uses verified AE API setMotionGraphicsControllerName');
-assert(mogrtHost.includes('addToMotionGraphicsTemplateAs') && /for\s*\(\s*var\s+r\s*=\s*resolved\.length\s*-\s*1\s*;\s*r\s*>=\s*0\s*;\s*r--/.test(mogrtHost),
+assert(mogrtHost.includes('addToMotionGraphicsTemplateAs') && /for\s*\(\s*var\s+r\s*=\s*controls\.length\s*-\s*1\s*;\s*r\s*>=\s*0\s*;\s*r--/.test(mogrtHost),
     'MogrtManager.jsx injects EGP properties in reverse order to counteract AE prepend behavior');
 assert(mogrtHost.includes('exportAsMotionGraphicsTemplate') && mogrtHost.includes('cloneComp.remove()') && mogrtHost.includes('finally'),
     'MogrtManager.jsx implements Clean Clone .mogrt export with guaranteed finally cleanup');
 assert(mogrtHost.includes('protectedRegion = true'), 'MogrtManager.jsx supports Responsive Design — Time (MarkerValue.protectedRegion)');
 assert(mogrtHost.includes('inspectLayerRtlReadiness(') && mogrtHost.includes('enforceTextDocumentProperties('),
     'MogrtManager.jsx delegates RTL checks & fixes to Utilities.jsx (Law 3)');
-assert(mogrtHost.includes('{ name: "Font Size"') && mogrtHost.includes('item.kind === "fontSize"'),
-    'MogrtManager.jsx exposes Font Size in Essential bundle and auto-provisions it for plain/legacy layers');
+assert(mogrtHost.includes('{ name: "Font Size"') && mogrtHost.includes('item.kind === "fontSize"') && mogrtHost.includes('item.kind === "textColor"') && mogrtHost.includes('item.kind === "tracking"') && mogrtHost.includes('item.kind === "leading"'),
+    'MogrtManager.jsx exposes and auto-provisions Font Size, Text Color, Tracking & Line Spacing');
+assert(mogrtHost.includes('function _mogrtCreateCleanCloneComp(') && mogrtHost.includes('copyToComp(fresh)') && mogrtHost.includes('targetTextMap'),
+    'MogrtManager.jsx implements True Zero-Stale Clean Clone with Parenting & Target Text restoration');
+assert(mogrtHost.includes('MOGRT_DROPDOWN_SPECS') && mogrtHost.includes('ADBE Dropdown Control') && mogrtHost.includes('setPropertyParameters(spec.items)'),
+    'MogrtManager.jsx converts enum sliders to native Premiere Pro Dropdown Menus on Clean Clone export');
+assert(mogrtHost.includes('function _mogrtEstimateSpringSettle(') && mogrtHost.includes('function _mogrtComputePeakPosterTime('),
+    'MogrtManager.jsx computes Spring Physics settling tail and Auto Peak Poster Frame');
+assert(mogrtHost.includes('projectSavedOk') && mogrtHost.includes('boxBoundsOk'),
+    'MogrtManager.jsx Preflight v2 checks Project Saved, Manual Lock Box, and Marker Bounds');
 const srcTextV14 = readText('host/expressions/typewriter/v1.4/sourceText.js');
-assert(srcTextV14.includes('effect("Font Size")') && srcTextV14.includes('style.setFontSize'),
-    'typewriter/v1.4/sourceText.js supports live Font Size slider with ES3/JS dual-engine guard');
+assert(srcTextV14.includes('effect("Font Size")') && srcTextV14.includes('setFontSize') && srcTextV14.includes('setTracking') && srcTextV14.includes('setLeading'),
+    'typewriter/v1.4/sourceText.js supports live Font Size, Tracking & Line Spacing with ES3/JS dual-engine guard');
 
 const REQUIRED_FUNCS = [
     'inspectCompForMogrt',
@@ -86,6 +94,10 @@ const mogrtPanel = readText('js/panels/MogrtPanel.js');
 assert(!mogrtPanel.includes('.innerHTML'), 'MogrtPanel.js uses safe DOM construction only (zero innerHTML)');
 assert(mogrtPanel.includes('mogrt-chips-grid') && mogrtPanel.includes('Modals.showInput'),
     'MogrtPanel.js implements 2-column chip picker with modal-based Premiere label renaming');
+assert(mogrtPanel.includes('saveCompProfile') && mogrtPanel.includes('moveControlInGroup') && mogrtPanel.includes('applyRegions'),
+    'MogrtPanel.js v2 supports per-comp StateManager persistence, chip reordering, and direct Apply Regions');
+assert(indexHtml.includes('id="btnMogrtDropdowns"') && indexHtml.includes('id="btnMogrtPosterAuto"') && indexHtml.includes('id="btnMogrtApplyRegions"'),
+    'index.html wires Smart Dropdowns, Auto Poster Frame, and Apply Regions controls');
 
 const tabMgr = readText('js/ui/TabManager.js');
 const actBar = readText('js/ui/ActionBar.js');

@@ -99,8 +99,8 @@
 }
 
 .ctx-item i {
-    font-size: 11px;
-    width: 14px;
+    font-size: var(--icon-sm, 14.5px);
+    width: 16px;
     text-align: center;
     color: #8c8ca0;
 }

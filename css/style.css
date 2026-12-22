@@ -72,6 +72,16 @@
     --sp-font-size-300: 13px;
     --sp-font-size-400: 14px;
     --sp-font-size-500: 16px;
+
+    /* ═══════════════════════════════════════════
+       UNIFIED STUDIO ICON SCALE (Phosphor Bold)
+       Compensates for Phosphor internal sidebearings
+       ═══════════════════════════════════════════ */
+    --icon-xs: 13px;
+    --icon-sm: 14.5px;
+    --icon-md: 15.5px;
+    --icon-lg: 17px;
+    --icon-xl: 26px;
     
     --sp-font-weight-regular: 400;
     --sp-font-weight-medium: 500;
@@ -351,7 +361,7 @@ body {
     cursor: pointer !important;
     transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease !important;
     padding: 0 !important;
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
     user-select: none;
     position: relative;
 }
@@ -359,7 +369,8 @@ body {
 .tab.square-icon-btn i,
 .studio-tab-btn i,
 .square-icon-btn i {
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
     pointer-events: none !important;
 }
 
@@ -461,12 +472,13 @@ body {
     cursor: pointer !important;
     transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease !important;
     padding: 0 !important;
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
     user-select: none !important;
 }
 
 .subbar-btn i {
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
     pointer-events: none !important;
 }
 
@@ -531,6 +543,12 @@ body {
         width: 23px !important;
         min-width: 23px !important;
         flex: 0 0 23px !important;
+        font-size: 15.5px !important;
+    }
+
+    .tab.square-icon-btn i,
+    .studio-tab-btn i {
+        font-size: 15.5px !important;
     }
 }
 
@@ -551,12 +569,12 @@ body {
         width: 22px !important;
         min-width: 22px !important;
         flex: 0 0 22px !important;
-        font-size: 12.5px !important;
+        font-size: 14.5px !important;
     }
 
     .tab.square-icon-btn i,
     .studio-tab-btn i {
-        font-size: 12.5px !important;
+        font-size: 14.5px !important;
     }
 }
 
@@ -623,7 +641,7 @@ body {
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -633,6 +651,8 @@ body {
 .ab-p.square-icon-btn i,
 .btn-primary i {
     color: #ffffff !important;
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .ab-p.square-icon-btn:hover,
@@ -657,11 +677,18 @@ body {
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.ab-d.square-icon-btn i,
+.btn-del i,
+.btn-danger i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .ab-d.square-icon-btn:hover,
@@ -676,7 +703,12 @@ body {
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
-    font-size: 13px !important;
+    font-size: var(--icon-lg, 17px) !important;
+}
+
+.ab.square-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 /* Studio General Icon & Action Buttons */
@@ -705,6 +737,12 @@ body {
     stroke: currentColor !important;
 }
 
+.ib i,
+.tb i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
+}
+
 .ib:hover,
 .tb:hover {
     background: #20202e !important;
@@ -730,9 +768,15 @@ body {
     background: #181822 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: #8c8ca0 !important;
+    font-size: var(--icon-lg, 17px) !important;
     border-radius: 0 !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
     cursor: pointer !important;
+}
+
+.studio-action-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .studio-action-icon-btn:hover {
@@ -763,6 +807,15 @@ body {
     justify-content: center !important;
     gap: 4px !important;
     user-select: none !important;
+}
+
+.btn-s i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+}
+
+.btn-s.square-icon-btn i {
+    font-size: var(--icon-lg, 17px) !important;
 }
 
 .btn-s:hover { 
@@ -842,7 +895,8 @@ body {
     color: #10b981 !important;
     margin-right: 5px !important;
     flex-shrink: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 /* Collapsible Section Headers */
@@ -857,7 +911,8 @@ body {
 
 .collapsible-chevron {
     color: #8c8ca0 !important;
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
     transition: transform 0.15s ease !important;
     display: inline-flex;
     align-items: center;
@@ -1151,7 +1206,7 @@ textarea.ta:focus {
 }
 
 .precision-color-box.compact-color-swatch .color-swatch-icon {
-    font-size: 14px !important;
+    font-size: 17.5px !important;
     line-height: 1 !important;
     color: #ffffff !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65) !important;
@@ -1195,14 +1250,14 @@ textarea.ta:focus {
 }
 
 .card-header-studio .precision-color-box.compact-color-swatch .color-swatch-icon {
-    font-size: 12px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Icon styling inside precision labels */
 .precision-input-box .p-label i.ph-bold,
 .precision-select-box .p-label i.ph-bold,
 .precision-color-box .p-label i.ph-bold {
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -1234,8 +1289,12 @@ textarea.ta:focus {
 
 /* Compact spacing inside 4-column grids so values never clip */
 .metrics-grid-4 .precision-input-box .p-label {
-    padding: 0 2px 0 6px !important;
+    padding: 0 2px 0 5px !important;
     gap: 1px !important;
+}
+
+.metrics-grid-4 .precision-input-box .p-label i.ph-bold {
+    font-size: 14px !important;
 }
 
 .metrics-grid-4 .precision-input-box input.ni {
@@ -1331,7 +1390,8 @@ textarea.ta:focus {
     flex-shrink: 0 !important;
     margin-left: 4px !important;
     color: #8c8ca0 !important;
-    font-size: 10px !important;
+    font-size: var(--icon-xs, 13px) !important;
+    line-height: 1 !important;
     transition: transform 0.15s ease, color 0.15s ease !important;
 }
 
@@ -1436,6 +1496,15 @@ textarea.ta:focus {
     color: #8c8ca0 !important;
     flex-shrink: 0 !important;
     width: 95px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.studio-slider-row .slider-label i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
 }
 
 .studio-slider-row .slider-track-wrap {
@@ -1540,7 +1609,8 @@ textarea.ta:focus {
 }
 
 .studio-toggle-chip .chip-label i.ph-bold {
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
     color: inherit !important;
 }
 
@@ -1619,7 +1689,7 @@ textarea.ta:focus {
 
 .studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
 .studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
-    font-size: 13.5px !important;
+    font-size: var(--icon-lg, 17px) !important;
     margin: 0 !important;
     line-height: 1 !important;
 }
@@ -1638,7 +1708,7 @@ textarea.ta:focus {
 
 .card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-label i.ph-bold,
 .card-header-studio .studio-toggle-chip.icon-toggle-chip .chip-inner > i.ph-bold {
-    font-size: 12px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Equal-width horizontal strip of icon-only toggles */
@@ -1713,14 +1783,19 @@ textarea.ta:focus {
     background: transparent;
     border: none;
     color: #8c8ca0;
-    font-size: 11px;
+    font-size: var(--icon-md, 15.5px);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+}
+
+.modal-header .btn-close i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-header .btn-close:hover {
@@ -1787,10 +1862,16 @@ textarea.ta:focus {
     color: #8c8ca0 !important;
     width: 26px !important;
     height: 26px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.modal-btn-cancel i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-btn-cancel:hover {
@@ -1823,7 +1904,8 @@ textarea.ta:focus {
 
 .color-modal-icon {
     color: #10b981 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 /* Split Preview Box (Original vs Current) */
@@ -2033,7 +2115,7 @@ textarea.ta:focus {
     background: #1d1d28 !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
     color: #cbd5e1 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2041,6 +2123,12 @@ textarea.ta:focus {
     border-radius: 0 !important;
     position: relative !important;
     transition: all 0.12s ease !important;
+}
+
+.color-action-btn i,
+.color-eyedropper-btn i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .color-action-btn:hover {
@@ -2061,7 +2149,7 @@ textarea.ta:focus {
     height: 26px !important;
     min-width: 26px !important;
     padding: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     position: relative !important;
     overflow: hidden !important;
     cursor: pointer !important;
@@ -2226,7 +2314,7 @@ textarea.ta:focus {
     background: transparent !important;
     border: none !important;
     color: #8c8ca0 !important;
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -2255,7 +2343,7 @@ textarea.ta:focus {
     height: 26px !important;
     min-width: 26px !important;
     padding: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
     background: #10b981 !important;
     border: 1px solid #10b981 !important;
     color: #0b1410 !important;
@@ -2264,6 +2352,11 @@ textarea.ta:focus {
     align-items: center !important;
     justify-content: center !important;
     border-radius: 0 !important;
+}
+
+.modal-btn-ok i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .modal-btn-ok:hover {
@@ -2385,7 +2478,8 @@ button.copied {
 
 .preset-module-chk .cl i {
     color: #10b981 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .preset-save-target-row {
@@ -2409,7 +2503,8 @@ button.copied {
 
 .preset-target-label i {
     color: #10b981 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 .preset-save-input-group {
@@ -2628,8 +2723,8 @@ button.copied {
 }
 
 .ctx-item i {
-    font-size: 11px;
-    width: 14px;
+    font-size: var(--icon-sm, 14.5px);
+    width: 16px;
     text-align: center;
     color: #8c8ca0;
 }
@@ -2696,8 +2791,13 @@ button.copied {
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: #8c8ca0;
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--icon-lg, 17px);
     transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tg button.tb i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .tg button.tb:hover {
@@ -2752,10 +2852,16 @@ button.copied {
     background: #1a1a24 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: #10b981 !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
+}
+
+.link-btn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .link-btn.unlinked {
@@ -2780,8 +2886,8 @@ button.copied {
 /* Per-side Stroke miniature box edge icons */
 .side-edge-icon {
     display: inline-block !important;
-    width: 13px !important;
-    height: 13px !important;
+    width: 16px !important;
+    height: 16px !important;
     border: 1px dashed rgba(255, 255, 255, 0.25) !important;
     box-sizing: border-box !important;
 }
@@ -2827,8 +2933,8 @@ button.copied {
 }
 
 .stroke-seg-svg {
-    width: 14px !important;
-    height: 14px !important;
+    width: 17px !important;
+    height: 17px !important;
     display: block !important;
 }
 
@@ -3032,6 +3138,11 @@ button.copied {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6) !important;
 }
 
+.preset-item .preset-apply-btn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+}
+
 .preset-item:hover .preset-apply-btn {
     opacity: 1 !important;
     transform: translateY(0) scale(1) !important;
@@ -3175,17 +3286,17 @@ button.copied {
 
 .preset-icon-type {
     color: #10b981 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
 }
 
 .preset-icon-box {
     color: #38bdf8 !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
 }
 
 .preset-icon-motion {
     color: #a78bfa !important;
-    font-size: 13px !important;
+    font-size: var(--icon-md, 15.5px) !important;
 }
 
 /* Subbar Filter Active States */
@@ -3225,7 +3336,7 @@ button.copied {
     align-items: center !important;
     justify-content: center !important;
     color: #55556a !important;
-    font-size: 14px !important;
+    font-size: 16px !important;
     transition: color 0.12s ease, transform 0.12s ease !important;
     flex-shrink: 0 !important;
 }
@@ -3248,7 +3359,7 @@ button.copied {
     align-items: center !important;
     justify-content: center !important;
     color: #ef4444 !important;
-    font-size: 13px !important;
+    font-size: 16px !important;
     opacity: 0.7 !important;
     transition: opacity 0.12s ease, color 0.12s ease !important;
     flex-shrink: 0 !important;
@@ -3328,7 +3439,11 @@ button.copied {
     width: 24px !important;
     height: 24px !important;
     min-width: 24px !important;
-    font-size: 13px !important;
+    font-size: 16px !important;
+}
+
+.presets-actions-right .subbar-btn i {
+    font-size: 16px !important;
 }
 
 .presets-actions-right .presets-lang-btn {
@@ -3365,7 +3480,7 @@ button.copied {
 
 .presets-search-icon {
     color: #68687a !important;
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     margin-right: 2px !important;
     flex-shrink: 0 !important;
 }
@@ -3442,6 +3557,13 @@ button.copied {
     flex-shrink: 0 !important;
 }
 
+.presets-search-clear i,
+.presets-search .presets-sort-toggle i,
+.presets-search #presetsRefreshBtn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
+}
+
 .presets-search #presetsRefreshBtn:hover {
     color: #ffffff !important;
 }
@@ -3498,6 +3620,11 @@ button.copied {
     cursor: pointer !important;
     user-select: none !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.filter-btn i {
+    font-size: 16px !important;
+    line-height: 1 !important;
 }
 
 .studio-icon-filter-bar .filter-btn {
@@ -3577,7 +3704,7 @@ button.copied {
 
 .presets-empty i,
 .presets-loading i {
-    font-size: 20px !important;
+    font-size: var(--icon-xl, 26px) !important;
     color: #68687a !important;
 }
 
@@ -3624,7 +3751,15 @@ button.copied {
     align-items: center !important; 
     justify-content: center !important; 
     color: #10b981 !important; 
+    font-size: var(--icon-lg, 17px) !important;
     flex-shrink: 0 !important; 
+}
+
+.inspector-icon i,
+.soga-icon i,
+.studio-layer-icon i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .inspector-icon svg,
@@ -3717,6 +3852,13 @@ button.copied {
     stroke: #10b981 !important;
 }
 
+.studio-empty-state .empty-state-icon i,
+.inspector-empty .empty-state-icon i,
+.soga-empty .empty-state-icon i {
+    font-size: var(--icon-xl, 26px) !important;
+    line-height: 1 !important;
+}
+
 .studio-empty-state .empty-state-title,
 .inspector-empty .empty-state-title, .soga-empty .empty-state-title {
     font-size: 11px !important; 
@@ -3767,6 +3909,12 @@ button.copied {
 .soga-motion-tab svg {
     stroke: currentColor !important;
     flex-shrink: 0 !important;
+}
+
+.inspector-motion-tab i,
+.soga-motion-tab i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .inspector-motion-tab:hover,
@@ -3882,6 +4030,7 @@ button.copied {
 .marker-filter-chip .m-chip-check {
     opacity: 0 !important;
     stroke: #6c6c80 !important;
+    font-size: var(--icon-xs, 13px) !important;
     transition: opacity 0.12s ease, stroke 0.12s ease, color 0.12s ease !important;
     flex-shrink: 0 !important;
 }
@@ -4203,6 +4352,11 @@ button.copied {
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
 }
 
+.btn-op i {
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
+}
+
 /* Markers buttons (Unified Obsidian & Emerald Theme) */
 .btn-op.btn-markers {
     background: #16161d !important;
@@ -4252,6 +4406,11 @@ button.copied {
     font-size: 9px !important;
     font-weight: 700 !important;
     border-radius: 0 !important;
+}
+
+.btn-op.icon-only-btn i {
+    font-size: 16px !important;
+    line-height: 1 !important;
 }
 
 .btn-badge-sub {
@@ -4356,10 +4515,15 @@ button.copied {
 }
 
 .motion-power-chip .chip-label svg {
-    width: 12px !important;
-    height: 12px !important;
+    width: 15px !important;
+    height: 15px !important;
     stroke: #9ca3af !important;
     transition: stroke 0.12s ease !important;
+}
+
+.motion-power-chip .chip-label i {
+    font-size: 16px !important;
+    line-height: 1 !important;
 }
 
 .motion-power-chip:hover .chip-label svg {
@@ -4412,6 +4576,8 @@ button.copied {
 
 .link-btn.linked i.ph-bold {
     color: #10b981 !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
 }
 
 .link-btn.unlinked {
@@ -4426,6 +4592,12 @@ button.copied {
 
 .link-btn.unlinked i.ph-bold {
     color: #64748b !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+
+#panel-box .link-btn i.ph-bold {
+    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Motion Preset Tabs (Zero-radius Studio Slate) */
@@ -4450,6 +4622,11 @@ button.copied {
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
+}
+
+.preset-tab i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .preset-tab:hover {
@@ -4525,8 +4702,8 @@ button.copied {
 
 /* Circular Icon Ring Boundary (Idle State - Before Hover) */
 .preset-motion-icon-wrap {
-    width: 28px !important;
-    height: 28px !important;
+    width: 32px !important;
+    height: 32px !important;
     border-radius: 0 !important; /* Zero-Radius Industrial Kinematic Wafer */
     border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
     background: rgba(255, 255, 255, 0.03) !important;
@@ -4538,7 +4715,7 @@ button.copied {
 }
 
 .preset-motion-icon {
-    font-size: 14px !important;
+    font-size: 18px !important;
     color: #10b981 !important;
     display: block !important;
     line-height: 1 !important;
@@ -4883,6 +5060,11 @@ button.copied {
     text-transform: uppercase !important;
 }
 
+.physics-badge i {
+    font-size: var(--icon-xs, 13px) !important;
+    line-height: 1 !important;
+}
+
 .physics-sim-btn {
     background: #16221f !important;
     border: 1px solid #10b981 !important;
@@ -4896,6 +5078,11 @@ button.copied {
     align-items: center !important;
     gap: 3px !important;
     transition: all 0.15s ease !important;
+}
+
+.physics-sim-btn i {
+    font-size: 12px !important;
+    line-height: 1 !important;
 }
 
 .physics-sim-btn:hover {
@@ -5166,6 +5353,11 @@ button.copied {
     text-transform: uppercase !important;
 }
 
+.mogrt-group-title-btn i {
+    font-size: var(--icon-xs, 13px) !important;
+    line-height: 1 !important;
+}
+
 .mogrt-group-title-btn:hover {
     color: #ffffff !important;
 }
@@ -5280,35 +5472,39 @@ button.copied {
 .mogrt-chip-right {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 3px !important;
+    gap: 2px !important;
     flex-shrink: 0 !important;
 }
 
+.mogrt-chip-move,
 .mogrt-chip-rename {
     width: 16px !important;
-    height: 16px !important;
+    height: 18px !important;
     padding: 0 !important;
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     background: transparent !important;
     border: 1px solid transparent !important;
     border-radius: 0 !important;
     color: #94a3b8 !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     cursor: pointer !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease !important;
+    transition: color 0.12s ease, background 0.12s ease !important;
 }
 
+.mogrt-chip.is-selected:hover .mogrt-chip-move,
+.mogrt-chip.is-selected:focus-within .mogrt-chip-move,
 .mogrt-chip.is-selected:hover .mogrt-chip-rename,
-.mogrt-chip.is-selected:focus-within .mogrt-chip-rename,
-.mogrt-chip.is-renamed .mogrt-chip-rename {
-    opacity: 1 !important;
-    pointer-events: auto !important;
+.mogrt-chip.is-selected:focus-within .mogrt-chip-rename {
+    display: inline-flex !important;
 }
 
+.mogrt-chip.is-renamed .mogrt-chip-label {
+    color: #fde68a !important;
+}
+
+.mogrt-chip-move:hover,
 .mogrt-chip-rename:hover {
     background: rgba(255, 255, 255, 0.08) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
@@ -5316,12 +5512,12 @@ button.copied {
 }
 
 .mogrt-chip-check {
-    font-size: 10px !important;
+    font-size: var(--icon-xs, 13px) !important;
     color: transparent !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 12px !important;
+    width: 14px !important;
     flex-shrink: 0 !important;
 }
 
@@ -5387,8 +5583,8 @@ button.copied {
 }
 
 .mogrt-check-box {
-    width: 15px !important;
-    height: 15px !important;
+    width: 16px !important;
+    height: 16px !important;
     background: #14141c !important;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
     border-radius: 0 !important;
@@ -5396,7 +5592,7 @@ button.copied {
     align-items: center !important;
     justify-content: center !important;
     color: transparent !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     flex-shrink: 0 !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
 }
@@ -5416,9 +5612,16 @@ button.copied {
     white-space: nowrap !important;
 }
 
+.mogrt-regions-btns {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+}
+
 .mogrt-sync-btn {
     height: 24px !important;
-    padding: 0 8px !important;
+    padding: 0 7px !important;
     background: #1a1a24 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 0 !important;
@@ -5433,9 +5636,25 @@ button.copied {
     white-space: nowrap !important;
 }
 
+.mogrt-sync-btn i {
+    font-size: 13.5px !important;
+    line-height: 1 !important;
+}
+
 .mogrt-sync-btn:hover {
     background: #242432 !important;
     border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #ffffff !important;
+}
+
+.mogrt-apply-btn {
+    border-color: rgba(16, 185, 129, 0.35) !important;
+    color: #34d399 !important;
+}
+
+.mogrt-apply-btn:hover {
+    background: rgba(16, 185, 129, 0.18) !important;
+    border-color: #10b981 !important;
     color: #ffffff !important;
 }
 
@@ -5472,7 +5691,7 @@ button.copied {
 }
 
 .mogrt-pf-icon {
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     flex-shrink: 0 !important;
 }
 
@@ -5520,6 +5739,11 @@ button.copied {
     justify-content: center !important;
     gap: 5px !important;
     cursor: pointer !important;
+}
+
+.mogrt-autofix-btn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .mogrt-autofix-btn:hover {
@@ -5669,8 +5893,13 @@ button.copied {
 }
 
 .about-github-left i {
-    font-size: 14px !important;
+    font-size: var(--icon-lg, 17px) !important;
     color: #10b981 !important;
+    flex-shrink: 0 !important;
+}
+
+.about-github-btn > i {
+    font-size: var(--icon-md, 15.5px) !important;
     flex-shrink: 0 !important;
 }
 
@@ -5682,6 +5911,11 @@ button.copied {
     align-items: center !important;
     gap: 6px !important;
     padding: 4px 0 !important;
+}
+
+.path-status i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    flex-shrink: 0 !important;
 }
 
 .path-status.valid {

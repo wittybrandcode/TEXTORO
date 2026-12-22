@@ -153,6 +153,11 @@
     text-transform: uppercase !important;
 }
 
+.mogrt-group-title-btn i {
+    font-size: var(--icon-xs, 13px) !important;
+    line-height: 1 !important;
+}
+
 .mogrt-group-title-btn:hover {
     color: #ffffff !important;
 }
@@ -267,35 +272,39 @@
 .mogrt-chip-right {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 3px !important;
+    gap: 2px !important;
     flex-shrink: 0 !important;
 }
 
+.mogrt-chip-move,
 .mogrt-chip-rename {
     width: 16px !important;
-    height: 16px !important;
+    height: 18px !important;
     padding: 0 !important;
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     background: transparent !important;
     border: 1px solid transparent !important;
     border-radius: 0 !important;
     color: #94a3b8 !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     cursor: pointer !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease !important;
+    transition: color 0.12s ease, background 0.12s ease !important;
 }
 
+.mogrt-chip.is-selected:hover .mogrt-chip-move,
+.mogrt-chip.is-selected:focus-within .mogrt-chip-move,
 .mogrt-chip.is-selected:hover .mogrt-chip-rename,
-.mogrt-chip.is-selected:focus-within .mogrt-chip-rename,
-.mogrt-chip.is-renamed .mogrt-chip-rename {
-    opacity: 1 !important;
-    pointer-events: auto !important;
+.mogrt-chip.is-selected:focus-within .mogrt-chip-rename {
+    display: inline-flex !important;
 }
 
+.mogrt-chip.is-renamed .mogrt-chip-label {
+    color: #fde68a !important;
+}
+
+.mogrt-chip-move:hover,
 .mogrt-chip-rename:hover {
     background: rgba(255, 255, 255, 0.08) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
@@ -303,12 +312,12 @@
 }
 
 .mogrt-chip-check {
-    font-size: 10px !important;
+    font-size: var(--icon-xs, 13px) !important;
     color: transparent !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 12px !important;
+    width: 14px !important;
     flex-shrink: 0 !important;
 }
 
@@ -374,8 +383,8 @@
 }
 
 .mogrt-check-box {
-    width: 15px !important;
-    height: 15px !important;
+    width: 16px !important;
+    height: 16px !important;
     background: #14141c !important;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
     border-radius: 0 !important;
@@ -383,7 +392,7 @@
     align-items: center !important;
     justify-content: center !important;
     color: transparent !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     flex-shrink: 0 !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
 }
@@ -403,9 +412,16 @@
     white-space: nowrap !important;
 }
 
+.mogrt-regions-btns {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+}
+
 .mogrt-sync-btn {
     height: 24px !important;
-    padding: 0 8px !important;
+    padding: 0 7px !important;
     background: #1a1a24 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 0 !important;
@@ -420,9 +436,25 @@
     white-space: nowrap !important;
 }
 
+.mogrt-sync-btn i {
+    font-size: 13.5px !important;
+    line-height: 1 !important;
+}
+
 .mogrt-sync-btn:hover {
     background: #242432 !important;
     border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #ffffff !important;
+}
+
+.mogrt-apply-btn {
+    border-color: rgba(16, 185, 129, 0.35) !important;
+    color: #34d399 !important;
+}
+
+.mogrt-apply-btn:hover {
+    background: rgba(16, 185, 129, 0.18) !important;
+    border-color: #10b981 !important;
     color: #ffffff !important;
 }
 
@@ -459,7 +491,7 @@
 }
 
 .mogrt-pf-icon {
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
     flex-shrink: 0 !important;
 }
 
@@ -507,6 +539,11 @@
     justify-content: center !important;
     gap: 5px !important;
     cursor: pointer !important;
+}
+
+.mogrt-autofix-btn i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .mogrt-autofix-btn:hover {

@@ -42,7 +42,8 @@
     color: #10b981 !important;
     margin-right: 5px !important;
     flex-shrink: 0 !important;
-    font-size: 12px !important;
+    font-size: var(--icon-md, 15.5px) !important;
+    line-height: 1 !important;
 }
 
 /* Collapsible Section Headers */
@@ -57,7 +58,8 @@
 
 .collapsible-chevron {
     color: #8c8ca0 !important;
-    font-size: 11px !important;
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
     transition: transform 0.15s ease !important;
     display: inline-flex;
     align-items: center;

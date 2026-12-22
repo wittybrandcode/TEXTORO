@@ -2349,7 +2349,9 @@
                 <span class="p-label" title="Template Name"><i class="ph-bold ph-tag"></i></span>
                 <input type="text" id="mogrtTemplateName" class="ni mogrt-name-input" placeholder="Template Name..." autocomplete="off" spellcheck="false">
             </div>
-            <button type="button" class="square-icon-btn active" id="btnMogrtCleanClone" title="Clean Clone Export — Export isolated .mogrt with ONLY selected controls" aria-label="Clean Clone Export"><i class="ph-bold ph-copy"></i></button>
+            <button type="button" class="square-icon-btn active" id="btnMogrtCleanClone" title="Zero-Stale Clean Clone — Export isolated .mogrt with ONLY selected controls" aria-label="Clean Clone Export"><i class="ph-bold ph-copy"></i></button>
+            <button type="button" class="square-icon-btn active" id="btnMogrtDropdowns" title="Smart Premiere Dropdowns — Export enum controls (Align, Easing, Cursor) as Dropdown Menus" aria-label="Smart Dropdowns"><i class="ph-bold ph-list-bullets"></i></button>
+            <button type="button" class="square-icon-btn active" id="btnMogrtPosterAuto" title="Auto Poster Frame — Capture Premiere thumbnail at Peak Visible Frame (OFF = Current Playhead)" aria-label="Auto Poster Frame"><i class="ph-bold ph-image"></i></button>
         </div>
         <div class="mogrt-layers-strip mt-6" id="mogrtLayersList">
             <div class="mogrt-empty-state">Click Refresh or select a composition to scan layers.</div>
@@ -2384,9 +2386,12 @@
             <label class="mogrt-check-label" title="Protect Intro & Outro timing when stretching duration in Premiere Pro">
                 <input type="checkbox" id="chkMogrtRegions" class="mogrt-check-input">
                 <span class="mogrt-check-box"><i class="ph-bold ph-check"></i></span>
-                <span class="mogrt-check-text">Protected Regions (Intro / Outro)</span>
+                <span class="mogrt-check-text">Protected Regions</span>
             </label>
-            <button type="button" class="mogrt-sync-btn" id="btnMogrtSyncMarkers" title="Sync Intro & Outro bounds from TEXTORO markers"><i class="ph-bold ph-bookmark-simple"></i> Sync</button>
+            <div class="mogrt-regions-btns">
+                <button type="button" class="mogrt-sync-btn" id="btnMogrtSyncMarkers" title="Auto-compute Intro (0s..settle) & Outro (..comp end) from TEXTORO markers"><i class="ph-bold ph-bookmark-simple"></i> Sync</button>
+                <button type="button" class="mogrt-sync-btn mogrt-apply-btn" id="btnMogrtApplyRegions" title="Apply Protected Regions directly to active composition timeline"><i class="ph-bold ph-check"></i> Apply</button>
+            </div>
         </div>
         <div class="metrics-grid-4 mt-6 mogrt-regions-inputs is-disabled" id="mogrtRegionsInputs">
             <div class="precision-input-box" title="Intro Protected Start (s)">
@@ -2730,7 +2735,6 @@
 
 <!-- Core Modules -->
 <script src="js/core/Config.js?v=1.1.0"></script>
-<script src="js/core/I18n.js?v=1.1.0"></script>
 <script src="js/core/Utils.js?v=1.1.0"></script>
 <script src="js/core/ErrorHandler.js?v=1.1.0"></script>
 <script src="js/core/HostBridge.js?v=1.1.0"></script>

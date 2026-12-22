@@ -1,7 +1,7 @@
 /**
- * TEXTORO - MOGRT Builder Manager Module (Essential Graphics Studio)
- * بناء وفحص وتصدير قوالب Motion Graphics Templates (.mogrt)
- * v1.1.0 - Verified against After Effects 25.3.2x2
+ * TEXTORO - MOGRT Builder Manager Module (Essential Graphics Studio v2.0)
+ * بناء وفحص وتصدير قوالب Motion Graphics Templates (.mogrt) بمعايير الإنتاج النهائي
+ * v2.0.0 - Verified against After Effects 25.3.2x2
  *
  * Dependencies: Config.jsx, Utilities.jsx, TypewriterManager.jsx, BoxManager.jsx, MotionManager.jsx
  *
@@ -11,13 +11,14 @@
  * - comp.getMotionGraphicsTemplateControllerName(idx)   (1-indexed)
  * - comp.setMotionGraphicsControllerName(idx, name)     (no "Template" in setter)
  * - comp.openInEssentialGraphics()
- * - comp.exportAsMotionGraphicsTemplate(overwrite, fsPath)
+ * - comp.exportAsMotionGraphicsTemplate(overwrite, folderPath)
  * - prop.canAddToMotionGraphicsTemplate(comp)
  * - prop.addToMotionGraphicsTemplateAs(comp, label)     (prepends at index 1 -> inject in reverse order)
- * - comp.markerProperty + MarkerValue.protectedRegion = true
+ * - ADBE Dropdown Control: setPropertyParameters(items) FIRST, then parentProperty.name
+ * - comp.markerProperty + MarkerValue.protectedRegion = true (Intro anchored at 0, Outro at comp.duration)
  */
 
-_debugLog("[TEXTORO] Loading MogrtManager module...");
+_debugLog("[TEXTORO] Loading MogrtManager module v2.0...");
 
 var CONFIG = (typeof $.global !== "undefined" && $.global.CONFIG) ? $.global.CONFIG : (typeof CONFIG !== "undefined" ? CONFIG : { DEBUG: false, TEXT: { RTL: "", LTR: "" } });
 var BOX_CONFIG = (typeof $.global !== "undefined" && $.global.BOX_CONFIG) ? $.global.BOX_CONFIG : (typeof BOX_CONFIG !== "undefined" ? BOX_CONFIG : {});
@@ -32,6 +33,8 @@ var MOGRTMANAGER_MODULE_LOADED = true;
 var MOGRT_TEXT_EFFECTS = [
     { name: "Font Size", label: "Font Size", egp: "Font Size", bundle: "essential" },
     { name: "Text Color", label: "Text Color", egp: "Text Color", bundle: "essential" },
+    { name: "Tracking", label: "Tracking", egp: "Letter Spacing", bundle: "pro" },
+    { name: "Line Spacing", label: "Line Space", egp: "Line Spacing", bundle: "pro" },
     { name: "TW Auto", label: "Auto Typing", egp: "Auto Typing", bundle: "pro" },
     { name: "TW Progress", label: "Type Progress", egp: "Type Progress", bundle: "pro" },
     { name: "Show Cursor", label: "Show Cursor", egp: "Show Cursor", bundle: "standard" },
@@ -66,6 +69,8 @@ var MOGRT_BOX_EFFECTS = [
     { name: "Stroke Width", label: "Stroke Width", egp: "Box Stroke Width", bundle: "standard" },
     { name: "Stroke Opacity", label: "Stroke Opacity", egp: "Box Stroke Opacity", bundle: "pro" },
     { name: "Stroke Align", label: "Stroke Align", egp: "Box Stroke Align", bundle: "pro" },
+    { name: "Stroke Cap", label: "Stroke Cap", egp: "Box Stroke Cap", bundle: "pro" },
+    { name: "Stroke Join", label: "Stroke Join", egp: "Box Stroke Join", bundle: "pro" },
     { name: "Stroke Top", label: "Stroke Top", egp: "Box Stroke Top", bundle: "pro" },
     { name: "Stroke Right", label: "Stroke Right", egp: "Box Stroke Right", bundle: "pro" },
     { name: "Stroke Bottom", label: "Stroke Bottom", egp: "Box Stroke Bottom", bundle: "pro" },
@@ -102,6 +107,54 @@ var MOGRT_TRANSFORM_PROPS = [
     { matchName: "ADBE Rotate Z", id: "tf:Rotation", label: "Layer Rot", egp: "Rotation", bundle: "pro" },
     { matchName: "ADBE Opacity", id: "tf:Opacity", label: "Layer Opacity", egp: "Layer Opacity", bundle: "pro" }
 ];
+
+// Human-readable Premiere Pro Dropdown specifications for numeric enum sliders
+// Dropdown indices in AE are 1-based; offset converts (DropdownVal - offset = SliderVal)
+var MOGRT_DROPDOWN_SPECS = {
+    "Stroke Align": {
+        menuName: "Stroke Align Menu",
+        offset: 1,
+        items: ["Center", "Inside", "Outside"]
+    },
+    "Stroke Cap": {
+        menuName: "Stroke Cap Menu",
+        offset: 0,
+        items: ["Butt", "Round", "Projecting"]
+    },
+    "Stroke Join": {
+        menuName: "Stroke Join Menu",
+        offset: 0,
+        items: ["Miter", "Round", "Bevel"]
+    },
+    "Cursor Type": {
+        menuName: "Cursor Style Menu",
+        offset: 1,
+        skipIfNegative: true,
+        items: ["| Bar", "_ Underscore", "\u2588 Block", "\u258C Half Block", "\u258E Thin Block", "\u25CF Circle", "\u25C6 Diamond"]
+    },
+    "Easing Type": {
+        menuName: "Type Easing Menu",
+        offset: 1,
+        items: ["Linear", "Ease Out", "Ease In", "Ease In-Out"]
+    },
+    "Motion Easing Type": {
+        menuName: "Motion Easing Menu",
+        offset: 1,
+        items: ["Linear", "Ease Out", "Ease In", "Ease In-Out", "Bounce", "Elastic", "Spring", "Elastic Physics"]
+    }
+};
+
+// Plain-layer style chain expression (ES3-safe, dual engine JS/ExtendScript, preserves RTL & font family)
+var MOGRT_PLAIN_STYLE_EXPR =
+    'var fs = 0; try { fs = effect("Font Size")(1).value; } catch(e) { fs = 0; } ' +
+    'var hasTr = false, tr = 0; try { tr = effect("Tracking")(1).value; hasTr = true; } catch(e) { hasTr = false; } ' +
+    'var ld = 0; try { ld = effect("Line Spacing")(1).value; } catch(e) { ld = 0; } ' +
+    'if ((fs > 0 || hasTr || ld > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") { ' +
+    'var s = style; ' +
+    'if (fs > 0 && typeof s.setFontSize === "function") s = s.setFontSize(Math.max(1, fs)); ' +
+    'if (hasTr && typeof s.setTracking === "function") s = s.setTracking(tr); ' +
+    'if (ld > 0 && typeof s.setLeading === "function") s = s.setLeading(Math.max(1, ld)); ' +
+    's.setText(value); } else { value; }';
 
 // ═══════════════════════════════════════════════════════════════════
 // INTERNAL HELPERS (STRICT ES3)
@@ -150,6 +203,42 @@ function _mogrtReadCompEgpNames(comp) {
     return names;
 }
 
+function _mogrtEstimateSpringSettle(fx) {
+    if (!fx) return 0;
+    try {
+        var eTypeEff = findEffectControl(fx, "Motion Easing Type");
+        if (!eTypeEff) return 0;
+        var eType = Math.round(Number(eTypeEff.property(1).value) || 0);
+        if (eType !== 6 && eType !== 7) return 0;
+
+        var kEff = findEffectControl(fx, "Spring Stiffness");
+        var cEff = findEffectControl(fx, "Spring Damping");
+        var mEff = findEffectControl(fx, "Spring Mass");
+        var k = Math.max(1, kEff ? Number(kEff.property(1).value) : 180);
+        var c = Math.max(0, cEff ? Number(cEff.property(1).value) : 18);
+        var m = Math.max(0.05, mEff ? Number(mEff.property(1).value) : 1);
+
+        if (c <= 0.001) return 2.5; // Undamped oscillation: cap practical intro window
+        var omega0 = Math.sqrt(k / m);
+        var zeta = c / (2 * Math.sqrt(k * m));
+        var tSettle = 0;
+        if (zeta < 0.999) {
+            // 1% settling envelope: exp(-zeta * omega0 * t) = 0.01 => ln(100) ~= 4.605
+            tSettle = 4.605 / Math.max(0.1, zeta * omega0);
+        } else if (zeta <= 1.001) {
+            // Critical damping: (1 + omega0*t)*exp(-omega0*t) <= 0.01 => ~6.64 / omega0
+            tSettle = 6.64 / Math.max(0.1, omega0);
+        } else {
+            // Overdamped slow pole: rSlow = omega0 * (zeta - sqrt(zeta^2 - 1))
+            var rSlow = omega0 * (zeta - Math.sqrt(zeta * zeta - 1));
+            tSettle = 4.605 / Math.max(0.1, rSlow);
+        }
+        return Math.max(0, Math.min(4.0, tSettle));
+    } catch (_eSp) {
+        return 0;
+    }
+}
+
 function _mogrtScanLayerExprErrors(layer, outList) {
     var count = 0;
     if (!layer) return 0;
@@ -181,8 +270,13 @@ function _mogrtScanLayerExprErrors(layer, outList) {
     return count;
 }
 
-function _mogrtReadLayerMarkerBounds(layer) {
-    var res = { hasIn: false, inStart: -1, inEnd: -1, hasOut: false, outStart: -1, outEnd: -1 };
+function _mogrtReadLayerMarkerBounds(layer, compDur) {
+    var res = {
+        hasIn: false, inStart: -1, inEnd: -1,
+        hasOut: false, outStart: -1, outEnd: -1,
+        mInStart: -1, mInEnd: -1,
+        markersOutOfBounds: false
+    };
     if (!layer) return res;
     try {
         var mk = layer.property("ADBE Marker");
@@ -194,11 +288,17 @@ function _mogrtReadLayerMarkerBounds(layer) {
                 c = String(mk.keyValue(i).comment || "");
                 t = mk.keyTime(i);
             } catch (_eM) { continue; }
+            if (c.indexOf("TW_TEXT:") === 0 || c.indexOf("CURSOR_CHAR:") === 0) continue;
+            if (compDur > 0 && t > compDur + 0.001) {
+                res.markersOutOfBounds = true;
+            }
             if (c === "IN_START" || c === "M_IN_START") {
                 if (!res.hasIn || t < res.inStart) res.inStart = t;
+                if (c === "M_IN_START") res.mInStart = t;
                 res.hasIn = true;
             } else if (c === "IN_END" || c === "M_IN_END") {
                 if (!res.hasIn || t > res.inEnd) res.inEnd = t;
+                if (c === "M_IN_END") res.mInEnd = t;
                 res.hasIn = true;
             } else if (c === "OUT_START" || c === "M_OUT_START") {
                 if (!res.hasOut || t < res.outStart) res.outStart = t;
@@ -297,23 +397,34 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
         }
     }
 
-    // 2. Effect Controls discovered live on the layer
+    // 2. Effect Controls discovered live on the layer (+ auto-provisionable typography controls)
     var fx = null;
     try { fx = textLayer.property("ADBE Effect Parade"); } catch (_eFx) {}
 
-    // Auto-provisionable Font Size slider for plain or legacy layers lacking "Font Size" effect
-    if (textProp && (!fx || !findEffectControl(fx, "Font Size"))) {
-        controls.push({
-            id: "fx:Font Size",
-            layerIndex: textLayer.index,
-            group: "text",
-            kind: "fontSize",
-            effectName: "Font Size",
-            label: "Font Size",
-            defaultEgpLabel: "Font Size",
-            bundle: "essential",
-            alreadyInEgp: _mogrtInArray(egpNames, "Font Size")
-        });
+    // Auto-provisionable typography controls for plain or legacy layers
+    var autoTypoSpecs = [
+        { name: "Font Size", kind: "fontSize", label: "Font Size", egp: "Font Size", bundle: "essential" },
+        { name: "Text Color", kind: "textColor", label: "Text Color", egp: "Text Color", bundle: "essential" },
+        { name: "Tracking", kind: "tracking", label: "Tracking", egp: "Letter Spacing", bundle: "pro" },
+        { name: "Line Spacing", kind: "leading", label: "Line Space", egp: "Line Spacing", bundle: "pro" }
+    ];
+    if (textProp) {
+        for (var ai = 0; ai < autoTypoSpecs.length; ai++) {
+            var aSpec = autoTypoSpecs[ai];
+            if (!fx || !findEffectControl(fx, aSpec.name)) {
+                controls.push({
+                    id: "fx:" + aSpec.name,
+                    layerIndex: textLayer.index,
+                    group: "text",
+                    kind: aSpec.kind,
+                    effectName: aSpec.name,
+                    label: aSpec.label,
+                    defaultEgpLabel: aSpec.egp,
+                    bundle: aSpec.bundle,
+                    alreadyInEgp: _mogrtInArray(egpNames, aSpec.egp) || _mogrtInArray(egpNames, aSpec.name)
+                });
+            }
+        }
     }
 
     function collectEffects(catalog, groupKey) {
@@ -337,6 +448,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
                 label: spec.label,
                 defaultEgpLabel: spec.egp,
                 bundle: spec.bundle,
+                isDropdownEligible: !!MOGRT_DROPDOWN_SPECS[spec.name],
                 alreadyInEgp: _mogrtInArray(egpNames, spec.egp) || _mogrtInArray(egpNames, spec.name)
             });
         }
@@ -380,7 +492,118 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
     return controls;
 }
 
-function _mogrtResolvePropertyOnComp(comp, item) {
+function _mogrtEnsureTypographyExpression(layer, fx) {
+    try {
+        var tp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (!tp || !tp.canSetExpression) return;
+        var curExpr = String(tp.expression || "");
+        if (!curExpr) {
+            tp.expression = MOGRT_PLAIN_STYLE_EXPR;
+        } else if (curExpr.indexOf('"Line Spacing"') === -1 && findEffectControl(fx, "TW Auto") && typeof buildSourceTextExpr === "function") {
+            tp.expression = buildSourceTextExpr();
+        }
+    } catch (_eET) {}
+}
+
+function _mogrtEnsureDropdownProxy(layer, fx, effName, sliderProp) {
+    var spec = MOGRT_DROPDOWN_SPECS[effName];
+    if (!spec || !fx || !sliderProp) return sliderProp;
+    try {
+        var curVal = Math.round(Number(sliderProp.value) || 0);
+        if (spec.skipIfNegative && curVal < 0) return sliderProp;
+
+        var existing = findEffectControl(fx, spec.menuName);
+        if (existing) {
+            return existing.property(1);
+        }
+
+        // VERIFIED AE 25.3.2 API ORDER:
+        // 1. Add ADBE Dropdown Control
+        // 2. Call setPropertyParameters(items) FIRST (returns refreshed menu property!)
+        // 3. Rename newMenu.parentProperty.name AFTER setPropertyParameters
+        // 4. Set value & wire underlying slider expression to the dropdown
+        var dd = fx.addProperty("ADBE Dropdown Control");
+        var newMenu = dd.property(1).setPropertyParameters(spec.items);
+        var ddGroup = newMenu.parentProperty;
+        ddGroup.name = spec.menuName;
+        var freshMenu = ddGroup.property(1);
+
+        var ddIdx = curVal + spec.offset;
+        if (ddIdx < 1) ddIdx = 1;
+        if (ddIdx > spec.items.length) ddIdx = spec.items.length;
+        freshMenu.setValue(ddIdx);
+
+        // Re-fetch slider property safely after effect parade mutation
+        var freshSliderEff = findEffectControl(fx, effName);
+        if (freshSliderEff && freshSliderEff.property(1) && freshSliderEff.property(1).canSetExpression) {
+            var offsetCode = (spec.offset > 0) ? (" - " + spec.offset) : ((spec.offset < 0) ? (" + " + (-spec.offset)) : "");
+            freshSliderEff.property(1).expression = 'effect("' + spec.menuName + '")(1).value' + offsetCode + ';';
+        }
+
+        return freshMenu;
+    } catch (_eDD) {
+        return sliderProp;
+    }
+}
+
+function _mogrtProvisionControlOnComp(comp, item, useDropdowns) {
+    if (!comp || !item) return;
+    var idx = parseInt(item.layerIndex, 10);
+    if (isNaN(idx) || idx < 1 || idx > comp.numLayers) return;
+    var layer = null;
+    try { layer = comp.layer(idx); } catch (_eL) { return; }
+    if (!layer) return;
+
+    if (item.kind === "textColor") {
+        try {
+            var fxTC = layer.property("ADBE Effect Parade");
+            if (!findEffectControl(fxTC, "Text Color")) {
+                var animsTC = layer.property("ADBE Text Properties").property("ADBE Text Animators");
+                if (typeof syncTextColorAnimator === "function") {
+                    syncTextColorAnimator(layer, animsTC, fxTC, null);
+                } else {
+                    addColor(fxTC, "Text Color", [1, 1, 1]);
+                }
+            }
+        } catch (_eTCProv) {}
+        return;
+    }
+
+    if (item.kind === "fontSize" || item.kind === "tracking" || item.kind === "leading") {
+        try {
+            var fxTyp = layer.property("ADBE Effect Parade");
+            var tpTyp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+            var effName = (item.kind === "fontSize") ? "Font Size" : ((item.kind === "tracking") ? "Tracking" : "Line Spacing");
+            if (!findEffectControl(fxTyp, effName)) {
+                var initVal = 0;
+                try {
+                    var docTyp = tpTyp.valueAtTime(comp.time, true);
+                    if (item.kind === "fontSize") initVal = (docTyp && docTyp.fontSize > 0) ? Math.round(docTyp.fontSize) : 60;
+                    else if (item.kind === "tracking") initVal = (docTyp && !isNaN(docTyp.tracking)) ? Math.round(docTyp.tracking) : 0;
+                    else if (item.kind === "leading") initVal = (docTyp && !docTyp.autoLeading && docTyp.leading > 0) ? Math.round(docTyp.leading) : 0;
+                } catch (_eRT) { initVal = (item.kind === "fontSize") ? 60 : 0; }
+                addSlider(fxTyp, effName, initVal);
+            }
+            _mogrtEnsureTypographyExpression(layer, layer.property("ADBE Effect Parade"));
+        } catch (_eTypProv) {}
+        return;
+    }
+
+    if (item.kind === "effect" && useDropdowns) {
+        try {
+            var eName = String(item.effectName || "");
+            if (MOGRT_DROPDOWN_SPECS[eName]) {
+                var fxDD = layer.property("ADBE Effect Parade");
+                var effDD = findEffectControl(fxDD, eName);
+                if (effDD && effDD.property(1)) {
+                    _mogrtEnsureDropdownProxy(layer, fxDD, eName, effDD.property(1));
+                }
+            }
+        } catch (_eDDP) {}
+    }
+}
+
+function _mogrtResolvePropertyOnComp(comp, item, useDropdowns) {
     if (!comp || !item) return null;
     var idx = parseInt(item.layerIndex, 10);
     if (isNaN(idx) || idx < 1 || idx > comp.numLayers) return null;
@@ -393,35 +616,29 @@ function _mogrtResolvePropertyOnComp(comp, item) {
             return layer.property("ADBE Text Properties").property("ADBE Text Document");
         } catch (_eST) { return null; }
     }
-    if (item.kind === "fontSize") {
+    if (item.kind === "textColor") {
         try {
-            var fxFs = layer.property("ADBE Effect Parade");
-            var effFs = findEffectControl(fxFs, "Font Size");
-            var tpFs = layer.property("ADBE Text Properties").property("ADBE Text Document");
-            if (!effFs) {
-                var initFs = 60;
-                try {
-                    var docFs = tpFs.valueAtTime(comp.time, true);
-                    if (docFs && docFs.fontSize > 0) initFs = Math.round(docFs.fontSize);
-                } catch (_eReadFs) {}
-                effFs = addSlider(fxFs, "Font Size", initFs);
-            }
-            // Ensure Source Text expression respects "Font Size" Slider cleanly (both plain & legacy TW layers)
-            if (tpFs && tpFs.canSetExpression) {
-                var curExpr = String(tpFs.expression || "");
-                if (!curExpr) {
-                    tpFs.expression = 'var fs = 0; try { fs = effect("Font Size")(1).value; } catch(e) {} if (fs > 0 && typeof style !== "undefined" && style && typeof style.setFontSize === "function") { style.setFontSize(Math.max(1, fs)).setText(value); } else { value; }';
-                } else if (curExpr.indexOf('"Font Size"') === -1 && findEffectControl(fxFs, "TW Auto") && typeof buildSourceTextExpr === "function") {
-                    tpFs.expression = buildSourceTextExpr();
-                }
-            }
-            return effFs ? effFs.property(1) : null;
-        } catch (_eFSProv) { return null; }
+            var effTC = findEffectControl(layer.property("ADBE Effect Parade"), "Text Color");
+            return effTC ? effTC.property(1) : null;
+        } catch (_eTC) { return null; }
+    }
+    if (item.kind === "fontSize" || item.kind === "tracking" || item.kind === "leading") {
+        try {
+            var effName = (item.kind === "fontSize") ? "Font Size" : ((item.kind === "tracking") ? "Tracking" : "Line Spacing");
+            var effTyp = findEffectControl(layer.property("ADBE Effect Parade"), effName);
+            return effTyp ? effTyp.property(1) : null;
+        } catch (_eTyp) { return null; }
     }
     if (item.kind === "effect") {
         try {
             var fx = layer.property("ADBE Effect Parade");
-            var eff = findEffectControl(fx, String(item.effectName || ""));
+            var eName = String(item.effectName || "");
+            if (useDropdowns && MOGRT_DROPDOWN_SPECS[eName]) {
+                var ddSpec = MOGRT_DROPDOWN_SPECS[eName];
+                var ddEff = findEffectControl(fx, ddSpec.menuName);
+                if (ddEff && ddEff.property(1)) return ddEff.property(1);
+            }
+            var eff = findEffectControl(fx, eName);
             return eff ? eff.property(1) : null;
         } catch (_eEF) { return null; }
     }
@@ -434,6 +651,128 @@ function _mogrtResolvePropertyOnComp(comp, item) {
         } catch (_eTF) { return null; }
     }
     return null;
+}
+
+/**
+ * إنشاء نسخة تصدير نظيفة تماماً (0 متحكمات EGP قديمة مضمونة 100%)
+ * - إذا كان الكومب الأصلي يحتوي 0 متحكمات EGP: يستخدم comp.duplicate() (سريع ومثالي).
+ * - إذا كان الكومب الأصلي يحتوي متحكمات EGP قديمة: ينشئ Comp جديداً نظيفاً وينسخ كل الطبقات
+ *   (مع فك القفل المؤقت للطبقات المقفلة كطبقة الصندوق Box ثم إعادة القفل) واستعادة كاملة لروابط Parenting و"Target Text"!
+ */
+function _mogrtCreateCleanCloneComp(comp, templateName) {
+    var existingCount = 0;
+    try { existingCount = comp.motionGraphicsTemplateControllerCount || 0; } catch (_eC) {}
+
+    if (existingCount === 0) {
+        var fastClone = comp.duplicate();
+        fastClone.name = templateName;
+        return { comp: fastClone, mode: "duplicate" };
+    }
+
+    // Record exact parenting, locked state & Target Text Layer Control indices before copyToComp
+    var parentMap = [];
+    var lockedMap = [];
+    var targetTextMap = [];
+    var i;
+    for (i = 1; i <= comp.numLayers; i++) {
+        var origLyr = comp.layer(i);
+        lockedMap[i] = !!origLyr.locked;
+
+        var pIdx = 0;
+        try { if (origLyr.parent) pIdx = origLyr.parent.index; } catch (_eP) { pIdx = 0; }
+        parentMap[i] = pIdx;
+
+        var ttIdx = 0;
+        try {
+            var fxL = origLyr.property("ADBE Effect Parade");
+            if (fxL) {
+                var ttEff = findEffectControl(fxL, "Target Text");
+                if (ttEff && ttEff.property(1)) {
+                    var ttVal = ttEff.property(1).value;
+                    if (ttVal > 0) ttIdx = Math.round(ttVal);
+                }
+            }
+        } catch (_eTT) { ttIdx = 0; }
+        targetTextMap[i] = ttIdx;
+    }
+
+    var fresh = app.project.items.addComp(
+        templateName,
+        comp.width,
+        comp.height,
+        comp.pixelAspect,
+        comp.duration,
+        comp.frameRate
+    );
+
+    try {
+        try { fresh.bgColor = comp.bgColor; } catch (_eBG) {}
+        try { fresh.motionBlur = comp.motionBlur; } catch (_eMB) {}
+        try { fresh.shutterAngle = comp.shutterAngle; } catch (_eSA) {}
+        try { fresh.shutterPhase = comp.shutterPhase; } catch (_eSP) {}
+        try { fresh.frameBlending = comp.frameBlending; } catch (_eFB) {}
+        try { fresh.workAreaStart = comp.workAreaStart; } catch (_eWS) {}
+        try { fresh.workAreaDuration = comp.workAreaDuration; } catch (_eWD) {}
+
+        // Copy layers in reverse stack order (unlocking temporarily for locked Box layers, restoring lock immediately)
+        for (i = comp.numLayers; i >= 1; i--) {
+            var srcLyr = comp.layer(i);
+            var wasLocked = lockedMap[i];
+            if (wasLocked) {
+                try { srcLyr.locked = false; } catch (_eUL) {}
+            }
+            try {
+                srcLyr.copyToComp(fresh);
+            } finally {
+                if (wasLocked) {
+                    try { srcLyr.locked = true; } catch (_eRL) {}
+                }
+            }
+        }
+
+        // Restore exact Parenting, Target Text links & locked state by 1-to-1 layer index
+        for (i = 1; i <= fresh.numLayers; i++) {
+            var newLyr = fresh.layer(i);
+            try { if (newLyr.locked) newLyr.locked = false; } catch (_eUN) {}
+            var savedP = parentMap[i];
+            if (savedP > 0 && savedP <= fresh.numLayers && savedP !== i) {
+                try { newLyr.parent = fresh.layer(savedP); } catch (_eRP) {}
+            }
+            var savedTT = targetTextMap[i];
+            if (savedTT > 0 && savedTT <= fresh.numLayers) {
+                try {
+                    var newFx = newLyr.property("ADBE Effect Parade");
+                    var newTTEff = newFx ? findEffectControl(newFx, "Target Text") : null;
+                    if (newTTEff && newTTEff.property(1)) {
+                        newTTEff.property(1).setValue(savedTT);
+                    }
+                } catch (_eRTT) {}
+            }
+            if (lockedMap[i]) {
+                try { newLyr.locked = true; } catch (_eRLN) {}
+            }
+        }
+
+        return { comp: fresh, mode: "zero-stale-rebuild" };
+    } catch (eRebuild) {
+        try { fresh.remove(); } catch (_eRmFail) {}
+        throw eRebuild;
+    }
+}
+
+function _mogrtComputePeakPosterTime(compDur, frameDur, regions) {
+    var fd = (frameDur > 0) ? frameDur : (1 / 25);
+    var maxT = Math.max(0, compDur - fd);
+    if (!regions) return Math.min(maxT, compDur * 0.5);
+    var inE = toFiniteNumber(regions.introEnd, 0);
+    var outS = toFiniteNumber(regions.outroStart, 0);
+    if (inE > 0 && outS > inE + fd) {
+        return Math.max(0, Math.min(maxT, (inE + outS) * 0.5));
+    }
+    if (inE > 0 && inE < maxT) {
+        return Math.max(0, Math.min(maxT, inE + Math.min(1.0, (maxT - inE) * 0.5)));
+    }
+    return Math.max(0, Math.min(maxT, compDur * 0.5));
 }
 
 function _mogrtApplyProtectedRegionsInternal(comp, regions) {
@@ -494,46 +833,58 @@ function _mogrtApplyProtectedRegionsInternal(comp, regions) {
     return appliedAny;
 }
 
-function _mogrtInjectControlsReverse(comp, controls) {
-    var resolved = [];
-    for (var i = 0; i < controls.length; i++) {
-        var item = controls[i];
-        var prop = _mogrtResolvePropertyOnComp(comp, item);
-        if (!prop) continue;
-        var canAdd = false;
-        try { canAdd = !!prop.canAddToMotionGraphicsTemplate(comp); } catch (_eC) { canAdd = false; }
-        if (!canAdd) continue;
-        var label = txTrim(String(item.egpLabel || item.label || item.effectName || "Control"));
-        if (!label) label = "Control";
-        resolved.push({ prop: prop, label: label });
+function _mogrtInjectControlsReverse(comp, controls, useDropdowns) {
+    // PASS 1: Provision all effects & Dropdown proxies FIRST so ADBE Effect Parade
+    // mutations cannot invalidate Property handles cached during Pass 2!
+    for (var p = 0; p < controls.length; p++) {
+        _mogrtProvisionControlOnComp(comp, controls[p], useDropdowns);
     }
 
+    // PASS 2: Fresh property lookup & REVERSE-ORDER EGP injection (AE prepends at index 1)
     var addedCount = 0;
-    var skippedCount = controls.length - resolved.length;
+    var skippedCount = 0;
+    var dropdownCount = 0;
 
-    // CRITICAL VERIFIED AE 25.3.2 BEHAVIOR:
-    // addToMotionGraphicsTemplateAs() PREPENDS each new controller at index 1.
-    // Injecting in REVERSE order guarantees top-to-bottom Premiere Pro ordering!
-    for (var r = resolved.length - 1; r >= 0; r--) {
-        var entry = resolved[r];
+    for (var r = controls.length - 1; r >= 0; r--) {
+        var item = controls[r];
+        var prop = _mogrtResolvePropertyOnComp(comp, item, useDropdowns);
+        if (!prop) {
+            skippedCount++;
+            continue;
+        }
+        var canAdd = false;
+        try { canAdd = !!prop.canAddToMotionGraphicsTemplate(comp); } catch (_eC) { canAdd = false; }
+        if (!canAdd) {
+            skippedCount++;
+            continue;
+        }
+        var label = txTrim(String(item.egpLabel || item.label || item.effectName || "Control"));
+        if (!label) label = "Control";
+
         var ok = false;
         try {
-            if (typeof entry.prop.addToMotionGraphicsTemplateAs === "function") {
-                ok = !!entry.prop.addToMotionGraphicsTemplateAs(comp, entry.label);
+            if (typeof prop.addToMotionGraphicsTemplateAs === "function") {
+                ok = !!prop.addToMotionGraphicsTemplateAs(comp, label);
             } else {
-                ok = !!entry.prop.addToMotionGraphicsTemplate(comp);
+                ok = !!prop.addToMotionGraphicsTemplate(comp);
                 if (ok && typeof comp.setMotionGraphicsControllerName === "function") {
-                    try { comp.setMotionGraphicsControllerName(1, entry.label); } catch (_eRn) {}
+                    try { comp.setMotionGraphicsControllerName(1, label); } catch (_eRn) {}
                 }
             }
         } catch (_eAdd) {
             ok = false;
         }
-        if (ok) addedCount++;
-        else skippedCount++;
+        if (ok) {
+            addedCount++;
+            if (useDropdowns && item.kind === "effect" && MOGRT_DROPDOWN_SPECS[item.effectName]) {
+                dropdownCount++;
+            }
+        } else {
+            skippedCount++;
+        }
     }
 
-    return { addedCount: addedCount, skippedCount: skippedCount };
+    return { addedCount: addedCount, skippedCount: skippedCount, dropdownCount: dropdownCount };
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -541,7 +892,7 @@ function _mogrtInjectControlsReverse(comp, controls) {
 // ═══════════════════════════════════════════════════════════════════
 
 /**
- * 1. فحص الكومبوزيشن النشط وطبقات TEXTORO لإعداد تبويب MOGRT
+ * 1. فحص الكومبوزيشن النشط وطبقات TEXTORO لإعداد تبويب MOGRT (Preflight v2)
  */
 function inspectCompForMogrt(argsJson) {
     try {
@@ -555,19 +906,25 @@ function inspectCompForMogrt(argsJson) {
 
         var exprEngine = "";
         try { exprEngine = String(app.project.expressionEngine || ""); } catch (_eEE) {}
+        var projectSavedOk = false;
+        try { projectSavedOk = !!(app.project && app.project.file && app.project.file.exists); } catch (_ePS) {}
+
+        var compDur = Number(comp.duration) || 10;
+        var frameDur = Number(comp.frameDuration) || (1 / 25);
 
         var layers = [];
         var liveTextIssues = [];
         var rtlIssues = [];
+        var manualLockBoxIssues = [];
+        var outOfBoundsIssues = [];
         var exprErrorDetails = [];
         var totalExprErrors = 0;
         var dormantAnimatorsOk = true;
 
-        var sugInStart = -1;
-        var sugInEnd = -1;
+        var sugInEnd = 0;
         var sugOutStart = -1;
-        var sugOutEnd = -1;
-        var hasSuggestedMarkers = false;
+        var hasInMarkers = false;
+        var hasOutMarkers = false;
 
         for (var i = 1; i <= comp.numLayers; i++) {
             var lyr = comp.layer(i);
@@ -579,6 +936,8 @@ function inspectCompForMogrt(argsJson) {
 
             var hasLiveCtrl = false;
             var liveVal = true;
+            var twAutoVal = true;
+            var lockBoxVal = false;
             var hasTWCtrl = !!(fx && findEffectControl(fx, "TW Auto"));
             var hasBoxCtrl = !!(fx && (findEffectControl(fx, "Fill Color") || findEffectControl(fx, "Padding Left")));
             var hasMotCtrl = !!(fx && findEffectControl(fx, "Motion In Start"));
@@ -588,6 +947,14 @@ function inspectCompForMogrt(argsJson) {
                 if (liveEff) {
                     hasLiveCtrl = true;
                     try { liveVal = (liveEff.property(1).value >= 0.5); } catch (_eLV) {}
+                }
+                var autoEff = findEffectControl(fx, "TW Auto");
+                if (autoEff) {
+                    try { twAutoVal = (autoEff.property(1).value >= 0.5); } catch (_eAV) {}
+                }
+                var lockEff = findEffectControl(fx, "Lock Box Size");
+                if (lockEff) {
+                    try { lockBoxVal = (lockEff.property(1).value >= 0.5); } catch (_eLK) {}
                 }
             }
 
@@ -632,17 +999,29 @@ function inspectCompForMogrt(argsJson) {
             if (!rtlInfo.rtlReady) {
                 rtlIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
+            if (isTW && isBox && !twAutoVal && lockBoxVal) {
+                manualLockBoxIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
+            }
 
-            var bounds = _mogrtReadLayerMarkerBounds(lyr);
+            // Compute marker bounds + Spring Physics settling tail for Broadcast Responsive Design — Time
+            var bounds = _mogrtReadLayerMarkerBounds(lyr, compDur);
+            if (bounds.markersOutOfBounds) {
+                outOfBoundsIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
+            }
             if (bounds.hasIn) {
-                if (!hasSuggestedMarkers || sugInStart < 0 || bounds.inStart < sugInStart) sugInStart = bounds.inStart;
-                if (bounds.inEnd > sugInEnd) sugInEnd = bounds.inEnd;
-                hasSuggestedMarkers = true;
+                var layerInEnd = bounds.inEnd;
+                var springSettle = _mogrtEstimateSpringSettle(fx);
+                if (springSettle > 0) {
+                    var mStartBase = (bounds.mInStart >= 0) ? bounds.mInStart : Math.max(0, bounds.inStart);
+                    var settleEnd = mStartBase + springSettle;
+                    if (settleEnd > layerInEnd) layerInEnd = settleEnd;
+                }
+                if (layerInEnd > sugInEnd) sugInEnd = layerInEnd;
+                hasInMarkers = true;
             }
             if (bounds.hasOut) {
                 if (sugOutStart < 0 || bounds.outStart < sugOutStart) sugOutStart = bounds.outStart;
-                if (bounds.outEnd > sugOutEnd) sugOutEnd = bounds.outEnd;
-                hasSuggestedMarkers = true;
+                hasOutMarkers = true;
             }
 
             var controls = _mogrtBuildLayerControls(comp, lyr, egpNames);
@@ -669,27 +1048,43 @@ function inspectCompForMogrt(argsJson) {
             });
         }
 
+        // Broadcast Responsive Design — Time anchoring:
+        // Intro MUST start at 0.0s (prevents blank lead-in stretch in Premiere Pro)
+        // Outro MUST end at comp.duration (prevents dead tail stretch in Premiere Pro)
+        var finalInEnd = hasInMarkers ? Math.min(compDur, sugInEnd + frameDur) : 0;
+        var finalOutStart = hasOutMarkers ? Math.max(0, sugOutStart - frameDur) : 0;
+        var finalOutEnd = hasOutMarkers ? compDur : 0;
+        if (hasInMarkers && hasOutMarkers && finalInEnd >= finalOutStart) {
+            var splitT = (finalInEnd + finalOutStart) * 0.5;
+            finalInEnd = Math.max(frameDur, splitT - frameDur);
+            finalOutStart = Math.min(compDur - frameDur, splitT + frameDur);
+        }
+
         var existingRegions = _mogrtReadCompProtectedRegions(comp);
-        var compDur = Number(comp.duration) || 10;
         var suggestedRegions = {
-            hasMarkers: hasSuggestedMarkers,
-            introStart: (sugInStart >= 0) ? Math.max(0, sugInStart) : 0,
-            introEnd: (sugInEnd > 0) ? Math.min(compDur, sugInEnd) : 0,
-            outroStart: (sugOutStart >= 0) ? Math.max(0, sugOutStart) : 0,
-            outroEnd: (sugOutEnd > 0) ? Math.min(compDur, sugOutEnd) : 0
+            hasMarkers: (hasInMarkers || hasOutMarkers),
+            introStart: 0,
+            introEnd: finalInEnd,
+            outroStart: finalOutStart,
+            outroEnd: finalOutEnd
         };
+
+        var suggestedPosterTime = _mogrtComputePeakPosterTime(compDur, frameDur, suggestedRegions);
 
         var engineJsOk = (!exprEngine || exprEngine === "javascript-1.0");
         var liveTextOk = (liveTextIssues.length === 0);
         var rtlOk = (rtlIssues.length === 0);
         var exprErrorsOk = (totalExprErrors === 0);
+        var boxBoundsOk = (manualLockBoxIssues.length === 0 && outOfBoundsIssues.length === 0);
 
         return success("Comp inspected for MOGRT", {
             compName: comp.name,
             templateName: templateName,
             duration: compDur,
+            playheadTime: comp.time,
+            suggestedPosterTime: suggestedPosterTime,
             fps: comp.frameRate,
-            frameDuration: comp.frameDuration,
+            frameDuration: frameDur,
             width: comp.width,
             height: comp.height,
             expressionEngine: exprEngine || "javascript-1.0",
@@ -699,6 +1094,7 @@ function inspectCompForMogrt(argsJson) {
             suggestedRegions: suggestedRegions,
             layers: layers,
             preflight: {
+                projectSavedOk: projectSavedOk,
                 liveTextOk: liveTextOk,
                 liveTextIssues: liveTextIssues,
                 exprErrorsOk: exprErrorsOk,
@@ -708,6 +1104,9 @@ function inspectCompForMogrt(argsJson) {
                 rtlOk: rtlOk,
                 rtlIssues: rtlIssues,
                 engineJsOk: engineJsOk,
+                boxBoundsOk: boxBoundsOk,
+                manualLockBoxIssues: manualLockBoxIssues,
+                outOfBoundsIssues: outOfBoundsIssues,
                 canAutoFix: (!liveTextOk || !rtlOk || !engineJsOk)
             }
         });
@@ -771,7 +1170,6 @@ function autoFixMogrtReadiness(argsJson) {
                             } catch (_eMk) {}
                             if (!stored) stored = getOriginalText(lyr) || "";
                             if (stored) {
-                                // Safely write real text to TextDocument while preserving expression
                                 enforceTextDocumentProperties(lyr, { text: stored, applyTextColor: false });
                             }
                             liveEff.property(1).setValue(1);
@@ -852,14 +1250,15 @@ function pushToEssentialGraphics(argsJson) {
         var templateName = txTrim(String(args.templateName || comp.name || "TEXTORO_Template"));
 
         app.beginUndoGroup("TEXTORO: Push to Essential Graphics");
-        var injectRes = { addedCount: 0, skippedCount: 0 };
+        var injectRes = { addedCount: 0, skippedCount: 0, dropdownCount: 0 };
         var regionsApplied = false;
         try {
             try { comp.motionGraphicsTemplateName = templateName; } catch (_eTN) {}
             if (args.protectedRegions && args.protectedRegions.enabled) {
                 regionsApplied = _mogrtApplyProtectedRegionsInternal(comp, args.protectedRegions);
             }
-            injectRes = _mogrtInjectControlsReverse(comp, controls);
+            // Keep original comp clean (no proxy dropdown mutations on Push unless explicitly requested)
+            injectRes = _mogrtInjectControlsReverse(comp, controls, args.useDropdowns === true);
         } finally {
             app.endUndoGroup();
         }
@@ -883,7 +1282,7 @@ function pushToEssentialGraphics(argsJson) {
 }
 
 /**
- * 5. تصدير .MOGRT نظيف عبر Clean Clone Export (لا يترك أي بقايا في الكومب الأصلي)
+ * 5. تصدير .MOGRT نظيف عبر True Zero-Stale Clean Clone + Dropdowns + Auto Poster Frame
  */
 function exportCleanMogrt(argsJson) {
     try {
@@ -897,8 +1296,26 @@ function exportCleanMogrt(argsJson) {
         var templateName = txTrim(String(args.templateName || comp.name || "TEXTORO_Template"));
         var safeBase = _mogrtSanitizeFilename(templateName);
         var useCleanClone = (args.cleanClone !== false);
+        var useDropdowns = (useCleanClone && args.useDropdowns !== false);
+        var posterMode = (args.posterMode === "playhead") ? "playhead" : "auto";
 
-        // 1. Resolve output path BEFORE duplicating anything
+        // 1. In interactive mode (no explicit outputPath), ensure project is saved first so AE doesn't abort export
+        if (!args.outputPath) {
+            var hasSavedFile = false;
+            try { hasSavedFile = !!(app.project && app.project.file && app.project.file.exists); } catch (_eSF) {}
+            if (!hasSavedFile) {
+                try {
+                    if (app.project && typeof app.project.saveWithDialog === "function") {
+                        var savedOk = app.project.saveWithDialog();
+                        if (!savedOk) {
+                            return JSON.stringify({ success: false, cancelled: true, error: "Save your After Effects project before exporting MOGRT" });
+                        }
+                    }
+                } catch (_eSD) {}
+            }
+        }
+
+        // 2. Resolve output path BEFORE duplicating anything
         var destFile = null;
         if (args.outputPath && String(args.outputPath).length > 0) {
             var rawOut = String(args.outputPath);
@@ -929,18 +1346,29 @@ function exportCleanMogrt(argsJson) {
         var destFsName = destFile.fsName;
         var exportComp = comp;
         var cloneComp = null;
+        var cloneMode = "direct";
         var tmpExportDir = null;
-        var injectRes = { addedCount: 0, skippedCount: 0 };
+        var injectRes = { addedCount: 0, skippedCount: 0, dropdownCount: 0 };
         var regionsApplied = false;
         var exportedOk = false;
         var rawExportRet = false;
         var cloneEgpNames = [];
+        var resolvedPosterTime = comp.time;
+        var origCompTime = comp.time;
 
-        app.beginUndoGroup("TEXTORO: Export MOGRT");
+        var startedUndo = false;
+        // NOTE (Verified AE 25.3.2): layer.copyToComp() throws if called inside an open Undo Group
+        // when layers have parenting/expressions. Clean Clone never mutates the original comp anyway,
+        // so only open an Undo Group for direct (non-clone) export.
+        if (!useCleanClone) {
+            app.beginUndoGroup("TEXTORO: Export MOGRT");
+            startedUndo = true;
+        }
         try {
             if (useCleanClone) {
-                cloneComp = comp.duplicate();
-                cloneComp.name = templateName;
+                var built = _mogrtCreateCleanCloneComp(comp, templateName);
+                cloneComp = built.comp;
+                cloneMode = built.mode;
                 exportComp = cloneComp;
             }
 
@@ -950,7 +1378,19 @@ function exportCleanMogrt(argsJson) {
                 regionsApplied = _mogrtApplyProtectedRegionsInternal(exportComp, args.protectedRegions);
             }
 
-            injectRes = _mogrtInjectControlsReverse(exportComp, controls);
+            // Compute & set Poster Frame for crisp Premiere Pro thumbnail preview
+            if (posterMode === "auto") {
+                if (args.posterTime !== undefined && args.posterTime !== null && !isNaN(Number(args.posterTime))) {
+                    resolvedPosterTime = Math.max(0, Math.min(Math.max(0, exportComp.duration - exportComp.frameDuration), Number(args.posterTime)));
+                } else {
+                    resolvedPosterTime = _mogrtComputePeakPosterTime(exportComp.duration, exportComp.frameDuration, args.protectedRegions);
+                }
+            } else {
+                resolvedPosterTime = origCompTime;
+            }
+            try { exportComp.time = resolvedPosterTime; } catch (_ePT) {}
+
+            injectRes = _mogrtInjectControlsReverse(exportComp, controls, useDropdowns);
             cloneEgpNames = _mogrtReadCompEgpNames(exportComp);
 
             if (typeof exportComp.exportAsMotionGraphicsTemplate !== "function") {
@@ -960,7 +1400,6 @@ function exportCleanMogrt(argsJson) {
             // VERIFIED AE 25.3.2 API BEHAVIOR:
             // exportAsMotionGraphicsTemplate(overwrite, folderPath) takes a DIRECTORY path
             // and writes "<motionGraphicsTemplateName>.mogrt" inside that folder.
-            // Opening the target comp in Essential Graphics ensures AE binds the right EGP context.
             try {
                 if (typeof exportComp.openInEssentialGraphics === "function") {
                     exportComp.openInEssentialGraphics();
@@ -997,6 +1436,9 @@ function exportCleanMogrt(argsJson) {
                 exportedOk = false;
             }
         } finally {
+            if (!useCleanClone) {
+                try { comp.time = origCompTime; } catch (_eRestT) {}
+            }
             if (cloneComp) {
                 try { cloneComp.remove(); } catch (_eRmClone) {}
             }
@@ -1009,7 +1451,9 @@ function exportCleanMogrt(argsJson) {
                     tmpExportDir.remove();
                 } catch (_eRmDir) {}
             }
-            app.endUndoGroup();
+            if (startedUndo) {
+                try { app.endUndoGroup(); } catch (_eEU) {}
+            }
         }
 
         var verifyFile = new File(destFsName);
@@ -1024,7 +1468,10 @@ function exportCleanMogrt(argsJson) {
                     path: destFsName,
                     apiReturned: rawExportRet,
                     cleanClone: useCleanClone,
+                    cloneMode: cloneMode,
+                    posterTime: resolvedPosterTime,
                     addedCount: injectRes.addedCount,
+                    dropdownCount: injectRes.dropdownCount,
                     regionsApplied: regionsApplied,
                     egpCount: cloneEgpNames.length,
                     egpNames: cloneEgpNames
@@ -1038,8 +1485,11 @@ function exportCleanMogrt(argsJson) {
             fileSize: fileSize,
             templateName: templateName,
             cleanClone: useCleanClone,
+            cloneMode: cloneMode,
+            posterTime: resolvedPosterTime,
             addedCount: injectRes.addedCount,
             skippedCount: injectRes.skippedCount,
+            dropdownCount: injectRes.dropdownCount,
             regionsApplied: regionsApplied,
             egpCount: cloneEgpNames.length,
             egpNames: cloneEgpNames
@@ -1066,4 +1516,4 @@ function openEssentialGraphics(argsJson) {
     }
 }
 
-_debugLog("[TEXTORO] MogrtManager module loaded successfully!");
+_debugLog("[TEXTORO] MogrtManager v2.0 loaded successfully!");

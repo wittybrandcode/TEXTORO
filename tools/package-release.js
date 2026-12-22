@@ -201,6 +201,17 @@ for (const m of refTags) {
     }
 }
 
+// Gate D: Every local <script src> and <link href> in dist/TEXTORO/index.html must exist inside dist/TEXTORO
+const stagedHtml = fs.readFileSync(path.join(STAGE_DIR, 'index.html'), 'utf8');
+for (const m of stagedHtml.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+)"/gi)) {
+    const rawRef = m[1].trim().split('?')[0].split('#')[0];
+    if (!rawRef || /^(?:https?:|data:|mailto:)/i.test(rawRef)) continue;
+    const relRef = rawRef.replace(/^\.\//, '');
+    if (!fs.existsSync(path.join(STAGE_DIR, relRef))) {
+        gateErrors.push('index.html referenced asset missing in bundle: ' + relRef);
+    }
+}
+
 if (gateErrors.length > 0) {
     console.error('[PACKAGE] FAILED release gates:');
     gateErrors.forEach((e) => console.error('  - ' + e));

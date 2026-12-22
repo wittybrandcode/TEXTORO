@@ -38,7 +38,15 @@
     align-items: center !important; 
     justify-content: center !important; 
     color: #10b981 !important; 
+    font-size: var(--icon-lg, 17px) !important;
     flex-shrink: 0 !important; 
+}
+
+.inspector-icon i,
+.soga-icon i,
+.studio-layer-icon i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .inspector-icon svg,
@@ -131,6 +139,13 @@
     stroke: #10b981 !important;
 }
 
+.studio-empty-state .empty-state-icon i,
+.inspector-empty .empty-state-icon i,
+.soga-empty .empty-state-icon i {
+    font-size: var(--icon-xl, 26px) !important;
+    line-height: 1 !important;
+}
+
 .studio-empty-state .empty-state-title,
 .inspector-empty .empty-state-title, .soga-empty .empty-state-title {
     font-size: 11px !important; 
@@ -181,6 +196,12 @@
 .soga-motion-tab svg {
     stroke: currentColor !important;
     flex-shrink: 0 !important;
+}
+
+.inspector-motion-tab i,
+.soga-motion-tab i {
+    font-size: var(--icon-sm, 14.5px) !important;
+    line-height: 1 !important;
 }
 
 .inspector-motion-tab:hover,

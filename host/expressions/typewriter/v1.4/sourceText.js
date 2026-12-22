@@ -261,8 +261,16 @@ if (showCursor == 1) {
 var outText = beforeText == 1 ? (cursor + spaces + visibleText) : (visibleText + spaces + cursor);
 var fontSizeCtrl = 0;
 try { fontSizeCtrl = effect("Font Size")(1).value; } catch(e) { fontSizeCtrl = 0; }
-if (fontSizeCtrl > 0 && typeof style !== "undefined" && style && typeof style.setFontSize === "function") {
-    style.setFontSize(Math.max(1, fontSizeCtrl)).setText(outText);
+var hasTrackCtrl = false, trackCtrl = 0;
+try { trackCtrl = effect("Tracking")(1).value; hasTrackCtrl = true; } catch(e) { hasTrackCtrl = false; }
+var leadCtrl = 0;
+try { leadCtrl = effect("Line Spacing")(1).value; } catch(e) { leadCtrl = 0; }
+if ((fontSizeCtrl > 0 || hasTrackCtrl || leadCtrl > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") {
+    var sObj = style;
+    if (fontSizeCtrl > 0 && typeof sObj.setFontSize === "function") sObj = sObj.setFontSize(Math.max(1, fontSizeCtrl));
+    if (hasTrackCtrl && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
+    if (leadCtrl > 0 && typeof sObj.setLeading === "function") sObj = sObj.setLeading(Math.max(1, leadCtrl));
+    sObj.setText(outText);
 } else {
     outText;
 }

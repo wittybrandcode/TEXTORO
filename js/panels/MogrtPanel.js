@@ -1,7 +1,7 @@
 /**
- * TEXTORO - MOGRT Builder Panel Module (Essential Graphics Studio)
- * واجهة بناء واختيار خصائص وتصدير قوالب الموغرت (.mogrt)
- * @version 1.1.0
+ * TEXTORO - MOGRT Builder Panel Module (Essential Graphics Studio v2.0)
+ * واجهة بناء واختيار وترتيب وتصدير قوالب الموغرت (.mogrt) مع حفظ الإعدادات لكل Comp
+ * @version 2.0.0
  */
 
 TEXTORO.Panels = TEXTORO.Panels || {};
@@ -14,12 +14,16 @@ TEXTORO.Panels.Mogrt = (function() {
         selectedLayerIndices: {},   // { layerIndex: true }
         selectedControls: {},       // { "layerIdx|ctrlId": true }
         customLabels: {},           // { "layerIdx|ctrlId": "Custom Premiere Label" }
+        customOrder: [],            // ordered list of "layerIdx|ctrlId" keys
         collapsedGroups: {},        // { "text"|"box"|"motion": true }
         activeBundle: 'standard',   // 'essential' | 'standard' | 'pro' | 'custom' | 'none'
         cleanClone: true,
+        useDropdowns: true,
+        posterMode: 'auto',         // 'auto' | 'playhead'
         regionsEnabled: false,
         regionsDirty: false,
         templateNameDirty: false,
+        userTouchedLayers: false,
         busy: false
     };
 
@@ -31,6 +35,45 @@ TEXTORO.Panels.Mogrt = (function() {
 
     function ctrlKey(layerIndex, ctrlId) {
         return String(layerIndex) + '|' + String(ctrlId);
+    }
+
+    function compProfileKey(compName) {
+        return 'mogrtProfiles.' + String(compName || 'default').replace(/[^A-Za-z0-9_\u0600-\u06FF-]/g, '_');
+    }
+
+    function saveCompProfile() {
+        if (!state.compData || !state.compData.compName) return;
+        if (!TEXTORO.State || !TEXTORO.State.Manager || typeof TEXTORO.State.Manager.set !== 'function') return;
+        try {
+            var nameEl = document.getElementById('mogrtTemplateName');
+            var profile = {
+                templateName: nameEl ? String(nameEl.value || '').trim() : '',
+                selectedLayerIndices: state.selectedLayerIndices,
+                selectedControls: state.selectedControls,
+                customLabels: state.customLabels,
+                customOrder: state.customOrder,
+                activeBundle: state.activeBundle,
+                cleanClone: state.cleanClone,
+                useDropdowns: state.useDropdowns,
+                posterMode: state.posterMode,
+                regionsEnabled: state.regionsEnabled,
+                introStart: getNumVal('mogrtIntroStart', 0),
+                introEnd: getNumVal('mogrtIntroEnd', 0),
+                outroStart: getNumVal('mogrtOutroStart', 0),
+                outroEnd: getNumVal('mogrtOutroEnd', 0)
+            };
+            TEXTORO.State.Manager.set(compProfileKey(state.compData.compName), profile);
+        } catch (_eSv) {}
+    }
+
+    function loadCompProfile(compName) {
+        if (!compName || !TEXTORO.State || !TEXTORO.State.Manager || typeof TEXTORO.State.Manager.get !== 'function') return null;
+        try {
+            var p = TEXTORO.State.Manager.get(compProfileKey(compName), null);
+            return (p && typeof p === 'object') ? p : null;
+        } catch (_eLd) {
+            return null;
+        }
     }
 
     function setStatus(type, msg) {
@@ -86,11 +129,50 @@ TEXTORO.Panels.Mogrt = (function() {
                     baseLabel: item.label,
                     defaultEgpLabel: prefix + item.defaultEgpLabel,
                     bundle: item.bundle,
+                    isDropdownEligible: !!item.isDropdownEligible,
                     alreadyInEgp: !!item.alreadyInEgp
                 });
             }
         }
+        // Apply user customOrder while preserving default order for any newly discovered controls
+        if (Array.isArray(state.customOrder) && state.customOrder.length > 0) {
+            var rank = {};
+            for (var r = 0; r < state.customOrder.length; r++) {
+                rank[state.customOrder[r]] = r;
+            }
+            list.sort(function(a, b) {
+                var ra = (rank[a.key] !== undefined) ? rank[a.key] : 99999;
+                var rb = (rank[b.key] !== undefined) ? rank[b.key] : 99999;
+                return ra - rb;
+            });
+        }
         return list;
+    }
+
+    function moveControlInGroup(groupKey, itemKey, delta) {
+        var visible = getVisibleControls();
+        var groupItems = visible.filter(function(it) { return it.group === groupKey; });
+        var idx = -1;
+        for (var i = 0; i < groupItems.length; i++) {
+            if (groupItems[i].key === itemKey) { idx = i; break; }
+        }
+        var targetIdx = idx + delta;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= groupItems.length) return;
+
+        // Build complete key list from current visible order and swap the two keys
+        var fullKeys = visible.map(function(it) { return it.key; });
+        var posA = fullKeys.indexOf(groupItems[idx].key);
+        var posB = fullKeys.indexOf(groupItems[targetIdx].key);
+        if (posA < 0 || posB < 0) return;
+
+        var tmp = fullKeys[posA];
+        fullKeys[posA] = fullKeys[posB];
+        fullKeys[posB] = tmp;
+
+        state.customOrder = fullKeys;
+        saveCompProfile();
+        renderControlsPicker();
+        setStatus('info', 'Reordered MOGRT control');
     }
 
     function isBundleMatch(itemBundle, targetBundle) {
@@ -115,6 +197,7 @@ TEXTORO.Panels.Mogrt = (function() {
         renderControlsPicker();
         updateSummaryPill();
         if (!silent) {
+            saveCompProfile();
             var count = Object.keys(state.selectedControls).length;
             setStatus('info', 'MOGRT bundle "' + bundleName + '" (' + count + ' controls)');
         }
@@ -131,6 +214,15 @@ TEXTORO.Panels.Mogrt = (function() {
             var btn = document.getElementById(map[k]);
             if (btn) btn.classList.toggle('active', state.activeBundle === k);
         });
+    }
+
+    function updateExportOptionButtonsUI() {
+        var bClone = document.getElementById('btnMogrtCleanClone');
+        var bDd = document.getElementById('btnMogrtDropdowns');
+        var bPost = document.getElementById('btnMogrtPosterAuto');
+        if (bClone) bClone.classList.toggle('active', !!state.cleanClone);
+        if (bDd) bDd.classList.toggle('active', !!state.useDropdowns);
+        if (bPost) bPost.classList.toggle('active', state.posterMode === 'auto');
     }
 
     function updateSummaryPill() {
@@ -194,12 +286,12 @@ TEXTORO.Panels.Mogrt = (function() {
             if (badges.childNodes.length > 0) btn.appendChild(badges);
 
             btn.addEventListener('click', function() {
+                state.userTouchedLayers = true;
                 if (state.selectedLayerIndices[lyr.index]) {
                     delete state.selectedLayerIndices[lyr.index];
                 } else {
                     state.selectedLayerIndices[lyr.index] = true;
                 }
-                // Re-apply current bundle cleanly if not custom
                 if (state.activeBundle !== 'custom') {
                     applyBundle(state.activeBundle, true);
                 } else {
@@ -207,6 +299,7 @@ TEXTORO.Panels.Mogrt = (function() {
                     updateSummaryPill();
                 }
                 renderTargetLayers();
+                saveCompProfile();
             });
 
             wrap.appendChild(btn);
@@ -228,6 +321,7 @@ TEXTORO.Panels.Mogrt = (function() {
                 } else {
                     state.customLabels[item.key] = cleaned;
                 }
+                saveCompProfile();
                 renderControlsPicker();
                 setStatus('info', 'MOGRT label updated: ' + (state.customLabels[item.key] || item.defaultEgpLabel));
             }
@@ -306,6 +400,7 @@ TEXTORO.Panels.Mogrt = (function() {
                 updateBundleButtonsUI();
                 renderControlsPicker();
                 updateSummaryPill();
+                saveCompProfile();
             });
             actions.appendChild(toggleBtn);
 
@@ -316,7 +411,7 @@ TEXTORO.Panels.Mogrt = (function() {
             var grid = document.createElement('div');
             grid.className = 'mogrt-chips-grid';
 
-            items.forEach(function(item) {
+            items.forEach(function(item, itemIdx) {
                 var isSelected = !!state.selectedControls[item.key];
                 var customName = state.customLabels[item.key] || '';
                 var displayEgp = customName || item.defaultEgpLabel;
@@ -328,7 +423,10 @@ TEXTORO.Panels.Mogrt = (function() {
                 chip.setAttribute('role', 'checkbox');
                 chip.setAttribute('aria-checked', isSelected ? 'true' : 'false');
                 chip.setAttribute('tabindex', '0');
-                chip.setAttribute('title', item.baseLabel + ' \u2192 Premiere: "' + displayEgp + '"' + (item.alreadyInEgp ? ' (Already in EGP)' : ''));
+                var tipParts = [item.baseLabel + ' \u2192 Premiere: "' + displayEgp + '"'];
+                if (item.isDropdownEligible && state.useDropdowns) tipParts.push('[Dropdown Menu]');
+                if (item.alreadyInEgp) tipParts.push('(In EGP)');
+                chip.setAttribute('title', tipParts.join(' '));
 
                 var left = document.createElement('span');
                 left.className = 'mogrt-chip-left';
@@ -350,6 +448,36 @@ TEXTORO.Panels.Mogrt = (function() {
 
                 var right = document.createElement('span');
                 right.className = 'mogrt-chip-right';
+
+                if (itemIdx > 0) {
+                    var upBtn = document.createElement('button');
+                    upBtn.type = 'button';
+                    upBtn.className = 'mogrt-chip-move';
+                    upBtn.setAttribute('title', 'Move earlier in Premiere Pro');
+                    var upIco = document.createElement('i');
+                    upIco.className = 'ph-bold ph-arrow-up';
+                    upBtn.appendChild(upIco);
+                    upBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        moveControlInGroup(meta.key, item.key, -1);
+                    });
+                    right.appendChild(upBtn);
+                }
+
+                if (itemIdx < items.length - 1) {
+                    var dnBtn = document.createElement('button');
+                    dnBtn.type = 'button';
+                    dnBtn.className = 'mogrt-chip-move';
+                    dnBtn.setAttribute('title', 'Move later in Premiere Pro');
+                    var dnIco = document.createElement('i');
+                    dnIco.className = 'ph-bold ph-arrow-down';
+                    dnBtn.appendChild(dnIco);
+                    dnBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        moveControlInGroup(meta.key, item.key, 1);
+                    });
+                    right.appendChild(dnBtn);
+                }
 
                 var renameBtn = document.createElement('button');
                 renameBtn.type = 'button';
@@ -383,6 +511,7 @@ TEXTORO.Panels.Mogrt = (function() {
                     updateBundleButtonsUI();
                     renderControlsPicker();
                     updateSummaryPill();
+                    saveCompProfile();
                 }
 
                 chip.addEventListener('click', toggleChip);
@@ -417,7 +546,27 @@ TEXTORO.Panels.Mogrt = (function() {
             return;
         }
 
+        var projectSavedOk = (pf.projectSavedOk !== false);
+        var boxBoundsOk = (pf.boxBoundsOk !== false);
+        var boxWarnTip = 'Dynamic box & marker bounds verified within comp duration';
+        if (!boxBoundsOk) {
+            var parts = [];
+            if (pf.manualLockBoxIssues && pf.manualLockBoxIssues.length > 0) {
+                parts.push('TW Auto=OFF + Lock Box Size=ON will not resize dynamically in Premiere Pro');
+            }
+            if (pf.outOfBoundsIssues && pf.outOfBoundsIssues.length > 0) {
+                parts.push('Markers extend beyond composition duration');
+            }
+            boxWarnTip = parts.join(' | ');
+        }
+
         var rows = [
+            {
+                label: 'Project Saved (.aep)',
+                status: projectSavedOk ? 'ok' : 'warn',
+                badge: projectSavedOk ? 'SAVED' : 'UNSAVED',
+                tip: projectSavedOk ? 'After Effects project is saved on disk (ready for MOGRT export)' : 'Save your .aep project before exporting .mogrt (you will be prompted on export)'
+            },
             {
                 label: 'Live Text Editable',
                 status: pf.liveTextOk ? 'ok' : 'warn',
@@ -441,6 +590,12 @@ TEXTORO.Panels.Mogrt = (function() {
                 status: pf.rtlOk ? 'ok' : 'warn',
                 badge: pf.rtlOk ? 'READY' : (pf.rtlIssues.length + ' FIX'),
                 tip: pf.rtlOk ? 'Universal Type Engine & RTL verified' : 'Arabic layer requires Universal Type Engine + RTL direction'
+            },
+            {
+                label: 'Dynamic Box & Timing',
+                status: boxBoundsOk ? 'ok' : 'warn',
+                badge: boxBoundsOk ? 'READY' : 'CHECK',
+                tip: boxWarnTip
             }
         ];
 
@@ -540,8 +695,31 @@ TEXTORO.Panels.Mogrt = (function() {
         return (state.compData && state.compData.templateName) ? state.compData.templateName : 'TEXTORO_Template';
     }
 
+    function selectDefaultLayers(layers) {
+        var nextLayerSel = {};
+        var anySelected = false;
+        for (var i = 0; i < layers.length; i++) {
+            if (layers[i].selected) {
+                nextLayerSel[layers[i].index] = true;
+                anySelected = true;
+            }
+        }
+        if (!anySelected) {
+            for (var j = 0; j < layers.length; j++) {
+                if (layers[j].isTextoro) {
+                    nextLayerSel[layers[j].index] = true;
+                    anySelected = true;
+                }
+            }
+        }
+        if (!anySelected && layers.length > 0) {
+            nextLayerSel[layers[0].index] = true;
+        }
+        return nextLayerSel;
+    }
+
     /**
-     * Refresh active comp & TEXTORO layers from After Effects
+     * Refresh active comp & TEXTORO layers from After Effects (preserving saved per-comp profiles!)
      */
     function refresh(silent) {
         if (!TEXTORO.HostBridge) return;
@@ -560,45 +738,88 @@ TEXTORO.Panels.Mogrt = (function() {
             var compChanged = (prevCompName !== res.data.compName);
             state.compData = res.data;
 
-            // Populate template name when comp changes or untouched
-            var nameInput = document.getElementById('mogrtTemplateName');
-            if (nameInput && (compChanged || !state.templateNameDirty || !nameInput.value.trim())) {
-                nameInput.value = res.data.templateName || res.data.compName || 'TEXTORO_Template';
-                state.templateNameDirty = false;
-            }
-
-            // Initialize target layer selection: prefer AE-selected text layers, else TEXTORO layers, else first text layer
             var layers = Array.isArray(res.data.layers) ? res.data.layers : [];
-            var nextLayerSel = {};
-            var anySelected = false;
-            for (var i = 0; i < layers.length; i++) {
-                if (layers[i].selected) {
-                    nextLayerSel[layers[i].index] = true;
-                    anySelected = true;
-                }
-            }
-            if (!anySelected) {
-                for (var j = 0; j < layers.length; j++) {
-                    if (layers[j].isTextoro) {
-                        nextLayerSel[layers[j].index] = true;
-                        anySelected = true;
-                    }
-                }
-            }
-            if (!anySelected && layers.length > 0) {
-                nextLayerSel[layers[0].index] = true;
-            }
-            state.selectedLayerIndices = nextLayerSel;
+            var validIndices = {};
+            for (var v = 0; v < layers.length; v++) validIndices[layers[v].index] = true;
 
-            if (compChanged || !state.regionsDirty) {
-                syncRegionsFromComp(false);
-            }
+            var nameInput = document.getElementById('mogrtTemplateName');
+            var savedProfile = compChanged ? loadCompProfile(res.data.compName) : null;
 
-            if (compChanged || state.activeBundle !== 'custom') {
-                applyBundle(state.activeBundle === 'custom' ? 'standard' : state.activeBundle, true);
+            if (compChanged && savedProfile) {
+                // Restore persistent per-comp MOGRT profile cleanly
+                state.selectedLayerIndices = {};
+                if (savedProfile.selectedLayerIndices) {
+                    Object.keys(savedProfile.selectedLayerIndices).forEach(function(k) {
+                        if (validIndices[k]) state.selectedLayerIndices[k] = true;
+                    });
+                }
+                if (Object.keys(state.selectedLayerIndices).length === 0) {
+                    state.selectedLayerIndices = selectDefaultLayers(layers);
+                }
+                state.selectedControls = savedProfile.selectedControls || {};
+                state.customLabels = savedProfile.customLabels || {};
+                state.customOrder = Array.isArray(savedProfile.customOrder) ? savedProfile.customOrder : [];
+                state.activeBundle = savedProfile.activeBundle || 'standard';
+                state.cleanClone = (savedProfile.cleanClone !== false);
+                state.useDropdowns = (savedProfile.useDropdowns !== false);
+                state.posterMode = (savedProfile.posterMode === 'playhead') ? 'playhead' : 'auto';
+                state.regionsEnabled = !!savedProfile.regionsEnabled;
+                state.userTouchedLayers = true;
+                state.regionsDirty = true;
+                if (nameInput) {
+                    nameInput.value = savedProfile.templateName || res.data.templateName || res.data.compName || 'TEXTORO_Template';
+                }
+                setNumVal('mogrtIntroStart', savedProfile.introStart || 0);
+                setNumVal('mogrtIntroEnd', savedProfile.introEnd || 0);
+                setNumVal('mogrtOutroStart', savedProfile.outroStart || 0);
+                setNumVal('mogrtOutroEnd', savedProfile.outroEnd || 0);
+                var chkR = document.getElementById('chkMogrtRegions');
+                if (chkR) chkR.checked = !!state.regionsEnabled;
+                updateRegionsDisabledUI();
+                updateExportOptionButtonsUI();
+                updateBundleButtonsUI();
+                if (state.activeBundle !== 'custom') {
+                    applyBundle(state.activeBundle, true);
+                } else {
+                    renderControlsPicker();
+                    updateSummaryPill();
+                }
             } else {
-                renderControlsPicker();
-                updateSummaryPill();
+                // First time seeing this comp OR routine same-comp refresh
+                if (compChanged) {
+                    state.userTouchedLayers = false;
+                    state.regionsDirty = false;
+                    state.templateNameDirty = false;
+                    state.customLabels = {};
+                    state.customOrder = [];
+                }
+
+                if (nameInput && (compChanged || !state.templateNameDirty || !nameInput.value.trim())) {
+                    nameInput.value = res.data.templateName || res.data.compName || 'TEXTORO_Template';
+                    state.templateNameDirty = false;
+                }
+
+                // Prune deleted layer indices; only auto-reset layer selection if user hasn't manually picked layers
+                var kept = {};
+                Object.keys(state.selectedLayerIndices).forEach(function(k) {
+                    if (validIndices[k]) kept[k] = true;
+                });
+                if (!state.userTouchedLayers || Object.keys(kept).length === 0) {
+                    state.selectedLayerIndices = selectDefaultLayers(layers);
+                } else {
+                    state.selectedLayerIndices = kept;
+                }
+
+                if (compChanged || !state.regionsDirty) {
+                    syncRegionsFromComp(false);
+                }
+
+                if (compChanged || state.activeBundle !== 'custom') {
+                    applyBundle(state.activeBundle === 'custom' ? 'standard' : state.activeBundle, true);
+                } else {
+                    renderControlsPicker();
+                    updateSummaryPill();
+                }
             }
 
             renderTargetLayers();
@@ -624,6 +845,21 @@ TEXTORO.Panels.Mogrt = (function() {
         });
     }
 
+    function applyRegions() {
+        if (state.busy) return;
+        state.busy = true;
+        TEXTORO.HostBridge.run('applyMogrtProtectedRegions', collectRegionsPayload(), function(res) {
+            state.busy = false;
+            if (!res || !res.success) {
+                setStatus('error', (res && res.error) ? res.error : 'Failed to apply Protected Regions');
+                return;
+            }
+            saveCompProfile();
+            setStatus('success', res.message || 'Protected regions applied');
+            refresh(true);
+        });
+    }
+
     function pushToEgp() {
         if (state.busy) return;
         var controls = collectControlsPayload();
@@ -632,6 +868,7 @@ TEXTORO.Panels.Mogrt = (function() {
             return;
         }
         state.busy = true;
+        saveCompProfile();
         setStatus('info', 'Pushing ' + controls.length + ' control(s) to Essential Graphics...');
         TEXTORO.HostBridge.run('pushToEssentialGraphics', {
             templateName: getTemplateName(),
@@ -657,12 +894,16 @@ TEXTORO.Panels.Mogrt = (function() {
             return;
         }
         state.busy = true;
+        saveCompProfile();
         setStatus('info', 'Exporting clean .MOGRT template...');
         TEXTORO.HostBridge.run('exportCleanMogrt', {
             templateName: getTemplateName(),
             controls: controls,
             protectedRegions: collectRegionsPayload(),
-            cleanClone: state.cleanClone
+            cleanClone: state.cleanClone,
+            useDropdowns: state.useDropdowns,
+            posterMode: state.posterMode,
+            posterTime: (state.posterMode === 'auto' && state.compData) ? state.compData.suggestedPosterTime : undefined
         }, function(res) {
             state.busy = false;
             if (!res) {
@@ -670,7 +911,7 @@ TEXTORO.Panels.Mogrt = (function() {
                 return;
             }
             if (res.cancelled) {
-                setStatus('info', 'MOGRT export cancelled');
+                setStatus('info', res.error || 'MOGRT export cancelled');
                 return;
             }
             if (!res.success) {
@@ -678,7 +919,8 @@ TEXTORO.Panels.Mogrt = (function() {
                 return;
             }
             var kb = (res.data && res.data.fileSize) ? (' (' + Math.max(1, Math.round(res.data.fileSize / 1024)) + ' KB)') : '';
-            setStatus('success', (res.message || 'MOGRT exported') + kb);
+            var ddNote = (res.data && res.data.dropdownCount > 0) ? (' \u00B7 ' + res.data.dropdownCount + ' Dropdowns') : '';
+            setStatus('success', (res.message || 'MOGRT exported') + kb + ddNote);
             refresh(true);
         });
     }
@@ -712,16 +954,38 @@ TEXTORO.Panels.Mogrt = (function() {
         if (nameInput) {
             nameInput.addEventListener('input', function() {
                 state.templateNameDirty = true;
+                saveCompProfile();
             });
         }
 
         var btnCleanClone = document.getElementById('btnMogrtCleanClone');
         if (btnCleanClone) {
-            btnCleanClone.classList.toggle('active', state.cleanClone);
             btnCleanClone.addEventListener('click', function() {
                 state.cleanClone = !state.cleanClone;
-                btnCleanClone.classList.toggle('active', state.cleanClone);
-                setStatus('info', state.cleanClone ? 'Clean Clone Export: ON (isolated .mogrt)' : 'Clean Clone Export: OFF (direct comp export)');
+                updateExportOptionButtonsUI();
+                saveCompProfile();
+                setStatus('info', state.cleanClone ? 'Zero-Stale Clean Clone: ON' : 'Clean Clone: OFF (direct comp export)');
+            });
+        }
+
+        var btnDropdowns = document.getElementById('btnMogrtDropdowns');
+        if (btnDropdowns) {
+            btnDropdowns.addEventListener('click', function() {
+                state.useDropdowns = !state.useDropdowns;
+                updateExportOptionButtonsUI();
+                renderControlsPicker();
+                saveCompProfile();
+                setStatus('info', state.useDropdowns ? 'Smart Premiere Dropdowns: ON' : 'Smart Premiere Dropdowns: OFF (raw sliders)');
+            });
+        }
+
+        var btnPosterAuto = document.getElementById('btnMogrtPosterAuto');
+        if (btnPosterAuto) {
+            btnPosterAuto.addEventListener('click', function() {
+                state.posterMode = (state.posterMode === 'auto') ? 'playhead' : 'auto';
+                updateExportOptionButtonsUI();
+                saveCompProfile();
+                setStatus('info', state.posterMode === 'auto' ? 'Poster Frame: Auto Peak Visible Frame' : 'Poster Frame: Current AE Playhead');
             });
         }
 
@@ -731,6 +995,7 @@ TEXTORO.Panels.Mogrt = (function() {
                 state.regionsEnabled = !!chkRegions.checked;
                 state.regionsDirty = true;
                 updateRegionsDisabledUI();
+                saveCompProfile();
             });
         }
 
@@ -739,14 +1004,23 @@ TEXTORO.Panels.Mogrt = (function() {
             btnSyncRegions.addEventListener('click', function() {
                 syncRegionsFromComp(true);
                 state.regionsDirty = true;
-                setStatus('info', 'Protected regions synced from TEXTORO markers');
+                saveCompProfile();
+                setStatus('info', 'Protected regions synced (Intro=0s, Outro=comp end)');
             });
+        }
+
+        var btnApplyRegions = document.getElementById('btnMogrtApplyRegions');
+        if (btnApplyRegions) {
+            btnApplyRegions.addEventListener('click', applyRegions);
         }
 
         ['mogrtIntroStart', 'mogrtIntroEnd', 'mogrtOutroStart', 'mogrtOutroEnd'].forEach(function(id) {
             var el = document.getElementById(id);
             if (el) {
-                el.addEventListener('change', function() { state.regionsDirty = true; });
+                el.addEventListener('change', function() {
+                    state.regionsDirty = true;
+                    saveCompProfile();
+                });
             }
         });
 
@@ -757,9 +1031,10 @@ TEXTORO.Panels.Mogrt = (function() {
     function init() {
         bindEvents();
         updateBundleButtonsUI();
+        updateExportOptionButtonsUI();
         updateRegionsDisabledUI();
         renderPreflight();
-        TEXTORO.log('MogrtPanel initialized');
+        TEXTORO.log('MogrtPanel v2.0 initialized');
     }
 
     return {
@@ -767,6 +1042,7 @@ TEXTORO.Panels.Mogrt = (function() {
         refresh: refresh,
         pushToEgp: pushToEgp,
         exportMogrt: exportMogrt,
+        applyRegions: applyRegions,
         openEgp: openEgp,
         applyBundle: applyBundle,
         autoFix: autoFix

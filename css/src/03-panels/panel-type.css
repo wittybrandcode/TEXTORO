@@ -28,8 +28,13 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: #8c8ca0;
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--icon-lg, 17px);
     transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tg button.tb i {
+    font-size: var(--icon-lg, 17px) !important;
+    line-height: 1 !important;
 }
 
 .tg button.tb:hover {
