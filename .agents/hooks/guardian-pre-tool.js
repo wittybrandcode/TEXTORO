@@ -109,7 +109,7 @@ function validate(toolName, relPath, text) {
     // 3. Enforce authorized repository topology on new file writes
     if (toolName === 'write_file') {
         if (!relPath.includes('/')) {
-            const allowedRootFiles = new Set(['index.html', 'README.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
+            const allowedRootFiles = new Set(['index.html', 'README.md', 'README.ar.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
             if (!allowedRootFiles.has(relPath)) {
                 return `Unauthorized root file "${relPath}". Place host code in host/modules/, expressions in host/expressions/, UI in js/, styles in css/src/, or dev scripts in tools/.`;
             }

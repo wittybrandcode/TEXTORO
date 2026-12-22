@@ -47,7 +47,7 @@ console.log('[SMOKE][guardian] Auditing TEXTORO Architecture Guardian & Methodol
 
 // 1. Authorized Repository Root Topology
 const ALLOWED_ROOT_DIRS = new Set(['.git', '.github', '.agents', 'assets', 'config', 'css', 'CSXS', 'dist', 'docs', 'host', 'js', 'tools']);
-const ALLOWED_ROOT_FILES = new Set(['index.html', 'README.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
+const ALLOWED_ROOT_FILES = new Set(['index.html', 'README.md', 'README.ar.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
 const unexpectedRoot = [];
 for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
     if (entry.isDirectory()) {

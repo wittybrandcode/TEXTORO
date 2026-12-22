@@ -58,7 +58,7 @@ const UNUSED_DEAD_REL_PATHS = new Set([
 const COPY_SPEC = [
     { type: 'file', rel: 'index.html' },
     { type: 'dir', rel: 'CSXS' },
-    { type: 'dir', rel: 'assets', filter: (rel) => !UNUSED_DEAD_REL_PATHS.has(rel) },
+    { type: 'dir', rel: 'assets', filter: (rel) => !UNUSED_DEAD_REL_PATHS.has(rel) && !/^assets\/readme-/i.test(rel) },
     { type: 'dir', rel: 'config', filter: (rel) => !/(^|\/)_schema\.json$/i.test(rel) && !UNUSED_DEAD_REL_PATHS.has(rel) },
     { type: 'file', rel: 'css/style.css' },
     { type: 'dir', rel: 'css/phosphor/bold', filter: (rel) => /\.(css|woff2)$/i.test(rel) },
@@ -75,6 +75,7 @@ const FORBIDDEN_PATTERNS = [
     /(^|\/)css\/(modules|src)(\/|$)/i,
     /(^|\/)css\/phosphor\/regular(\/|$)/i,
     /(^|\/)_schema\.json$/i,
+    /(^|\/)assets\/readme-/i,
     /\.md$/i,
     /\.(ttf|woff)$/i,
     /\.bak-/i,
