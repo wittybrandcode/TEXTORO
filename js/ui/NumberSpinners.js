@@ -60,17 +60,17 @@ TEXTORO.UI.NumberSpinners = (function() {
             var btnDown = actions.querySelector('.step-down');
             
             if (btnUp) {
-                setupHold(btnUp, function(isShift) {
+                setupHold(btnUp, function(isShift, inputOnly) {
                     var mult = isShift ? 10 : 1;
-                    increment(input, step * mult, max, min, step);
-                });
+                    return increment(input, step * mult, max, min, step, inputOnly);
+                }, input);
             }
             
             if (btnDown) {
-                setupHold(btnDown, function(isShift) {
+                setupHold(btnDown, function(isShift, inputOnly) {
                     var mult = isShift ? 10 : 1;
-                    decrement(input, step * mult, min, max, step);
-                });
+                    return decrement(input, step * mult, min, max, step, inputOnly);
+                }, input);
             }
             
             
@@ -161,9 +161,10 @@ TEXTORO.UI.NumberSpinners = (function() {
     /**
      * إعداد الضغط المستمر (Hold to ramp up/down)
      */
-    function setupHold(btn, action) {
+    function setupHold(btn, action, input) {
         var timer = null;
         var interval = null;
+        var heldDidChange = false;
         
         function stop() {
             if (timer) { clearTimeout(timer); timer = null; }
@@ -171,14 +172,19 @@ TEXTORO.UI.NumberSpinners = (function() {
             window.removeEventListener('mouseup', stop);
             window.removeEventListener('blur', stop);
             window.removeEventListener('contextmenu', stop);
+            if (heldDidChange && input && !input.disabled && !input.readOnly) {
+                heldDidChange = false;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         }
 
         function start(e) {
             if (e.button !== 0) return; // Only left click
             e.preventDefault();
             stop();
+            heldDidChange = false;
             var isShift = e.shiftKey;
-            action(isShift);
+            action(isShift, false);
             
             window.addEventListener('mouseup', stop);
             window.addEventListener('blur', stop);
@@ -186,7 +192,7 @@ TEXTORO.UI.NumberSpinners = (function() {
 
             timer = setTimeout(function() {
                 interval = setInterval(function() {
-                    action(isShift);
+                    if (action(isShift, true)) heldDidChange = true;
                 }, 60);
             }, 300);
         }
@@ -199,8 +205,8 @@ TEXTORO.UI.NumberSpinners = (function() {
     /**
      * زيادة القيمة
      */
-    function increment(input, step, max, min, baseStep) {
-        if (!input || input.disabled || input.readOnly) return;
+    function increment(input, step, max, min, baseStep, inputOnly) {
+        if (!input || input.disabled || input.readOnly) return false;
         var val = parseFloat(input.value) || 0;
         var newVal = val + step;
         var minBound = (min !== undefined && !isNaN(min)) ? min : parseFloat(input.getAttribute('min'));
@@ -211,16 +217,17 @@ TEXTORO.UI.NumberSpinners = (function() {
         
         var fmtStep = (baseStep !== undefined) ? baseStep : (parseFloat(input.getAttribute('step')) || step);
         var formatted = formatValue(newVal, fmtStep);
-        if (formatted === String(input.value)) return;
+        if (formatted === String(input.value)) return false;
         input.value = formatted;
-        triggerChange(input);
+        triggerChange(input, inputOnly);
+        return true;
     }
     
     /**
      * إنقاص القيمة
      */
-    function decrement(input, step, min, max, baseStep) {
-        if (!input || input.disabled || input.readOnly) return;
+    function decrement(input, step, min, max, baseStep, inputOnly) {
+        if (!input || input.disabled || input.readOnly) return false;
         var val = parseFloat(input.value) || 0;
         var newVal = val - step;
         var minBound = (min !== undefined && !isNaN(min)) ? min : parseFloat(input.getAttribute('min'));
@@ -231,9 +238,10 @@ TEXTORO.UI.NumberSpinners = (function() {
         
         var fmtStep = (baseStep !== undefined) ? baseStep : (parseFloat(input.getAttribute('step')) || step);
         var formatted = formatValue(newVal, fmtStep);
-        if (formatted === String(input.value)) return;
+        if (formatted === String(input.value)) return false;
         input.value = formatted;
-        triggerChange(input);
+        triggerChange(input, inputOnly);
+        return true;
     }
     
     /**
@@ -252,9 +260,11 @@ TEXTORO.UI.NumberSpinners = (function() {
     /**
      * إطلاق حدث change و input
      */
-    function triggerChange(input) {
+    function triggerChange(input, inputOnly) {
         input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!inputOnly) {
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     }
     
     // Public API

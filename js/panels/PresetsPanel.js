@@ -670,9 +670,11 @@ TEXTORO.Panels.Presets = (function() {
             _untrackRaf(textEl._twRaf);
             if (startTs === null) startTs = ts;
             var tNorm = Math.min(1, (ts - startTs) / durMs);
-            var p = (typeof window !== 'undefined' && typeof window.easeVal === 'function')
-                ? window.easeVal(tNorm, eType, eStr, 180, 18, 1, 0, durMs / 1000)
+            var rawEase = (typeof window !== 'undefined' && typeof window.easeVal === 'function')
+                ? window.easeVal(tNorm, eType)
                 : tNorm;
+            var strFrac = Math.max(0, Math.min(1, eStr / 100));
+            var p = tNorm + (rawEase - tNorm) * strFrac;
             p = Math.max(0, Math.min(1, p));
 
             var count = isReverse
@@ -764,16 +766,28 @@ TEXTORO.Panels.Presets = (function() {
         var fx = (w - fw) / 2;
         var fy = (h - fh) / 2;
 
-        var rTL, rTR, rBR, rBL;
+        // Pre-clamp raw corner radii to base (w, h) BEFORE applying Path Offset (matches AE strokePath.js)
+        var rawTL, rawTR, rawBR, rawBL;
         if (vals.use4Corners) {
-            rTL = Math.max(0, ((vals.cornerTL != null ? vals.cornerTL : 0) * scaleRad) + po);
-            rTR = Math.max(0, ((vals.cornerTR != null ? vals.cornerTR : 0) * scaleRad) + po);
-            rBR = Math.max(0, ((vals.cornerBR != null ? vals.cornerBR : 0) * scaleRad) + po);
-            rBL = Math.max(0, ((vals.cornerBL != null ? vals.cornerBL : 0) * scaleRad) + po);
+            rawTL = Math.max(0, (vals.cornerTL != null ? Number(vals.cornerTL) : 0) * scaleRad);
+            rawTR = Math.max(0, (vals.cornerTR != null ? Number(vals.cornerTR) : 0) * scaleRad);
+            rawBR = Math.max(0, (vals.cornerBR != null ? Number(vals.cornerBR) : 0) * scaleRad);
+            rawBL = Math.max(0, (vals.cornerBL != null ? Number(vals.cornerBL) : 0) * scaleRad);
         } else {
-            var uR = Math.max(0, ((vals.cornerRadius != null ? vals.cornerRadius : 0) * scaleRad) + po);
-            rTL = rTR = rBR = rBL = uR;
+            var uRaw = Math.max(0, (vals.cornerRadius != null ? Number(vals.cornerRadius) : 0) * scaleRad);
+            rawTL = rawTR = rawBR = rawBL = uRaw;
         }
+        var preK = 1;
+        if (rawTL + rawTR > w && rawTL + rawTR > 0) preK = Math.min(preK, w / (rawTL + rawTR));
+        if (rawBL + rawBR > w && rawBL + rawBR > 0) preK = Math.min(preK, w / (rawBL + rawBR));
+        if (rawTL + rawBL > h && rawTL + rawBL > 0) preK = Math.min(preK, h / (rawTL + rawBL));
+        if (rawTR + rawBR > h && rawTR + rawBR > 0) preK = Math.min(preK, h / (rawTR + rawBR));
+        rawTL *= preK; rawTR *= preK; rawBR *= preK; rawBL *= preK;
+
+        var rTL = (rawTL > 0) ? Math.max(0, rawTL + po) : 0;
+        var rTR = (rawTR > 0) ? Math.max(0, rawTR + po) : 0;
+        var rBR = (rawBR > 0) ? Math.max(0, rawBR + po) : 0;
+        var rBL = (rawBL > 0) ? Math.max(0, rawBL + po) : 0;
 
         svgEl.setAttribute('viewBox', '0 0 ' + w.toFixed(1) + ' ' + h.toFixed(1));
 
@@ -805,10 +819,10 @@ TEXTORO.Panels.Presets = (function() {
             var sy = fy - shift;
             var swW = Math.max(0, fw + 2 * shift);
             var swH = Math.max(0, fh + 2 * shift);
-            var srTL = Math.max(0, rTL + shift);
-            var srTR = Math.max(0, rTR + shift);
-            var srBR = Math.max(0, rBR + shift);
-            var srBL = Math.max(0, rBL + shift);
+            var srTL = (rTL > 0) ? Math.max(0, rTL + shift) : 0;
+            var srTR = (rTR > 0) ? Math.max(0, rTR + shift) : 0;
+            var srBR = (rBR > 0) ? Math.max(0, rBR + shift) : 0;
+            var srBL = (rBL > 0) ? Math.max(0, rBL + shift) : 0;
 
             var sRgb = parsePresetColor(vals.strokeColor, 255, 255, 255);
             var sCol = 'rgba(' + sRgb[0] + ',' + sRgb[1] + ',' + sRgb[2] + ',' + sOp.toFixed(3) + ')';
@@ -823,15 +837,64 @@ TEXTORO.Panels.Presets = (function() {
             } else {
                 var sx2 = sx + swW, sy2 = sy + swH;
                 var clampS = 1;
-                if (srTL + srTR > swW) clampS = Math.min(clampS, swW / (srTL + srTR));
-                if (srBL + srBR > swW) clampS = Math.min(clampS, swW / (srBL + srBR));
-                if (srTL + srBL > swH) clampS = Math.min(clampS, swH / (srTL + srBL));
-                if (srTR + srBR > swH) clampS = Math.min(clampS, swH / (srTR + srBR));
+                if (srTL + srTR > swW && srTL + srTR > 0) clampS = Math.min(clampS, swW / (srTL + srTR));
+                if (srBL + srBR > swW && srBL + srBR > 0) clampS = Math.min(clampS, swW / (srBL + srBR));
+                if (srTL + srBL > swH && srTL + srBL > 0) clampS = Math.min(clampS, swH / (srTL + srBL));
+                if (srTR + srBR > swH && srTR + srBR > 0) clampS = Math.min(clampS, swH / (srTR + srBR));
                 srTL *= clampS; srTR *= clampS; srBR *= clampS; srBL *= clampS;
-                if (sT) pathsD.push('M ' + (sx + srTL).toFixed(2) + ' ' + sy.toFixed(2) + ' L ' + (sx2 - srTR).toFixed(2) + ' ' + sy.toFixed(2));
-                if (sR) pathsD.push('M ' + sx2.toFixed(2) + ' ' + (sy + srTR).toFixed(2) + ' L ' + sx2.toFixed(2) + ' ' + (sy2 - srBR).toFixed(2));
-                if (sB) pathsD.push('M ' + (sx2 - srBR).toFixed(2) + ' ' + sy2.toFixed(2) + ' L ' + (sx + srBL).toFixed(2) + ' ' + sy2.toFixed(2));
-                if (sL) pathsD.push('M ' + sx.toFixed(2) + ' ' + (sy2 - srBL).toFixed(2) + ' L ' + sx.toFixed(2) + ' ' + (sy + srTL).toFixed(2));
+                // Build continuous SVG subpaths with true corner arcs when adjacent sides meet (matches AE strokePath.js)
+                var sides = [sT, sR, sB, sL];
+                var runs = [];
+                if ((sT && sB && !sR && !sL) || (sR && sL && !sT && !sB)) {
+                    if (sT) { runs.push([0]); runs.push([2]); }
+                    else { runs.push([1]); runs.push([3]); }
+                } else {
+                    var startSide = 0;
+                    for (var si = 0; si < 4; si++) {
+                        if (sides[si] && !sides[(si + 3) % 4]) { startSide = si; break; }
+                    }
+                    var run = [];
+                    for (var stepS = 0; stepS < 4; stepS++) {
+                        var curS = (startSide + stepS) % 4;
+                        if (sides[curS]) run.push(curS);
+                        else if (run.length > 0) break;
+                    }
+                    if (run.length > 0) runs.push(run);
+                }
+                for (var ri = 0; ri < runs.length; ri++) {
+                    var rSides = runs[ri];
+                    var segD = '';
+                    for (var k = 0; k < rSides.length; k++) {
+                        var sid = rSides[k];
+                        var hasPrev = (k > 0);
+                        var hasNext = (k < rSides.length - 1);
+                        if (sid === 0) {
+                            var xA = sx + (hasPrev ? srTL : (srTL > 0 && srTL + srBL >= swH - 0.1 ? srTL * 0.293 : srTL));
+                            var xB = sx2 - (hasNext ? srTR : (srTR > 0 && srTR + srBR >= swH - 0.1 ? srTR * 0.293 : srTR));
+                            segD += (k === 0 ? ('M ' + xA.toFixed(2) + ' ' + sy.toFixed(2)) : (' A ' + srTL.toFixed(2) + ' ' + srTL.toFixed(2) + ' 0 0 1 ' + (sx + srTL).toFixed(2) + ' ' + sy.toFixed(2))) +
+                                ' L ' + xB.toFixed(2) + ' ' + sy.toFixed(2);
+                        } else if (sid === 1) {
+                            var yA = sy + (hasPrev ? srTR : 0);
+                            var yB = sy2 - (hasNext ? srBR : 0);
+                            if (k === 0) segD += 'M ' + sx2.toFixed(2) + ' ' + (sy + srTR).toFixed(2) + ' L ' + sx2.toFixed(2) + ' ' + Math.max(sy + srTR + 0.5, sy2 - srBR).toFixed(2);
+                            else segD += (srTR > 0 ? (' A ' + srTR.toFixed(2) + ' ' + srTR.toFixed(2) + ' 0 0 1 ' + sx2.toFixed(2) + ' ' + (sy + srTR).toFixed(2)) : '') +
+                                ' L ' + sx2.toFixed(2) + ' ' + (hasNext ? (sy2 - srBR) : yB).toFixed(2);
+                        } else if (sid === 2) {
+                            var xC = sx2 - (hasPrev ? srBR : srBR);
+                            var xD = sx + (hasNext ? srBL : srBL);
+                            if (k === 0) segD += 'M ' + xC.toFixed(2) + ' ' + sy2.toFixed(2) + ' L ' + xD.toFixed(2) + ' ' + sy2.toFixed(2);
+                            else segD += (srBR > 0 ? (' A ' + srBR.toFixed(2) + ' ' + srBR.toFixed(2) + ' 0 0 1 ' + (sx2 - srBR).toFixed(2) + ' ' + sy2.toFixed(2)) : '') +
+                                ' L ' + xD.toFixed(2) + ' ' + sy2.toFixed(2);
+                        } else if (sid === 3) {
+                            var yC = sy2 - (hasPrev ? srBL : 0);
+                            var yD = sy + (hasNext ? srTL : 0);
+                            if (k === 0) segD += 'M ' + sx.toFixed(2) + ' ' + (sy2 - srBL).toFixed(2) + ' L ' + sx.toFixed(2) + ' ' + Math.min(sy2 - srBL - 0.5, sy + srTL).toFixed(2);
+                            else segD += (srBL > 0 ? (' A ' + srBL.toFixed(2) + ' ' + srBL.toFixed(2) + ' 0 0 1 ' + sx.toFixed(2) + ' ' + (sy2 - srBL).toFixed(2)) : '') +
+                                ' L ' + sx.toFixed(2) + ' ' + (hasNext ? (sy + srTL) : yD).toFixed(2);
+                        }
+                    }
+                    if (segD) pathsD.push(segD);
+                }
             }
 
             var tStart = (vals.trimStart != null) ? Math.max(0, Math.min(100, Number(vals.trimStart))) : 0;
@@ -890,12 +953,13 @@ TEXTORO.Panels.Presets = (function() {
         el.style.setProperty('padding', Math.round(pTop) + 'px ' + Math.round(pRight) + 'px ' + Math.round(pBottom) + 'px ' + Math.round(pLeft) + 'px', 'important');
 
         var boxOp = (vals.boxOpacity != null) ? Math.max(0, Math.min(100, Number(vals.boxOpacity))) / 100 : 1;
-        el.style.setProperty('opacity', String(boxOp), 'important');
+        el.style.setProperty('opacity', '1', 'important');
         el.style.setProperty('background-color', 'transparent', 'important');
         el.style.setProperty('border', 'none', 'important');
 
         var svgEl = document.createElementNS(SVG_NS, 'svg');
         svgEl.setAttribute('class', 'preview-box-svg');
+        svgEl.style.opacity = String(boxOp.toFixed(3));
         el.insertBefore(svgEl, el.firstChild);
 
         var estW = 92 + pLeft + pRight;
@@ -904,6 +968,10 @@ TEXTORO.Panels.Presets = (function() {
 
         function syncSvgGeometry() {
             if (el.offsetWidth > 4 && el.offsetHeight > 4) {
+                if (vals.lockBoxSize === true && !el.style.minWidth) {
+                    el.style.minWidth = el.offsetWidth + 'px';
+                    el.style.minHeight = el.offsetHeight + 'px';
+                }
                 _renderSvgBoxGeometry(svgEl, el.offsetWidth, el.offsetHeight, vals);
             }
         }
@@ -987,14 +1055,15 @@ TEXTORO.Panels.Presets = (function() {
                 cursorEl.style.setProperty('color', 'rgb(' + cRgb[0] + ',' + cRgb[1] + ',' + cRgb[2] + ')', 'important');
             }
             if (typeVals.cursorSpacing != null) {
-                var sp = Math.min(Math.max(typeVals.cursorSpacing, 1), 10);
-                if (isRTL) {
-                    cursorEl.style.setProperty('margin-left', '0px', 'important');
-                    cursorEl.style.setProperty('margin-right', sp + 'px', 'important');
-                } else {
-                    cursorEl.style.setProperty('margin-left', sp + 'px', 'important');
-                    cursorEl.style.setProperty('margin-right', '0px', 'important');
-                }
+                var rawSp = Math.max(0, Number(typeVals.cursorSpacing) || 0);
+                var sp = Math.min(rawSp, 10);
+                var curIsFirst = !!typeVals.cursorBefore;
+                var marginSide = isRTL
+                    ? (curIsFirst ? 'margin-left' : 'margin-right')
+                    : (curIsFirst ? 'margin-right' : 'margin-left');
+                var otherSide = (marginSide === 'margin-left') ? 'margin-right' : 'margin-left';
+                cursorEl.style.setProperty(marginSide, sp + 'px', 'important');
+                cursorEl.style.setProperty(otherSide, '0px', 'important');
             }
             if (typeVals.blinkSpeed != null && typeVals.blinkSpeed > 0) {
                 var freq = Math.min(Math.max(typeVals.blinkSpeed, 0.5), 8);
@@ -1083,12 +1152,18 @@ TEXTORO.Panels.Presets = (function() {
     function _playCanonicalMotion(motionWrap, k, reverseOut) {
         _cancelElRaf(motionWrap, '_motRaf');
         var isSpring = (k.eType === 6 || k.eType === 7);
-        var isUndamped = isSpring && k.spC <= 0 && !reverseOut;
+        var strRaw = (k.eStr != null && isFinite(k.eStr)) ? (k.eStr / 100) : 1;
+        var hasSpringPhysics = isSpring && strRaw > 0 && typeof window !== 'undefined' && typeof window.solveSpring === 'function';
+        var kBase = (k.eType === 7) ? (k.spK * 1.5) : k.spK;
+        var cBase = (k.eType === 7) ? (k.spC * 0.6) : k.spC;
+        var kEff = kBase * strRaw * strRaw;
+        var cEff = cBase * strRaw;
+        var vEff = ((k.spV || 0) / 100) * strRaw;
+        var isUndamped = hasSpringPhysics && cEff <= 0 && !reverseOut;
         var durSec = reverseOut ? k.outDuration : k.duration;
-        if (isSpring && !reverseOut && typeof window !== 'undefined' && typeof window.solveSettlingTime === 'function') {
-            var str = Math.max(0.05, k.eStr / 100);
-            var st = window.solveSettlingTime(k.spK * str * str, k.spC * str, k.spM, k.spV * str);
-            if (isFinite(st) && st > durSec) durSec = Math.min(2.2, st);
+        if (hasSpringPhysics && !isUndamped && typeof window.solveSettlingTime === 'function') {
+            var st = window.solveSettlingTime(kEff, cEff, k.spM, vEff);
+            if (isFinite(st) && st > 0) durSec = Math.min(2.4, Math.max(0.25, st));
         }
         var startTs = null;
 
@@ -1104,19 +1179,28 @@ TEXTORO.Panels.Presets = (function() {
 
         function tick(ts) {
             _untrackRaf(motionWrap._motRaf);
+            if (!motionWrap.isConnected) {
+                motionWrap._motRaf = null;
+                return;
+            }
             if (startTs === null) startTs = ts;
             var elapsedSec = (ts - startTs) / 1000;
             var p;
-            if (isUndamped && typeof window !== 'undefined' && typeof window.solveSpring === 'function') {
-                var str0 = Math.max(0.05, k.eStr / 100);
-                p = window.solveSpring(elapsedSec, k.spK * str0 * str0, 0, k.spM, k.spV * str0);
+            if (isUndamped) {
+                p = window.solveSpring(elapsedSec, kEff, 0, k.spM, vEff);
                 applyFrame(p);
                 motionWrap._motRaf = _trackRaf(requestAnimationFrame(tick));
                 return;
             }
             var tNorm = Math.min(1, elapsedSec / Math.max(0.05, durSec));
-            if (typeof window !== 'undefined' && typeof window.easeVal === 'function') {
-                p = window.easeVal(tNorm, k.eType, k.eStr, k.spK, k.spC, k.spM, k.spV, durSec);
+            if (hasSpringPhysics) {
+                p = (tNorm >= 1) ? 1 : window.solveSpring(elapsedSec, kEff, cEff, k.spM, vEff);
+            } else if (isSpring && strRaw <= 0) {
+                p = tNorm;
+            } else if (typeof window !== 'undefined' && typeof window.easeVal === 'function') {
+                var eased = window.easeVal(tNorm, k.eType);
+                var blend = (k.eType === 4) ? Math.max(0, Math.min(1, strRaw)) : strRaw;
+                p = tNorm + (eased - tNorm) * blend;
             } else {
                 p = 1 - Math.pow(1 - tNorm, 3);
             }
@@ -1194,8 +1278,8 @@ TEXTORO.Panels.Presets = (function() {
         var textContainer = document.createElement('div');
         textContainer.className = 'preview-type-wrap';
         textContainer.dir = isRTL ? 'rtl' : 'ltr';
-        // In RTL flex-row, [textEl, cursorEl] renders text on the right and typing cursor on the left (natural RTL flow)
-        if (!isRTL && typeVals && typeVals.cursorBefore && cursorEl) {
+        // Honor Cursor Before Text consistently in BOTH LTR and RTL (matches AE sourceText.js:261)
+        if (typeVals && typeVals.cursorBefore && cursorEl) {
             textContainer.appendChild(cursorEl);
             textContainer.appendChild(textEl);
         } else {
@@ -1597,12 +1681,34 @@ TEXTORO.Panels.Presets = (function() {
         }
     }
     
+    function resyncVisibleBoxes() {
+        if (!elements.list) return;
+        var boxes = elements.list.querySelectorAll('.preview-box-shape');
+        for (var bi = 0; bi < boxes.length; bi++) {
+            if (typeof boxes[bi]._syncSvg === 'function') boxes[bi]._syncSvg();
+        }
+    }
+
+    function resetInMemoryState() {
+        clearActiveHoverAnimations();
+        favorites = [];
+        currentFilter = 'all';
+        activeModuleFilters = [];
+        currentSort = 'name-asc';
+        withTypewriter = false;
+        previewLang = 'ltr';
+        syncFilterButtonsUI();
+    }
+
     // Public API
     return {
         init: init,
         load: load,
         render: render,
         buildPresetPreview: buildPresetPreview,
+        stopAnimations: clearActiveHoverAnimations,
+        resyncVisibleBoxes: resyncVisibleBoxes,
+        resetState: resetInMemoryState,
         apply: apply,
         applySelected: applySelected,
         createFromLayer: createFromLayer,

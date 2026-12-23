@@ -45,6 +45,8 @@ const TYPE_MAP = {
     'Box RTL': 'boxRTL',
     'Live Text': 'liveText',
     'Font Size': 'fontSize',
+    'Tracking': 'tracking',
+    'Line Spacing': 'lineSpacing',
     'Type Blur': 'typeBlur',
     'Blur Out': 'blurOut',
     'Show Cursor': 'showCursor',

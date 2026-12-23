@@ -34,6 +34,14 @@ TEXTORO.UI.TabManager = (function() {
             TEXTORO.UI.Tooltip.hide();
         }
 
+        // إيقاف أي حلقات rAF نشطة في تبويبات الخلفية لمنع تسرب CPU/GPU
+        if (canonicalTab !== 'presets' && TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.stopAnimations === 'function') {
+            TEXTORO.Panels.Presets.stopAnimations();
+        }
+        if (canonicalTab !== 'motion' && TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer && typeof TEXTORO.UI.PhysicsVisualizer.stop === 'function') {
+            TEXTORO.UI.PhysicsVisualizer.stop();
+        }
+
         // إخفاء كل التبويبات
         document.querySelectorAll('.tab').forEach(function(t) {
             t.classList.remove('active');
@@ -115,9 +123,11 @@ TEXTORO.UI.TabManager = (function() {
                 break;
                 
             case 'presets':
-                // تحديث البريسات
-                if (TEXTORO.Panels && TEXTORO.Panels.Presets) {
-                    // لا شيء - يتم التحميل عند التهيئة
+                // إعادة قياس SVG للصناديق التي رُسمت أثناء إخفاء التبويب
+                if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.resyncVisibleBoxes === 'function') {
+                    requestAnimationFrame(function() {
+                        TEXTORO.Panels.Presets.resyncVisibleBoxes();
+                    });
                 }
                 break;
                 

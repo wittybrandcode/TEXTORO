@@ -395,20 +395,22 @@ function _buildStrokePathExpr(runIndex) {
 function _buildHideWhenEmptyExpr(opacityControl, strokeRun) {
     var expr = loadExpression("box", "hideWhenEmpty");
     expr = expr.replace("{{OPACITY_CONTROL}}", opacityControl);
+    var _srPrefix =
+        'var _srcS=null;try{if(parent!=null&&parent.name!="")_srcS=parent;}catch(_eP){}' +
+        'if(!_srcS){try{var _ttS=effect("Target Text")(1);if(_ttS&&!_ttS.name&&_ttS.value)_ttS=_ttS.value;if(_ttS!=null&&_ttS.name!="")_srcS=_ttS;}catch(_eT){}}' +
+        'var _sT=1,_sR=1,_sB=1,_sL=1;' +
+        'if(_srcS){' +
+        'try{_sT=_srcS.effect("Stroke Top")(1).value?1:0;}catch(_e){}' +
+        'try{_sR=_srcS.effect("Stroke Right")(1).value?1:0;}catch(_e){}' +
+        'try{_sB=_srcS.effect("Stroke Bottom")(1).value?1:0;}catch(_e){}' +
+        'try{_sL=_srcS.effect("Stroke Left")(1).value?1:0;}catch(_e){}' +
+        '}';
     if (strokeRun === 1) {
-        return 'var _sT=1,_sR=1,_sB=1,_sL=1;' +
-            'try{_sT=parent.effect("Stroke Top")(1).value?1:0;}catch(_e){}' +
-            'try{_sR=parent.effect("Stroke Right")(1).value?1:0;}catch(_e){}' +
-            'try{_sB=parent.effect("Stroke Bottom")(1).value?1:0;}catch(_e){}' +
-            'try{_sL=parent.effect("Stroke Left")(1).value?1:0;}catch(_e){}' +
+        return _srPrefix +
             'if(!(_sT||_sR||_sB||_sL)){0;}else{\n' + expr + '\n}';
     }
     if (strokeRun === 2) {
-        return 'var _sT=1,_sR=1,_sB=1,_sL=1;' +
-            'try{_sT=parent.effect("Stroke Top")(1).value?1:0;}catch(_e){}' +
-            'try{_sR=parent.effect("Stroke Right")(1).value?1:0;}catch(_e){}' +
-            'try{_sB=parent.effect("Stroke Bottom")(1).value?1:0;}catch(_e){}' +
-            'try{_sL=parent.effect("Stroke Left")(1).value?1:0;}catch(_e){}' +
+        return _srPrefix +
             'if(!((_sT&&_sB&&!_sR&&!_sL)||(_sR&&_sL&&!_sT&&!_sB))){0;}else{\n' + expr + '\n}';
     }
     return expr;
@@ -648,6 +650,7 @@ function _getEmbeddedExpression(category, name) {
     // ─────────────────────────────────────────────────────────────────
     if (category === "cursor" && name === "range") {
         return '// TEXTORO Cursor Range Selector (Percent Start)\n' +
+'var _aeCharCount = function(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c == 13 || c == 10 || c == 3) continue; if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var c2 = s.charCodeAt(i + 1); if (c2 >= 0xDC00 && c2 <= 0xDFFF) i++; } n++; } return n; };\n' +
 'var show = 0; try { show = effect("Show Cursor")(1).value; } catch(e) { show = 0; }\n' +
 'var tb = 0; try { tb = effect("Type Blur")(1).value; } catch(e) { tb = 0; }\n' +
 'if (tb > 0) show = 0;\n' +
@@ -655,13 +658,13 @@ function _getEmbeddedExpression(category, name) {
 '    0;\n' +
 '} else {\n' +
 '    var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; }\n' +
-'    var txt = (text.sourceText + "").replace(/[\\r\\n]/g, "");\n' +
-'    var len = txt.length;\n' +
+'    var _stP = text.sourceText; var rawTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);\n' +
+'    var len = _aeCharCount(rawTxt);\n' +
 '    if (len <= 0) 0;\n' +
 '    else if (before == 1) 0;\n' +
 '    else {\n' +
 '        var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }\n' +
-'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, mc.substring(12).replace(/[\\r\\n]/g, "").length); break; } } } } catch(eC) {} }\n' +
+'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
 '        Math.max(0, (len - curLen) / len) * 100;\n' +
 '    }\n' +
 '}';
@@ -669,6 +672,7 @@ function _getEmbeddedExpression(category, name) {
 
     if (category === "cursor" && name === "rangeEnd") {
         return '// TEXTORO Cursor Range End Selector (Percent End)\n' +
+'var _aeCharCount = function(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c == 13 || c == 10 || c == 3) continue; if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var c2 = s.charCodeAt(i + 1); if (c2 >= 0xDC00 && c2 <= 0xDFFF) i++; } n++; } return n; };\n' +
 'var show = 0; try { show = effect("Show Cursor")(1).value; } catch(e) { show = 0; }\n' +
 'var tb = 0; try { tb = effect("Type Blur")(1).value; } catch(e) { tb = 0; }\n' +
 'if (tb > 0) show = 0;\n' +
@@ -676,12 +680,12 @@ function _getEmbeddedExpression(category, name) {
 '    0;\n' +
 '} else {\n' +
 '    var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; }\n' +
-'    var txt = (text.sourceText + "").replace(/[\\r\\n]/g, "");\n' +
-'    var len = txt.length;\n' +
+'    var _stP = text.sourceText; var rawTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);\n' +
+'    var len = _aeCharCount(rawTxt);\n' +
 '    if (len <= 0) 0;\n' +
 '    else if (before == 1) {\n' +
 '        var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }\n' +
-'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, mc.substring(12).replace(/[\\r\\n]/g, "").length); break; } } } } catch(eC) {} }\n' +
+'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
 '        Math.min(100, (curLen / len) * 100);\n' +
 '    } else 100;\n' +
 '}';
@@ -853,26 +857,27 @@ function _getEmbeddedExpression(category, name) {
     // Box hideWhenEmpty - إخفاء الصندوق عند فراغ النص
     // ─────────────────────────────────────────────────────────────────
     if (category === "box" && name === "hideWhenEmpty") {
-        return 'var hasParent = false;\n' +
-'try { hasParent = (parent != null && parent.name != ""); } catch(e) {}\n' +
-'if (!hasParent) { value; }\n' +
+        return 'var srcL = null;\n' +
+'try { if (parent != null && parent.name != "") srcL = parent; } catch(e) {}\n' +
+'if (!srcL) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") srcL = _tt; } catch(eT) {} }\n' +
+'if (!srcL) { value; }\n' +
 'else {\n' +
 '    var parentVisible = true;\n' +
-'    try { parentVisible = (time >= parent.inPoint && time < parent.outPoint); } catch(eVis) { parentVisible = true; }\n' +
+'    try { parentVisible = (time >= srcL.inPoint && time < srcL.outPoint); } catch(eVis) { parentVisible = true; }\n' +
 '    if (!parentVisible) { 0; } else {\n' +
 '        var src = "";\n' +
-'        try { src = String(parent.text.sourceText); } catch(e) { src = ""; }\n' +
+'        try { var _stP = srcL.text.sourceText; src = String((_stP && _stP.value !== undefined) ? _stP.value : _stP); } catch(e) { src = ""; }\n' +
 '        var hasTw = false, showCur = 0, beforeTxt = 0, curType = 0, tb = 0;\n' +
-'        try { showCur = parent.effect("Show Cursor")(1).value; hasTw = true; } catch(eS) {}\n' +
-'        try { tb = parent.effect("Type Blur")(1).value; } catch(eB) {}\n' +
+'        try { showCur = srcL.effect("Show Cursor")(1).value; hasTw = true; } catch(eS) {}\n' +
+'        try { tb = srcL.effect("Type Blur")(1).value; } catch(eB) {}\n' +
 '        if (tb > 0) showCur = 0;\n' +
 '        var txt = src;\n' +
 '        if (hasTw && showCur == 1) {\n' +
-'            try { beforeTxt = parent.effect("Cursor Before Text")(1).value; } catch(eBf) {}\n' +
-'            try { curType = Math.round(parent.effect("Cursor Type")(1).value); } catch(eCt) {}\n' +
+'            try { beforeTxt = srcL.effect("Cursor Before Text")(1).value; } catch(eBf) {}\n' +
+'            try { curType = Math.round(srcL.effect("Cursor Type")(1).value); } catch(eCt) {}\n' +
 '            var curStr = "";\n' +
 '            if (curType == -1) {\n' +
-'                try { var pm = parent.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curStr = mc.substring(12); break; } } } } catch(eC) {}\n' +
+'                try { var pm = srcL.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curStr = mc.substring(12); break; } } } } catch(eC) {}\n' +
 '                if (!curStr) curStr = "|";\n' +
 '            } else { var cArr = ["|", "_", "\\u2588", "\\u258C", "\\u258E", "\\u25CF", "\\u25C6"]; curStr = cArr[Math.max(0, Math.min(6, curType))]; }\n' +
 '            if (curStr && txt.length >= curStr.length) {\n' +
@@ -881,7 +886,7 @@ function _getEmbeddedExpression(category, name) {
 '            }\n' +
 '        }\n' +
 '        txt = txt.replace(/[\\s\\u200D]/g, "");\n' +
-'        var ctrlVal = 100; try { ctrlVal = parent.effect("{{OPACITY_CONTROL}}")(1).value; } catch(e) {}\n' +
+'        var ctrlVal = 100; try { ctrlVal = srcL.effect("{{OPACITY_CONTROL}}")(1).value; } catch(e) {}\n' +
 '        txt.length > 0 ? clamp(ctrlVal, 0, 100) : 0;\n' +
 '    }\n' +
 '}';

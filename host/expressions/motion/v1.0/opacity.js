@@ -47,6 +47,7 @@ if (anim == 0) {
         try { c = effect("Spring Damping")(1).value; } catch(e) {}
         try { m = effect("Spring Mass")(1).value; } catch(e) {}
         try { v0 = effect("Spring Velocity Boost")(1).value / 100; } catch(e) {}
+        if (eT == 7) { k *= 1.5; c *= 0.6; }
         try {
             str = effect("Motion Easing Strength")(1).value / 100;
             if (str > 0 && str != 1) { k *= str * str; c *= str; v0 *= str; }
@@ -68,10 +69,14 @@ if (anim == 0) {
             if (t < inS) {
                 ov = oF;
             } else if (hasOut && t >= outS) {
+                var sOutF = outF;
+                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                    sOutF = oF + (oT - oF) * solveSpring(outS - inS, k, c, m, v0);
+                }
                 var tauOut = t - outS;
                 if (tauOut < tSettle) {
                     var pOut = solveSpring(tauOut, k, c, m, v0);
-                    ov = outF + (outT - outF) * pOut;
+                    ov = sOutF + (outT - sOutF) * pOut;
                 } else {
                     ov = outT;
                 }
@@ -88,12 +93,13 @@ if (anim == 0) {
     } else {
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
+        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) { ov = oF; }
         else if (hasOut && t >= outS && t <= outE) {
             var d = outE - outS;
             if (d <= 0) { ov = outT; }
             else {
-                var rawP = (t - outS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * eStr;
+                var rawP = (t - outS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * effStr;
                 ov = outF + (outT - outF) * p;
             }
         } else if (hasOut && t > outE) { ov = outT; }
@@ -101,7 +107,7 @@ if (anim == 0) {
             var d = inE - inS;
             if (d <= 0) { ov = oT; }
             else {
-                var rawP = (t - inS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * eStr;
+                var rawP = (t - inS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * effStr;
                 ov = oF + (oT - oF) * p;
             }
         }

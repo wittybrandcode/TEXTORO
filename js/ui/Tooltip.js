@@ -9,6 +9,7 @@ var Tooltip = (function() {
     var el = null;
     var showTimer = null;
     var autoHideTimer = null;
+    var rafId = null;
     var currentTarget = null;
     var DELAY = 350; // ms before showing
     
@@ -123,8 +124,14 @@ var Tooltip = (function() {
             el.appendChild(keySpan);
         }
         
-        // Make visible to measure
+        // Make visible at (0,0) to measure accurately without prior left clamping distorting width
+        if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
         el.style.visibility = 'hidden';
+        el.style.left = '0px';
+        el.style.top = '0px';
         el.style.display = 'block';
         el.classList.remove('show', 'pos-top', 'pos-bottom');
         
@@ -152,10 +159,14 @@ var Tooltip = (function() {
         el.style.left = left + 'px';
         el.style.visibility = 'visible';
         
-        // Show with animation
+        // Show with animation (guarded against hide() firing before rAF)
         if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(function() {
-                el.classList.add('show');
+            var expectedTarget = target;
+            rafId = requestAnimationFrame(function() {
+                rafId = null;
+                if (currentTarget === expectedTarget && el) {
+                    el.classList.add('show');
+                }
             });
         } else {
             el.classList.add('show');
@@ -167,13 +178,17 @@ var Tooltip = (function() {
     }
     
     /**
-     * Hide tooltip and cancel any pending timers
+     * Hide tooltip and cancel any pending timers / rAF
      */
     function hide() {
         clearTimeout(showTimer);
         clearTimeout(autoHideTimer);
         showTimer = null;
         autoHideTimer = null;
+        if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
         currentTarget = null;
         if (el) {
             el.classList.remove('show');

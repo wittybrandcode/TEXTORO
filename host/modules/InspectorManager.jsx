@@ -199,6 +199,7 @@ function getLayerEffectValues() {
         var layer = getSelectedTextLayer(comp);
         if (!layer) {
             return success("", {
+                layerIndex: null,
                 layerName: null,
                 hasTypewriter: false,
                 hasBox: false,
@@ -249,6 +250,7 @@ function getLayerEffectValues() {
         } catch(_eTFS) {}
 
         var result = {
+            layerIndex: layer.index,
             layerName: layer.name,
             hasTypewriter: hasTW,
             hasBox: hasBX,
@@ -297,16 +299,18 @@ function _readTypewriterValues(fx) {
         var textPropRead = null;
         try { textPropRead = layer.property("ADBE Text Properties").property("ADBE Text Document"); } catch(_eTPR) {}
 
+        var gotLiveText = false;
         if (isLiveRead && textPropRead) {
             try {
                 var livePreDoc = textPropRead.valueAtTime(sampleReadT, true);
-                if (livePreDoc && livePreDoc.text !== undefined && livePreDoc.text !== null && String(livePreDoc.text).length > 0) {
+                if (livePreDoc && livePreDoc.text !== undefined && livePreDoc.text !== null) {
                     currentText = String(livePreDoc.text);
+                    gotLiveText = true;
                 }
             } catch(_ePreDoc) {}
         }
 
-        if (!currentText) {
+        if (!gotLiveText && !currentText) {
             var origFromComment = (typeof getOriginalText === "function") ? getOriginalText(layer) : null;
             if (origFromComment && origFromComment.length > 0) {
                 currentText = origFromComment;
@@ -352,6 +356,8 @@ function _readTypewriterValues(fx) {
         wordMode: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
         twWordByWord: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
         randomSpeed: _getSliderValue(fx, "Random Speed", d["Random Speed"]),
+        tracking: (findEffectControl(fx, "Tracking") !== null) ? _getSliderValue(fx, "Tracking", 0) : null,
+        lineSpacing: (findEffectControl(fx, "Line Spacing") !== null) ? _getSliderValue(fx, "Line Spacing", 0) : 0,
         fontSize: (function() {
             var fsEff = findEffectControl(fx, "Font Size");
             if (fsEff) {
@@ -543,6 +549,17 @@ function setLayerEffectValues(optsJSON) {
         
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
+        if (opts.expectedLayerIndex !== undefined && opts.expectedLayerIndex !== null) {
+            var expIdx = parseInt(opts.expectedLayerIndex, 10);
+            if (!isNaN(expIdx) && layer.index !== expIdx) {
+                return JSON.stringify({ success: false, staleTarget: true, error: "Active layer changed before update" });
+            }
+        }
+        if (opts.expectedLayerName !== undefined && opts.expectedLayerName !== null && String(opts.expectedLayerName).length > 0) {
+            if (layer.name !== String(opts.expectedLayerName)) {
+                return JSON.stringify({ success: false, staleTarget: true, error: "Active layer changed before update" });
+            }
+        }
         if (layer.locked) return error("Selected text layer is locked");
         
         var fx = layer.property("ADBE Effect Parade");
@@ -575,6 +592,10 @@ function _updateTypewriterTimingMarkers(layer, tw) {
     if (!markers) return;
     var inPoint = layer.inPoint;
     var GAP = 0.04;
+    if (typeof txGetCompFrameStep === "function" && layer.containingComp) {
+        var compStep = txGetCompFrameStep(layer.containingComp);
+        if (isFinite(compStep) && compStep > GAP) GAP = compStep;
+    }
 
     var existingTW = (typeof txReadLayerMarkers === "function") ? txReadLayerMarkers(layer, "") : null;
     var hasBlinkS = (tw.blinkStart !== undefined);
@@ -585,14 +606,20 @@ function _updateTypewriterTimingMarkers(layer, tw) {
     var hasOutE = (tw.outEnd !== undefined);
     var hasBlinkE = (tw.blinkEnd !== undefined);
 
+    var origInS = (existingTW && existingTW.hasInStart) ? existingTW.inStart : null;
+    var origInE = (existingTW && existingTW.hasInEnd) ? existingTW.inEnd : null;
+    var origOutS = (existingTW && existingTW.hasOutStart) ? existingTW.outStart : null;
+    var origOutE = (existingTW && existingTW.hasOutEnd) ? existingTW.outEnd : null;
+    var origBlinkE = (existingTW && existingTW.hasBlinkEnd) ? existingTW.blinkEnd : null;
+
     var blinkS = hasBlinkS ? ((tw.blinkStart !== null && tw.blinkStart >= 0) ? parseFloat(tw.blinkStart) : null) : ((existingTW && existingTW.hasBlinkStart) ? existingTW.blinkStart : null);
-    var inS = hasInS ? ((tw.inStart !== null) ? parseFloat(tw.inStart) : null) : ((existingTW && existingTW.hasInStart) ? existingTW.inStart : null);
-    var inE = hasInE ? ((tw.inEnd !== null) ? parseFloat(tw.inEnd) : null) : ((existingTW && existingTW.hasInEnd) ? existingTW.inEnd : null);
-    var rawOutS = hasOutS ? ((tw.outStart !== null && tw.outStart >= 0) ? parseFloat(tw.outStart) : null) : ((existingTW && existingTW.hasOutStart) ? existingTW.outStart : null);
-    var rawOutE = hasOutE ? ((tw.outEnd !== null && tw.outEnd >= 0) ? parseFloat(tw.outEnd) : null) : ((existingTW && existingTW.hasOutEnd) ? existingTW.outEnd : null);
+    var inS = hasInS ? ((tw.inStart !== null) ? parseFloat(tw.inStart) : null) : origInS;
+    var inE = hasInE ? ((tw.inEnd !== null) ? parseFloat(tw.inEnd) : null) : origInE;
+    var rawOutS = hasOutS ? ((tw.outStart !== null && tw.outStart >= 0) ? parseFloat(tw.outStart) : null) : origOutS;
+    var rawOutE = hasOutE ? ((tw.outEnd !== null && tw.outEnd >= 0) ? parseFloat(tw.outEnd) : null) : origOutE;
     var outS = (tw.noOut === true) ? null : rawOutS;
     var outE = (tw.noOut === true) ? null : rawOutE;
-    var blinkE = hasBlinkE ? ((tw.blinkEnd !== null && tw.blinkEnd >= 0) ? parseFloat(tw.blinkEnd) : null) : ((existingTW && existingTW.hasBlinkEnd) ? existingTW.blinkEnd : null);
+    var blinkE = hasBlinkE ? ((tw.blinkEnd !== null && tw.blinkEnd >= 0) ? parseFloat(tw.blinkEnd) : null) : origBlinkE;
 
     var fxLayer = null;
     try { fxLayer = layer.property("ADBE Effect Parade"); } catch(_eFxM) {}
@@ -620,30 +647,38 @@ function _updateTypewriterTimingMarkers(layer, tw) {
     }
 
     var markerUpdates = {};
-    if (hasInS) markerUpdates["IN_START"] = inS !== null ? (inPoint + inS) : null;
-    if (hasInE) markerUpdates["IN_END"] = inE !== null ? (inPoint + inE) : null;
-    if (hasNoOut || hasOutS || hasOutE) {
+    if (hasBlinkS) markerUpdates["BLINK_START"] = (hasCursorOnLayer && blinkS !== null) ? (inPoint + blinkS) : null;
+    if (hasInS || (origInS !== null && inS !== null && Math.abs(inS - origInS) > 1e-6)) markerUpdates["IN_START"] = inS !== null ? (inPoint + inS) : null;
+    if (hasInE || (origInE !== null && inE !== null && Math.abs(inE - origInE) > 1e-6)) markerUpdates["IN_END"] = inE !== null ? (inPoint + inE) : null;
+    if (hasNoOut || hasOutS || hasOutE || (origOutS !== null && outS !== null && Math.abs(outS - origOutS) > 1e-6) || (origOutE !== null && outE !== null && Math.abs(outE - origOutE) > 1e-6)) {
         markerUpdates["OUT_START"] = outS !== null ? (inPoint + outS) : null;
         markerUpdates["OUT_END"] = outE !== null ? (inPoint + outE) : null;
     }
-    if (hasBlinkS) markerUpdates["BLINK_START"] = (hasCursorOnLayer && blinkS !== null) ? (inPoint + blinkS) : null;
-    if (hasBlinkE) markerUpdates["BLINK_END"] = (hasCursorOnLayer && blinkE !== null) ? (inPoint + blinkE) : null;
+    if (hasBlinkE || (origBlinkE !== null && blinkE !== null && Math.abs(blinkE - origBlinkE) > 1e-6)) markerUpdates["BLINK_END"] = (hasCursorOnLayer && blinkE !== null) ? (inPoint + blinkE) : null;
 
     var MARKER_LABELS = { "IN_START": 3, "IN_END": 3, "OUT_START": 1, "OUT_END": 1, "BLINK_START": 9, "BLINK_END": 9 };
+    // Phase 1: حذف جميع الماركرز المراد تحديثها أولاً لمنع التصادم الذاتي (+1 فريم)
+    var toInsert = [];
     for (var mType in markerUpdates) {
         if (!markerUpdates.hasOwnProperty(mType)) continue;
-        var targetTime = markerUpdates[mType];
         for (var mi = markers.numKeys; mi >= 1; mi--) {
             if (markers.keyValue(mi).comment === mType) {
                 markers.removeKey(mi);
             }
         }
+        var targetTime = markerUpdates[mType];
         if (targetTime !== null && !isNaN(targetTime)) {
-            var mVal = new MarkerValue(mType);
-            mVal.label = MARKER_LABELS[mType] || 0;
-            if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, targetTime, mVal, layer);
-            else markers.setValueAtTime(targetTime, mVal);
+            toInsert.push({ type: mType, time: targetTime });
         }
+    }
+    // Phase 2: إدراج تصاعدي آمن حسب الزمن
+    toInsert.sort(function(a, b) { return a.time - b.time; });
+    for (var ti = 0; ti < toInsert.length; ti++) {
+        var ins = toInsert[ti];
+        var mVal = new MarkerValue(ins.type);
+        mVal.label = MARKER_LABELS[ins.type] || 0;
+        if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, ins.time, mVal, layer);
+        else markers.setValueAtTime(ins.time, mVal);
     }
 }
 
@@ -678,7 +713,7 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                     if (animsTW) {
                         if (tw.typeBlur > 0) {
                             _setCheckboxValue(fx, "Show Cursor", false);
-                            removeAnimatorsByName(animsTW, ["Cursor Blink"]);
+                            // Law 10: Keep "Cursor Blink" animator dormant (driven by Show Cursor == 0 / Type Blur > 0) for MOGRT live toggling!
                             var existingBlur = animsTW.property("Type Blur");
                             if (!existingBlur && typeof _createTypeBlurAnimator === "function") {
                                 _createTypeBlurAnimator(animsTW, tw.typeBlur);
@@ -720,9 +755,8 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                                     }
                                 } catch(_eUpB) {}
                             }
-                        } else {
-                            removeAnimatorsByName(animsTW, ["Type Blur"]);
                         }
+                        // Law 10: When tw.typeBlur <= 0, keep "Type Blur" animator dormant (Amount == 0) instead of deleting it!
                     }
                 }
             } catch(eTB) {}
@@ -738,12 +772,7 @@ function _writeTypewriterValues(fx, tw, layerRef) {
             var enableCursorNow = false;
             if (!justEnabledBlur && tw.showCursor && curTb > 0) {
                 _setSliderValue(fx, "Type Blur", 0);
-                try {
-                    if (targetLayer && targetLayer instanceof TextLayer) {
-                        var aCur = targetLayer.property("ADBE Text Properties").property("ADBE Text Animators");
-                        if (aCur) removeAnimatorsByName(aCur, ["Type Blur"]);
-                    }
-                } catch(_eRmT) {}
+                // Law 10: Keep "Type Blur" animator dormant (Type Blur slider == 0)
                 _setCheckboxValue(fx, "Show Cursor", true);
                 enableCursorNow = true;
             } else {
@@ -834,6 +863,15 @@ function _writeTypewriterValues(fx, tw, layerRef) {
         }
     }
 
+    if (tw.tracking !== undefined && tw.tracking !== null && !isNaN(Number(tw.tracking))) {
+        if (findEffectControl(fx, "Tracking") !== null) _setSliderValue(fx, "Tracking", Number(tw.tracking));
+        else if (isTWLayer && typeof addSlider === "function") addSlider(fx, "Tracking", Number(tw.tracking));
+    }
+    if (tw.lineSpacing !== undefined && tw.lineSpacing !== null && !isNaN(Number(tw.lineSpacing))) {
+        if (findEffectControl(fx, "Line Spacing") !== null) _setSliderValue(fx, "Line Spacing", Math.max(0, Number(tw.lineSpacing)));
+        else if (isTWLayer && Number(tw.lineSpacing) > 0 && typeof addSlider === "function") addSlider(fx, "Line Spacing", Math.max(0, Number(tw.lineSpacing)));
+    }
+
     // فرض اتجاه النص ومحرك التشكيل والمحاذاة على AE TextDocument (يعمل لطبقات Typewriter والعادية)
     if (tw.direction !== undefined || tw.boxRTL !== undefined) {
         var enforcedDir = (tw.direction === "rtl" || tw.direction === "ltr")
@@ -871,13 +909,22 @@ function _writeTypewriterValues(fx, tw, layerRef) {
         }
     }
 
+    if (targetLayer && targetLayer instanceof TextLayer &&
+        (tw.fontSize !== undefined || tw.direction !== undefined || tw.boxRTL !== undefined || tw.tracking !== undefined || tw.lineSpacing !== undefined) &&
+        typeof _updateBoxLockValues === "function") {
+        try { _updateBoxLockValues(targetLayer); } catch(_eLkUpd) {}
+    }
+
     if (!isTWLayer) return;
 
     // Custom cursor char & Text & Timing Markers (لطبقات Typewriter فقط)
     try {
         var layer = targetLayer || fx.propertyGroup(1);
         if (layer && layer instanceof TextLayer) {
-            if (tw.cursorType === -1 && tw.customCursor !== undefined) {
+            var effCurType = (tw.cursorType !== undefined && tw.cursorType !== null)
+                ? parseInt(tw.cursorType, 10)
+                : Math.round(_getSliderValue(fx, "Cursor Type", 0));
+            if (tw.customCursor !== undefined && effCurType === -1) {
                 var curMarkers = layer.property("ADBE Marker");
                 if (curMarkers) {
                     var curFound = false;
@@ -976,17 +1023,42 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
                     mergedBox.cornerRadius = (currentBox.cornerTL != null) ? currentBox.cornerTL : 15;
                 }
             }
-            mergedBox.parentToText = true;
+            var oldBoxL = null;
+            try {
+                oldBoxL = (typeof findBoxLayerById === "function" && typeof getBaseId === "function") ? findBoxLayerById(compRef, getBaseId(layerRef)) : null;
+                if (!oldBoxL && typeof _findAssociatedBoxLayer === "function") oldBoxL = _findAssociatedBoxLayer(layerRef, compRef);
+            } catch(_eOldB) {}
+            if (mergedBox.parentToText === undefined) {
+                mergedBox.parentToText = oldBoxL ? (oldBoxL.parent === layerRef) : true;
+            }
             if (mergedBox.hideWhenEmpty === undefined) {
                 var prevHideWhenEmpty = true;
                 try {
-                    var oldBoxL = (typeof findBoxLayerById === "function" && typeof getBaseId === "function") ? findBoxLayerById(compRef, getBaseId(layerRef)) : null;
                     if (oldBoxL) {
-                        var boxCont = oldBoxL.property("ADBE Root Vectors Group").property("ADBE Vector Group").property("ADBE Vectors Group");
-                        var fillG = boxCont ? (boxCont.property("Fill") || boxCont.property("ADBE Vector Graphic - Fill")) : null;
-                        var fillOpProp = fillG ? fillG.property("ADBE Vector Fill Opacity") : null;
-                        if (fillOpProp && fillOpProp.expression && String(fillOpProp.expression).indexOf("sourceRectAtTime") === -1) {
-                            prevHideWhenEmpty = false;
+                        var rootVec = oldBoxL.property("ADBE Root Vectors Group");
+                        var boxGrp = rootVec ? (rootVec.property("Box") || rootVec.property("ADBE Vector Group")) : null;
+                        var boxCont = boxGrp ? boxGrp.property("ADBE Vectors Group") : null;
+                        var fillOpProp = null;
+                        if (boxCont) {
+                            var fillGrp = boxCont.property("Fill");
+                            if (fillGrp && fillGrp.property("ADBE Vectors Group")) {
+                                var fGraphic = fillGrp.property("ADBE Vectors Group").property("ADBE Vector Graphic - Fill");
+                                if (fGraphic) fillOpProp = fGraphic.property("ADBE Vector Fill Opacity");
+                            }
+                            if (!fillOpProp) {
+                                var legacyFill = boxCont.property("ADBE Vector Graphic - Fill");
+                                if (legacyFill) fillOpProp = legacyFill.property("ADBE Vector Fill Opacity");
+                            }
+                        }
+                        if (fillOpProp && fillOpProp.expression) {
+                            var hweStr = String(fillOpProp.expression);
+                            prevHideWhenEmpty = (
+                                hweStr.indexOf("sourceText") !== -1 ||
+                                hweStr.indexOf("Hide When Empty") !== -1 ||
+                                hweStr.indexOf("txt.length") !== -1 ||
+                                hweStr.indexOf("sourceRectAtTime") !== -1 ||
+                                hweStr.indexOf("hideWhenEmpty") !== -1
+                            );
                         }
                     }
                 } catch(_eHwe) {}
@@ -1097,6 +1169,22 @@ function _writeMotionValues(fx, mt, layerRef) {
     }
     // Position IN
     _ensureMotionControl(fx, "Animate Position", mt.animatePosition, false, "checkbox");
+    if (mt.animatePosition === true && targetLayer) {
+        try {
+            var trPosM = targetLayer.property("ADBE Transform Group");
+            var posPropM = trPosM ? trPosM.property("ADBE Position") : null;
+            if (posPropM) {
+                if (posPropM.dimensionsSeparated) {
+                    try { posPropM.dimensionsSeparated = false; } catch(_eUnsep) {}
+                }
+                if (!posPropM.dimensionsSeparated && (!posPropM.expression || posPropM.expression === "")) {
+                    var posExprM = (typeof _getMotionPositionExpr === "function") ? _getMotionPositionExpr()
+                        : ((typeof buildMotionExpression === "function") ? buildMotionExpression("position", ["easing", "timing"]) : "");
+                    if (posExprM) posPropM.expression = posExprM;
+                }
+            }
+        } catch(_eBindPosM) {}
+    }
     _ensureMotionControl(fx, "Pos From X", mt.posFromX, 0, "slider");
     _ensureMotionControl(fx, "Pos From Y", mt.posFromY, 0, "slider");
     _ensureMotionControl(fx, "Pos To X", mt.posToX, 0, "slider");
@@ -1165,16 +1253,29 @@ function setLayerEffectValuesMulti(optsJSON) {
         undoStarted = true;
         
         var updatedCount = 0;
+        var lockedSkipped = 0;
+        var savedSelection = [];
+        for (var si = 0; si < layers.length; si++) savedSelection.push(layers[si]);
         
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
+            if (!layer || layer.locked) { lockedSkipped++; continue; }
             var fx = layer.property("ADBE Effect Parade");
             var hasTW = hasTypewriter(layer);
             var hasBX = hasBox(layer, comp);
             var layerUpdated = false;
             
-            // تحديث قيم Typewriter (أو لون النص للطبقات العادية/Box)
-            if (opts.typewriter && (hasTW || opts.typewriter.textColor !== undefined || opts.typewriter.applyTextColor !== undefined)) {
+            // تحديث قيم Typewriter (أو لون/حجم/اتجاه النص للطبقات العادية/Box)
+            if (opts.typewriter && (
+                hasTW ||
+                opts.typewriter.textColor !== undefined ||
+                opts.typewriter.applyTextColor !== undefined ||
+                opts.typewriter.fontSize !== undefined ||
+                opts.typewriter.direction !== undefined ||
+                opts.typewriter.boxRTL !== undefined ||
+                opts.typewriter.tracking !== undefined ||
+                opts.typewriter.lineSpacing !== undefined
+            )) {
                 _writeTypewriterValues(fx, opts.typewriter, layer);
                 layerUpdated = true;
             }
@@ -1196,9 +1297,22 @@ function setLayerEffectValuesMulti(optsJSON) {
 
             if (layerUpdated) updatedCount++;
         }
+
+        // استعادة التحديد المتعدد في حال أعاد _createBox تحديد طبقة الصندوق المستحدثة
+        if (savedSelection.length > 1) {
+            try {
+                for (var dsi = 1; dsi <= comp.numLayers; dsi++) {
+                    if (comp.layer(dsi).selected) comp.layer(dsi).selected = false;
+                }
+                for (var rsi = 0; rsi < savedSelection.length; rsi++) {
+                    try { savedSelection[rsi].selected = true; } catch(_eRS) {}
+                }
+            } catch(_eRestSel) {}
+        }
         
         app.endUndoGroup();
         undoStarted = false;
+        if (updatedCount === 0 && lockedSkipped > 0) return error("Selected text layers are locked");
         return success("Updated " + updatedCount + " layers");
         
     } catch(e) {

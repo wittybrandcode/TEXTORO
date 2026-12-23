@@ -45,6 +45,18 @@ TEXTORO.Panels.Settings = (function() {
                     TEXTORO.State.Manager.clearAll();
                 }
                 try { localStorage.removeItem('textoro_recent_colors'); } catch(_eClr) {}
+                if (TEXTORO.UI && TEXTORO.UI.CollapsibleSection && typeof TEXTORO.UI.CollapsibleSection.resetAll === 'function') {
+                    TEXTORO.UI.CollapsibleSection.resetAll();
+                }
+                if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.resetState === 'function') {
+                    TEXTORO.Panels.Presets.resetState();
+                }
+                if (TEXTORO.Panels && TEXTORO.Panels.Markers && typeof TEXTORO.Panels.Markers.resetState === 'function') {
+                    TEXTORO.Panels.Markers.resetState();
+                }
+                if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.resetState === 'function') {
+                    TEXTORO.Panels.Mogrt.resetState();
+                }
                 TEXTORO.HostBridge.run('clearExpressionCache', null, function(res) {
                     if (res && res.success) {
                         if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.load === 'function') {

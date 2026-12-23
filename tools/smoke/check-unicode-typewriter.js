@@ -113,7 +113,10 @@ function evalMixedPos(visibleTxt, fullTxt) {
                 value: visibleTxt,
                 toString: () => visibleTxt,
                 valueOf: () => visibleTxt,
-                valueAtTime(t, pre) { return pre ? fullTxt : visibleTxt; }
+                valueAtTime(t) {
+                    if (arguments.length > 1) throw new Error('AE Expression valueAtTime only accepts 1 argument');
+                    return t >= 2 ? fullTxt : visibleTxt;
+                }
             }
         },
         sourceRectAtTime(t) { return t >= 2 ? { left: -200, top: -40, width: 200, height: 40 } : { left: -120, top: -40, width: 100, height: 40 }; }

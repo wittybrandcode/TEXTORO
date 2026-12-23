@@ -245,8 +245,8 @@ function _sortMarkerOpsDescending(a, b) {
     return 0;
 }
 
-function _findMarkerByTypeTime(markerProp, markerType, markerTime, usedKeys) {
-    var candidate = -1;
+function _findMarkerByTypeTime(markerProp, markerType, markerTime, usedKeys, tolOverride) {
+    var tol = (tolOverride && tolOverride > 0) ? tolOverride : MARKER_TIME_TOLERANCE;
     for (var k = markerProp.numKeys; k >= 1; k--) {
         if (usedKeys && usedKeys[k] === true) continue;
         
@@ -255,7 +255,7 @@ function _findMarkerByTypeTime(markerProp, markerType, markerTime, usedKeys) {
 
         var keyTime = markerProp.keyTime(k);
         // F-13: تطابق زمني صارم فقط - لا مرشح بديل بنوع متطابق وزمن مغاير
-        if (Math.abs(keyTime - markerTime) < MARKER_TIME_TOLERANCE) {
+        if (Math.abs(keyTime - markerTime) < tol) {
             return k;
         }
     }
@@ -307,14 +307,16 @@ function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, fr
         markerProp.removeKey(resolved[r].keyIndex);
     }
 
-    // Phase 2: ترتيب تصاعدي حسب الزمن وإعادة الإدراج بفصل زمني بمقدار فريم كامل لمنع إزاحة الفهارس وتطابق الماركرز
-    var sepStep = Math.max(0.03, (frameDuration && frameDuration > 0) ? frameDuration : 0.04);
-    var sepTol = Math.min(0.015, sepStep * 0.45);
+    // Phase 2: ترتيب تصاعدي حسب الزمن وإعادة الإدراج بفصل زمني بمقدار فريم كامل (يمنع التقارب <= 0.5 فريم عند <= 30fps)
+    var fd = (frameDuration && frameDuration > 0) ? frameDuration : 0.04;
+    var sepStep = Math.max(fd, 0.01);
+    var sepTol = Math.max(fd * 0.5, 0.015);
+    var findTol = Math.max(MARKER_TIME_TOLERANCE, fd * 0.55);
     resolved.sort(function(a, b) { return a.newTime - b.newTime; });
     var inserted = [];
     for (var k = 0; k < resolved.length; k++) {
         var item = resolved[k];
-        var insertTime = item.newTime;
+        var insertTime = Math.round(item.newTime / fd) * fd;
         var guard = 0;
         while (guard < 60) {
             var collision = false;
@@ -334,7 +336,7 @@ function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, fr
     var usedNewKeys = {};
     for (var u = 0; u < inserted.length; u++) {
         var ins = inserted[u];
-        var newKeyIndex = _findMarkerByTypeTime(markerProp, ins.type, ins.time, usedNewKeys);
+        var newKeyIndex = _findMarkerByTypeTime(markerProp, ins.type, ins.time, usedNewKeys, findTol);
         if (newKeyIndex !== -1) {
             usedNewKeys[newKeyIndex] = true;
             updatedMarkers.push({

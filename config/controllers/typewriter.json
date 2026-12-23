@@ -5,7 +5,7 @@
   "description": "Typewriter Controllers - متحكمات تأثير الآلة الكاتبة",
   "sourceFile": "host/modules/TypewriterManager.jsx",
   "sourceLines": "224-270",
-  "controllersCount": 20,
+  "controllersCount": 22,
 
   "groups": {
     "progress": {
@@ -18,7 +18,7 @@
       "label": "الوضع",
       "labelEn": "Mode",
       "order": 2,
-      "controllers": ["Word Mode", "Random Speed", "Box RTL", "Live Text", "Font Size", "Type Blur", "Blur Out"]
+      "controllers": ["Word Mode", "Random Speed", "Box RTL", "Live Text", "Font Size", "Tracking", "Line Spacing", "Type Blur", "Blur Out"]
     },
     "cursor": {
       "label": "المؤشر",
@@ -120,12 +120,38 @@
       "type": "slider",
       "default": 0,
       "min": 0,
-      "max": 500,
+      "max": 2000,
       "unit": "pixels",
       "group": "mode",
       "description": "حجم الخط (0 = افتراضي الطبقة، قابل للتمرير في الموغرت)",
       "descriptionEn": "Font size override (0 = inherit layer size, MOGRT-ready)",
       "expressionRef": "effect(\"Font Size\")(\"Slider\")",
+      "usedInExpressions": ["typewriter/sourceText"]
+    },
+    "Tracking": {
+      "type": "slider",
+      "default": 0,
+      "min": -500,
+      "max": 2000,
+      "unit": "pixels",
+      "optional": true,
+      "group": "mode",
+      "description": "تباعد الأحرف الحي (اختياري للموغرت والبريسات)",
+      "descriptionEn": "Live character tracking override (optional, MOGRT-ready)",
+      "expressionRef": "effect(\"Tracking\")(\"Slider\")",
+      "usedInExpressions": ["typewriter/sourceText"]
+    },
+    "Line Spacing": {
+      "type": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 2000,
+      "unit": "pixels",
+      "optional": true,
+      "group": "mode",
+      "description": "تباعد الأسطر الحي (0 = تلقائي، اختياري للموغرت والبريسات)",
+      "descriptionEn": "Live leading/line spacing override (0 = auto, optional, MOGRT-ready)",
+      "expressionRef": "effect(\"Line Spacing\")(\"Slider\")",
       "usedInExpressions": ["typewriter/sourceText"]
     },
     "Type Blur": {

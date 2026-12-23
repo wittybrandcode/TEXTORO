@@ -50,11 +50,13 @@ TEXTORO.Time = (function() {
         for (var i = 0; i < _trackedInputs.length; i++) {
             var inp = _trackedInputs[i];
             if (!inp || !inp.isConnected) continue;
-            var t = inp.getAttribute('title') || '';
+            var hasDataTip = inp.hasAttribute('data-tip');
+            var attrName = hasDataTip ? 'data-tip' : 'title';
+            var t = inp.getAttribute(attrName) || '';
             if (/\[[\d.]+fps\]/.test(t)) {
-                inp.setAttribute('title', t.replace(/\[[\d.]+fps\]/, '[' + label + 'fps]'));
+                inp.setAttribute(attrName, t.replace(/\[[\d.]+fps\]/, '[' + label + 'fps]'));
             } else if (t) {
-                inp.setAttribute('title', t + ' [' + label + 'fps]');
+                inp.setAttribute(attrName, t + ' [' + label + 'fps]');
             }
         }
     }
@@ -210,8 +212,12 @@ TEXTORO.Time = (function() {
         var df = isDropSyntax ? _getDropFrameCount() : 0;
         if (df > 0) {
             // SMPTE 12M Drop-Frame: خصم df فريم لكل دقيقة باستثناء مضاعفات 10 دقائق
+            // وحماية الإدخال غير القانوني (مثل 00:01:00;00) من القفز للخلف بتصحيح f < df -> f = df
             var totalMin = (h * 60) + m + Math.floor(s / 60);
             var remSec = s % 60;
+            if (remSec === 0 && (totalMin % 10) !== 0 && f >= 0 && f < df) {
+                f = df;
+            }
             var dropped = df * (totalMin - Math.floor(totalMin / 10));
             var totalKdf = (((totalMin * 60) + remSec) * nomBase) + f - dropped;
             return sign * frameToSeconds(totalKdf);
@@ -303,28 +309,42 @@ TEXTORO.Time = (function() {
             input = document.getElementById(input);
         }
         if (!input) return;
+        if (input.dataset && input.dataset.txTimeInit === '1') return;
+        if (input.dataset) input.dataset.txTimeInit = '1';
+
+        function _formatPreservingMode(rawStr, secVal) {
+            var clampedSec = Math.max(0, secVal);
+            if (String(rawStr || '').indexOf(';') !== -1 && isDropFrameSupported()) {
+                return fromSecondsDropFrame(clampedSec);
+            }
+            return fromSeconds(clampedSec);
+        }
 
         input.addEventListener('blur', function() {
-            this.value = normalize(this.value);
+            this.value = _formatPreservingMode(this.value, toSeconds(this.value));
         });
 
         input.addEventListener('keydown', function(e) {
             if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                this.value = addFrame(this.value, 1);
+                var kUp = Math.max(0, secondsToFrame(toSeconds(this.value)) + 1);
+                this.value = _formatPreservingMode(this.value, frameToSeconds(kUp));
             } else if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                this.value = addFrame(this.value, -1);
+                var kDn = Math.max(0, secondsToFrame(toSeconds(this.value)) - 1);
+                this.value = _formatPreservingMode(this.value, frameToSeconds(kDn));
             } else if (e.key === 'Enter') {
                 e.preventDefault();
-                this.value = normalize(this.value);
+                this.value = _formatPreservingMode(this.value, toSeconds(this.value));
                 this.blur();
             }
         });
 
-        var title = input.getAttribute('title') || '';
+        var hasTip = input.hasAttribute('data-tip');
+        var attrN = hasTip ? 'data-tip' : 'title';
+        var title = input.getAttribute(attrN) || '';
         if (title.indexOf('fps') === -1) {
-            input.setAttribute('title', title + ' [' + _formatFpsLabel() + 'fps]');
+            input.setAttribute(attrN, title + ' [' + _formatFpsLabel() + 'fps]');
         }
         if (_trackedInputs.indexOf(input) === -1) {
             _trackedInputs.push(input);
@@ -425,7 +445,7 @@ TEXTORO.Time = (function() {
                 adjustments.push({ id: it.id, label: it.label || it.id, from: rawVal, to: snappedSec, fromFrame: origK, toFrame: curK });
                 if (typeof document !== 'undefined' && it.id) {
                     var domEl = document.getElementById(it.id);
-                    if (domEl) domEl.value = String(snappedSec);
+                    if (domEl) domEl.value = String(Number(snappedSec.toFixed(4)));
                 }
             }
             prevFrame = curK;

@@ -208,7 +208,7 @@ function createControllersFromRegistry(layer, category, values, only) {
         if ((ctrl.optional === true || ctrl.conditional === true || ctrl.condition) && values[name] === undefined) {
             continue;
         }
-        var value = (values[name] !== undefined) ? values[name] : ctrl.default;
+        var value = (values[name] !== undefined) ? values[name] : ctrl["default"];
 
         // F-14: عزل أخطاء العنصر الواحد - بريس تالف لا يجهض العملية كاملة
         try {
@@ -323,7 +323,7 @@ function getControllerDefaults(category) {
     var defaults = {};
     for (var name in categoryData.controllers) {
         if (categoryData.controllers.hasOwnProperty(name)) {
-            defaults[name] = categoryData.controllers[name].default;
+            defaults[name] = categoryData.controllers[name]["default"];
         }
     }
     return defaults;
@@ -439,29 +439,43 @@ function loadMotionExpression(name) {
  * @returns {string} Expression الكامل
  */
 function buildMotionExpression(exprType, sharedList) {
-    var sharedParts = [];
+    var topParts = [];
+    var elseParts = [];
+    var loadedCount = 0;
     for (var i = 0; i < sharedList.length; i++) {
-        var shared = loadSharedExpression(sharedList[i]);
-        if (shared) sharedParts.push(shared);
+        var sName = sharedList[i];
+        var shared = loadSharedExpression(sName);
+        if (shared) {
+            loadedCount++;
+            if (sName === "easing") topParts.push(shared);
+            else elseParts.push(shared);
+        }
     }
     var mainExpr = loadMotionExpression(exprType);
     if (!mainExpr) return "";
-    if (sharedList && sharedList.length > 0 && sharedParts.length !== sharedList.length) return "";
+    if (sharedList && sharedList.length > 0 && loadedCount !== sharedList.length) return "";
 
-    var sharedBundle = sharedParts.join("\n");
-    if (!sharedBundle) return mainExpr;
-
-    // حقن الكود المشترك داخل فرع else حتى لا تُقيّم القنوات المعطّلة أي كنترول أو حلقة Markers كل فريم
-    var elseIdx = mainExpr.indexOf("else {");
-    var elseLen = 6;
-    if (elseIdx === -1) {
-        elseIdx = mainExpr.indexOf("else{");
-        elseLen = 5;
+    var topBundle = topParts.join("\n");
+    var elseBundle = elseParts.join("\n");
+    var result = mainExpr;
+    if (elseBundle) {
+        // حقن الكود المشترك داخل فرع else حتى لا تُقيّم القنوات المعطّلة أي كنترول أو حلقة Markers كل فريم
+        var elseIdx = result.indexOf("else {");
+        var elseLen = 6;
+        if (elseIdx === -1) {
+            elseIdx = result.indexOf("else{");
+            elseLen = 5;
+        }
+        if (elseIdx !== -1) {
+            result = result.substring(0, elseIdx + elseLen) + "\n" + elseBundle + "\n" + result.substring(elseIdx + elseLen);
+        } else {
+            result = elseBundle + "\n" + result;
+        }
     }
-    if (elseIdx !== -1) {
-        return mainExpr.substring(0, elseIdx + elseLen) + "\n" + sharedBundle + "\n" + mainExpr.substring(elseIdx + elseLen);
+    if (topBundle) {
+        result = topBundle + "\n" + result;
     }
-    return sharedBundle + "\n" + mainExpr;
+    return result;
 }
 
 /**
@@ -529,7 +543,7 @@ function getTimingSyncCode() {
         'else if(c=="OUT_START"){outS=mt;hasOutSM=true;}' +
         'else if(c=="OUT_END"){outE=mt;hasOutEM=true;}' +
         '}}' +
-        'if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}else if(hasOutSM||hasOutEM){hasOut=false;}else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}}' +
+        'if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}else if(hasOutSM){outE=outS+2;hasOut=true;}else if(hasOutEM){hasOut=false;}else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}}' +
         'var eT=1;try{eT=Math.round(effect("Motion Easing Type")(1).value);}catch(e){}' +
         'var t=time-inPoint;';
 }
@@ -542,15 +556,15 @@ function _getDefaultRegistry() {
     return {
         version: "1.1.0",
         statistics: {
-            totalControllers: 92,
+            totalControllers: 95,
             categories: {
-                typewriter: 19,
+                typewriter: 22,
                 box: 34,
                 motion: 39
             }
         },
         categories: {
-            typewriter: { file: "typewriter.json", controllersCount: 19 },
+            typewriter: { file: "typewriter.json", controllersCount: 22 },
             box: { file: "box.json", controllersCount: 34 },
             motion: { file: "motion.json", controllersCount: 39 }
         }

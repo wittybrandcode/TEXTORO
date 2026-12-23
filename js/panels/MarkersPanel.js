@@ -108,7 +108,9 @@ TEXTORO.Panels.Markers = (function() {
                 el.addEventListener('change', function() {
                     filters[filterType] = this.checked;
                     persistFilters();
+                    saveSelection();
                     render();
+                    restoreSelection();
                 });
             })(FILTER_MAP[id]);
         }
@@ -177,7 +179,9 @@ TEXTORO.Panels.Markers = (function() {
     function adjustTimeInput(id, delta) {
         var input = document.getElementById(id);
         if (input) {
-            input.value = TEXTORO.Time.addSecond(input.value, delta);
+            var nextStr = TEXTORO.Time.addSecond(input.value, delta);
+            var nextSec = TEXTORO.Time.toSeconds(nextStr);
+            input.value = TEXTORO.Time.fromSeconds(Math.max(0, nextSec));
         }
     }
     
@@ -666,12 +670,27 @@ TEXTORO.Panels.Markers = (function() {
         return Object.assign({}, filters);
     }
     
+    function resetState() {
+        var defF = (TEXTORO.Defaults && TEXTORO.Defaults.markersFilters) ? TEXTORO.Defaults.markersFilters : {
+            IN_START: true, IN_END: true, OUT_START: true, OUT_END: true,
+            BLINK_START: true, BLINK_END: true,
+            M_IN_START: true, M_IN_END: true, M_OUT_START: true, M_OUT_END: true
+        };
+        for (var k in filters) {
+            if (filters.hasOwnProperty(k)) filters[k] = (defF[k] !== false);
+        }
+        savedSelection = null;
+        applyFiltersToUI();
+        render();
+    }
+
     // Public API
     return {
         init: init,
         load: load,
         refresh: refresh,
         render: render,
+        resetState: resetState,
         getSelected: getSelected,
         selectAll: selectAll,
         selectNone: selectNone,

@@ -70,6 +70,11 @@ if (!srcL) {
         var frameDur = 0.04;
         try { frameDur = thisComp.frameDuration; } catch(eFD) { frameDur = 0.04; }
 
+        var effInS = hasInStart ? inStart : pInPt;
+        var hasValidInEnd = (hasInEnd && inEnd > effInS);
+        var effInE = hasValidInEnd ? inEnd : (effInS + 2);
+        var effOutE = (hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1);
+
         var bEff = 0;
         var tb = 0;
         try { tb = srcL.effect("Type Blur")(1).value; } catch(e) { tb = 0; }
@@ -79,9 +84,6 @@ if (!srcL) {
             if (auto == 1) {
                 var settleTime = 0.15;
                 if (hasInStart || hasInEnd || hasTWCtrl) {
-                    var effInS = hasInStart ? inStart : pInPt;
-                    var effInE = (hasInEnd && inEnd > effInS) ? inEnd : (effInS + 2);
-                    var effOutE = (hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1);
                     if (effInE > effInS && time >= effInS && time < effInE) {
                         var inSet = Math.min(settleTime, (effInE - effInS) * 0.5);
                         if (isRev == 1) {
@@ -113,8 +115,8 @@ if (!srcL) {
             }
         }
 
-        var hasSampleFull = (isRev == 1) ? hasInStart : hasInEnd;
-        var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : inEnd;
+        var hasSampleFull = (isRev == 1) ? hasInStart : hasValidInEnd;
+        var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : effInE;
 
         var useLockedFallback = (hasTWCtrl && (auto == 0 || !hasSampleFull));
         var lockedRect = null;
@@ -131,8 +133,9 @@ if (!srcL) {
         var liveRect, fullRect;
         var hasCleanFull = false;
         var isHoldSteady = (auto == 1 && bEff == 0 && (
-            (isRev == 0 && hasInEnd && time >= inEnd && (!hasOutStart || time < outStart)) ||
-            (isRev == 1 && hasInStart && time < inStart)
+            (isRev == 0 && hasValidInEnd && time >= effInE && (!hasOutStart || time < outStart)) ||
+            (isRev == 1 && hasInStart && time < inStart) ||
+            (isRev == 1 && hasOutStart && effOutE > outStart && time >= effOutE)
         ));
         if (isLocked == 1) {
             if (auto == 1 && hasSampleFull) {
@@ -246,14 +249,24 @@ if (!srcL) {
         var skipBlurMath = (isLocked == 1 && hasCleanFull && fullRect.width > 0);
         if (!skipBlurMath && bEff > 0 && hasLiveGlyph) {
             var dirTxt = "";
-            try { dirTxt = String(srcL.text.sourceText); } catch(eDT) {}
+            try {
+                var _stP = srcL.text.sourceText;
+                dirTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);
+            } catch(eDT) {}
             var cleanDir = dirTxt.replace(/[\r\n]/g, "");
             var cleanDirLen = cleanDir.length;
             var isLiveTxt = 0;
             try { isLiveTxt = srcL.effect("Live Text")(1).value; } catch(eLT) {}
             var dirRef = "";
             if (isLiveTxt == 1) {
-                try { dirRef = String(srcL.text.sourceText.valueAtTime(time, true)); } catch(ePre) { dirRef = dirTxt; }
+                try {
+                    if (hasSampleFull && srcL.text.sourceText && typeof srcL.text.sourceText.valueAtTime === "function") {
+                        var _stRef = srcL.text.sourceText.valueAtTime(sampleFullT);
+                        dirRef = String((_stRef && _stRef.value !== undefined) ? _stRef.value : _stRef);
+                    } else {
+                        dirRef = dirTxt;
+                    }
+                } catch(ePre) { dirRef = dirTxt; }
             } else {
                 dirRef = fullTxt ? fullTxt : dirTxt;
             }
@@ -296,7 +309,7 @@ if (!srcL) {
             var fullR = fullRect.left + fullRect.width;
             if (effHeadBlur > 1.5 && hasFullB && (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1)) {
                 var lastNlIdx = Math.max(dirTxt.lastIndexOf("\r"), dirTxt.lastIndexOf("\n"));
-                if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 3) {
+                if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 1) {
                     var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
                     if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
                         effHeadBlur = 0;
@@ -408,8 +421,15 @@ if (!srcL) {
             try { sAlign = Math.round(srcL.effect("Stroke Align")(1).value); } catch(eSA) { sAlign = 0; }
             var swEff = (sAlign == 1) ? Math.min(sw, Math.min(fillW, fillH)) : sw;
             var alignShift = (sAlign == 1) ? (-swEff / 2) : ((sAlign == 2) ? (swEff / 2) : 0);
+            var allOn = (sT == 1 && sR == 1 && sB == 1 && sL == 1);
 
-            left -= alignShift; right += alignShift; top -= alignShift; bottom += alignShift;
+            // Only shift enabled sides perpendicularly so open partial-edge endpoints stay flush with Fill!
+            var lShift = (allOn || sL == 1) ? alignShift : 0;
+            var rShift = (allOn || sR == 1) ? alignShift : 0;
+            var tShift = (allOn || sT == 1) ? alignShift : 0;
+            var bShift = (allOn || sB == 1) ? alignShift : 0;
+
+            left -= lShift; right += rShift; top -= tShift; bottom += bShift;
             if (right < left) { var mxP = (left + right) / 2; left = mxP; right = mxP; }
             if (bottom < top) { var myP = (top + bottom) / 2; top = myP; bottom = myP; }
             var strokeW = Math.max(0, right - left);
@@ -436,7 +456,6 @@ if (!srcL) {
             rTL *= fSt; rTR *= fSt; rBR *= fSt; rBL *= fSt;
 
             var k = 0.55228475;
-            var allOn = (sT == 1 && sR == 1 && sB == 1 && sL == 1);
 
             if (allOn) {
                 var fullPts = [], fullInT = [], fullOutT = [];

@@ -118,13 +118,16 @@ function splitTextToLayers(optsJSON) {
         try { sourceRot = srcTransform.property("ADBE Rotate Z").value; } catch(_eRot) {}
         var sampleT = sourceLayer.inPoint;
         var sourceRect = sourceLayer.sourceRectAtTime(sampleT, false);
-        if (sourceRect.width <= 1 && typeof _getFullTextRect === "function") {
+        var srcHasTW = (typeof hasTypewriter === "function") ? hasTypewriter(sourceLayer) : false;
+        if ((srcHasTW || sourceRect.width <= 1) && typeof _getFullTextRect === "function") {
             sourceRect = _getFullTextRect(sourceLayer, comp);
         }
-        var srcCenterX = sourcePos[0] + (sourceRect.left + sourceRect.width / 2 - sourceAnchor[0]);
-        var srcLeftX = sourcePos[0] + (sourceRect.left - sourceAnchor[0]);
-        var srcRightX = sourcePos[0] + (sourceRect.left + sourceRect.width - sourceAnchor[0]);
-        var srcTopY = sourcePos[1] + (sourceRect.top - sourceAnchor[1]);
+        var sx = (sourceScale && sourceScale.length >= 1 && !isNaN(sourceScale[0])) ? (sourceScale[0] / 100) : 1;
+        var sy = (sourceScale && sourceScale.length >= 2 && !isNaN(sourceScale[1])) ? (sourceScale[1] / 100) : 1;
+        var srcCenterX = sourcePos[0] + (sourceRect.left + sourceRect.width / 2 - sourceAnchor[0]) * sx;
+        var srcLeftX = sourcePos[0] + (sourceRect.left - sourceAnchor[0]) * sx;
+        var srcRightX = sourcePos[0] + (sourceRect.left + sourceRect.width - sourceAnchor[0]) * sx;
+        var srcTopY = sourcePos[1] + (sourceRect.top - sourceAnchor[1]) * sy;
 
         var createdLayerRefs = [];
         var lineRects = [];
@@ -172,8 +175,9 @@ function splitTextToLayers(optsJSON) {
             createdLayerRefs.unshift(newLayer);
         }
 
-        // قياس الأبعاد الفعلية للطبقات المنشأة بالخط الصحيح وتوزيع المواضع بدقة
+        // قياس الأبعاد الفعلية للطبقات المنشأة بالخط الصحيح وتوزيع المواضع بدقة (مع مراعاة sourceScale)
         var currentTopY = srcTopY;
+        var absSy = Math.abs(sy) || 1;
         for (var m = 0; m < createdLayerRefs.length; m++) {
             var lyr = createdLayerRefs[m];
             var lr = lyr.sourceRectAtTime(lyr.inPoint, false);
@@ -181,14 +185,14 @@ function splitTextToLayers(optsJSON) {
             var lAnch = lTr.property("ADBE Anchor Point").value;
             var xPos;
             if (alignment === "left") {
-                xPos = srcLeftX - (lr.left - lAnch[0]);
+                xPos = srcLeftX - (lr.left - lAnch[0]) * sx;
             } else if (alignment === "right") {
-                xPos = srcRightX - (lr.left + lr.width - lAnch[0]);
+                xPos = srcRightX - (lr.left + lr.width - lAnch[0]) * sx;
             } else {
-                xPos = srcCenterX - (lr.left + lr.width / 2 - lAnch[0]);
+                xPos = srcCenterX - (lr.left + lr.width / 2 - lAnch[0]) * sx;
             }
-            var yPos = currentTopY - (lr.top - lAnch[1]);
-            currentTopY += lr.height + lineSpacing;
+            var yPos = currentTopY - (lr.top - lAnch[1]) * sy;
+            currentTopY += lr.height * absSy + lineSpacing;
 
             var newPos = (sourcePos && sourcePos.length >= 3) ? [xPos, yPos, sourcePos[2]] : [xPos, yPos];
             lTr.property("ADBE Position").setValue(newPos);
@@ -199,35 +203,44 @@ function splitTextToLayers(optsJSON) {
             createdLayers.push(createdLayerRefs[i].index);
         }
         
+        var origSourceName = sourceLayer.name;
         if (deleteOriginal) {
-            if (sourceLayer.locked) return error("Source layer is locked");
+            if (sourceLayer.locked) {
+                if (manageUndo) { app.endUndoGroup(); manageUndo = false; }
+                return error("Source layer is locked");
+            }
             if (typeof _removeBox === "function") {
                 try { _removeBox(sourceLayer, comp); } catch(_eRmB) {}
             }
             sourceLayer.remove();
         } else {
+            // البحث عن الصندوق الأصلي قبل تغيير اسم الطبقة إلى _Original
+            var srcBoxLayer = null;
+            if (typeof _findAssociatedBoxLayer === "function") {
+                try { srcBoxLayer = _findAssociatedBoxLayer(sourceLayer, comp); } catch(_eFB1) {}
+            }
+            if (!srcBoxLayer && typeof parseLayerName === "function" && typeof findBoxLayerById === "function") {
+                try {
+                    var parsedSrc = parseLayerName(origSourceName);
+                    if (parsedSrc && parsedSrc.isTextoro && parsedSrc.hasB) {
+                        srcBoxLayer = findBoxLayerById(comp, parsedSrc.baseId);
+                    }
+                } catch(_eFB2) {}
+            }
             if (!sourceLayer.locked) {
                 sourceLayer.enabled = false;
-                sourceLayer.name = sourceLayer.name + "_Original";
+                sourceLayer.name = origSourceName + "_Original";
             }
-            if (typeof parseLayerName === "function" && typeof findBoxLayerById === "function") {
+            if (srcBoxLayer) {
+                var wasBoxLocked = srcBoxLayer.locked;
                 try {
-                    var parsedSrc = parseLayerName(sourceLayer.name);
-                    if (parsedSrc && parsedSrc.isTextoro && parsedSrc.hasB) {
-                        var srcBoxLayer = findBoxLayerById(comp, parsedSrc.baseId);
-                        if (srcBoxLayer) {
-                            var wasBoxLocked = srcBoxLayer.locked;
-                            try {
-                                if (wasBoxLocked) srcBoxLayer.locked = false;
-                                srcBoxLayer.enabled = false;
-                            } finally {
-                                if (wasBoxLocked) {
-                                    try { srcBoxLayer.locked = true; } catch(_eRelockBox) {}
-                                }
-                            }
-                        }
+                    if (wasBoxLocked) srcBoxLayer.locked = false;
+                    srcBoxLayer.enabled = false;
+                } finally {
+                    if (wasBoxLocked) {
+                        try { srcBoxLayer.locked = true; } catch(_eRelockBox) {}
                     }
-                } catch(_eDisBox) {}
+                }
             }
         }
         
@@ -292,38 +305,42 @@ function applyTypewriterMulti(optsJSON) {
         var baseBlinkStart = hasBlinkStart ? toFiniteNumber(opts.blinkStart, 0) : 0;
         var baseBlinkEnd = hasBlinkEnd ? toFiniteNumber(opts.blinkEnd, 0) : 0;
         
+        var appliedTwCount = 0;
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
+            if (!layer || layer.locked) continue;
             var layerOpts = {};
             for (var key in opts) {
                 if (opts.hasOwnProperty(key)) layerOpts[key] = opts[key];
             }
             
-            layerOpts.inStart = baseInStart + (i * stagger);
+            layerOpts.inStart = baseInStart + (appliedTwCount * stagger);
             layerOpts.inEnd = layerOpts.inStart + inDuration;
             
             if (hasOutBase && baseOutStart >= 0 && baseOutEnd >= 0) {
                 var outDuration = baseOutEnd - baseOutStart;
-                layerOpts.outStart = baseOutStart + (i * stagger);
+                layerOpts.outStart = baseOutStart + (appliedTwCount * stagger);
                 layerOpts.outEnd = layerOpts.outStart + outDuration;
             }
             
             if (hasBlinkStart) {
-                layerOpts.blinkStart = baseBlinkStart + (i * stagger);
+                layerOpts.blinkStart = baseBlinkStart + (appliedTwCount * stagger);
             } else if (layerOpts.inStart < 1.04) {
                 layerOpts.blinkStart = Math.max(0, layerOpts.inStart - 0.25);
             }
-            if (hasBlinkEnd) layerOpts.blinkEnd = baseBlinkEnd + (i * stagger);
+            if (hasBlinkEnd) layerOpts.blinkEnd = baseBlinkEnd + (appliedTwCount * stagger);
             
             _removeTypewriter(layer);
             _applyTypewriter(layer, layerOpts);
+            appliedTwCount++;
         }
         
         if (manageUndo) {
             app.endUndoGroup();
             manageUndo = false;
         }
-        return success("Applied Typewriter to " + layers.length + " layers");
+        if (appliedTwCount === 0) return error("Selected text layers are locked");
+        return success("Applied Typewriter to " + appliedTwCount + " layers");
         
     } catch(e) {
         if (manageUndo) {
@@ -360,8 +377,10 @@ function createBoxMulti(optsJSON) {
         manageUndo = !opts._skipUndo;
         if (manageUndo) app.beginUndoGroup("TEXTORO - Box Multi");
         
+        var appliedBoxCount = 0;
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
+            if (!layer || layer.locked) continue;
             var markers = layer.property("ADBE Marker");
             var hasTW = (typeof hasTypewriter === "function") ? hasTypewriter(layer) : (getTextFromMarker(markers) !== null);
             
@@ -376,13 +395,15 @@ function createBoxMulti(optsJSON) {
             
             _removeBox(layer, comp);
             _createBox(layer, comp, layerOpts);
+            appliedBoxCount++;
         }
         
         if (manageUndo) {
             app.endUndoGroup();
             manageUndo = false;
         }
-        return success("Created Box for " + layers.length + " layers");
+        if (appliedBoxCount === 0) return error("Selected text layers are locked");
+        return success("Created Box for " + appliedBoxCount + " layers");
         
     } catch(e) {
         if (manageUndo) {
@@ -463,6 +484,13 @@ function splitAndApply(optsJSON) {
                 easingType: opts.easingType,
                 easingStrength: opts.easingStrength,
                 liveText: opts.liveText,
+                fontSize: opts.fontSize,
+                tracking: opts.tracking,
+                boxRTL: opts.boxRTL,
+                twAuto: opts.twAuto,
+                twProgress: opts.twProgress,
+                applyTypography: opts.applyTypography,
+                typography: opts.typography,
                 applyTextColor: opts.applyTextColor,
                 textColor: opts.textColor,
                 _skipUndo: true

@@ -75,7 +75,7 @@ if (syncMatch) {
     assert(fn.includes('ADBE Text Range Units') && fn.includes('ADBE Text Percent Offset'), 'syncTextColorAnimator resets Range Selector units/mode/offset');
     assert(fn.includes('var hasTw = 0;') && fn.includes('var show = 0; if (hasTw == 1)'), 'Selector guards cursor exclusion with hasTw and defaults show = 0');
     assert(fn.includes('effect("Type Blur")') && fn.includes('if (blur > 0) show = 0;'), 'Selector disables cursor exclusion when Type Blur > 0');
-    assert(fn.includes('.replace(/[\\\\r\\\\n]/g, "")'), 'Selector strips \\r and \\n before computing len');
+    assert(fn.includes('.replace(/[\\\\r\\\\n\\\\u0003]/g, "")') && fn.includes('_aeCnt'), 'Selector strips \\r, \\n, \\u0003 and counts Unicode code points via _aeCnt before computing len');
     assert(fn.includes('effect("Text Color")(1);'), 'Color Control fill expression binds to effect("Text Color")(1)');
     assert(
         fn.indexOf('property("ADBE Text Range Units")') < fn.indexOf('property("ADBE Text Percent Offset")'),

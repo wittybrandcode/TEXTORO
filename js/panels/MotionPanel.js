@@ -356,6 +356,9 @@ TEXTORO.Panels.Motion = (function() {
             }
         } else {
             drawer.style.display = 'none';
+            if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer && typeof TEXTORO.UI.PhysicsVisualizer.stop === 'function') {
+                TEXTORO.UI.PhysicsVisualizer.stop();
+            }
         }
     }
 

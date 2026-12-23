@@ -698,7 +698,7 @@ function enforceTextDocumentProperties(textLayer, opts) {
                 try {
                     var fxFsSync = textLayer.property("ADBE Effect Parade");
                     var fsEffSync = (fxFsSync && typeof findEffectControl === "function") ? findEffectControl(fxFsSync, "Font Size") : null;
-                    if (fsEffSync) fsEffSync.property(1).setValue(fsNum);
+                    if (fsEffSync && fsEffSync.property(1) && fsEffSync.property(1).numKeys === 0) fsEffSync.property(1).setValue(fsNum);
                 } catch(_eFxFsSync) {}
             }
         }
@@ -706,6 +706,12 @@ function enforceTextDocumentProperties(textLayer, opts) {
             var trNum = parseFloat(typ.tracking);
             if (!isNaN(trNum) && isFinite(trNum)) {
                 try { doc.tracking = trNum; changed = true; } catch(_eTypTr) {}
+            }
+        }
+        if (typ.leading !== undefined && typ.leading !== null) {
+            var ldNum = parseFloat(typ.leading);
+            if (!isNaN(ldNum) && isFinite(ldNum) && ldNum > 0) {
+                try { doc.autoLeading = false; doc.leading = ldNum; changed = true; } catch(_eTypLd) {}
             }
         }
         if (typ.justification !== undefined && typ.justification !== null) {
@@ -793,6 +799,7 @@ function extractLayerTypography(textLayer) {
             font: "",
             fontSize: 50,
             tracking: 0,
+            leading: 0,
             justification: justStr,
             fauxBold: false,
             fauxItalic: false,
@@ -801,6 +808,7 @@ function extractLayerTypography(textLayer) {
         try { if (doc.font) out.font = String(doc.font); } catch(_eF) {}
         try { if (typeof doc.fontSize === "number" && isFinite(doc.fontSize)) out.fontSize = doc.fontSize; } catch(_eFS) {}
         try { if (typeof doc.tracking === "number" && isFinite(doc.tracking)) out.tracking = doc.tracking; } catch(_eTr) {}
+        try { if (!doc.autoLeading && typeof doc.leading === "number" && isFinite(doc.leading) && doc.leading > 0) out.leading = doc.leading; } catch(_eLd) {}
         try { out.fauxBold = !!doc.fauxBold; } catch(_eFB) {}
         try { out.fauxItalic = !!doc.fauxItalic; } catch(_eFI) {}
         try { out.allCaps = !!doc.allCaps; } catch(_eAC) {}
@@ -846,25 +854,34 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
         if (!rgbValue) rgbValue = [1, 1, 1];
     }
 
-    // مزامنة fillColor وتفعيل applyFill دائماً على TextDocument (لكل من الطبقات العادية وطبقات Typewriter)
-    // لمنع تسرب لون AE الافتراضي عند الفريم الأول أو عند حدود المؤشر/الضبابية
+    // مزامنة fillColor وتفعيل applyFill على TextDocument (مع حماية الطبقات ذات Keyframes على Source Text)
     if (textProp) {
         try {
             var doc = null;
             try { doc = textProp.valueAtTime(sampleT, true); } catch(_eDocVT) { doc = textProp.value; }
-            if (doc && (doc.applyFill === false || true)) {
+            var needFillSync = doc && (doc.applyFill === false || textProp.numKeys === 0);
+            if (needFillSync) {
                 var wasExpr = false;
                 try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE2) {}
                 if (wasExpr) { try { textProp.expressionEnabled = false; } catch(_eDE2) {} }
                 try {
-                    var editDoc = null;
-                    try { editDoc = textProp.valueAtTime(sampleT, true); } catch(_eEV) { editDoc = textProp.value; }
-                    if (editDoc) {
-                        editDoc.applyFill = true;
-                        editDoc.fillColor = [rgbValue[0], rgbValue[1], rgbValue[2]];
-                        if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, editDoc, sampleT);
-                        else if (textProp.numKeys > 0) textProp.setValueAtTime(sampleT, editDoc);
-                        else textProp.setValue(editDoc);
+                    if (textProp.numKeys > 0) {
+                        // Update existing keyframes in-place rather than injecting an unwanted extra keyframe at CTI!
+                        for (var ki = 1; ki <= textProp.numKeys; ki++) {
+                            var kDoc = textProp.keyValue(ki);
+                            if (kDoc && kDoc.applyFill === false) {
+                                kDoc.applyFill = true;
+                                kDoc.fillColor = [rgbValue[0], rgbValue[1], rgbValue[2]];
+                                textProp.setValueAtKey(ki, kDoc);
+                            }
+                        }
+                    } else {
+                        var editDoc = textProp.value;
+                        if (editDoc) {
+                            editDoc.applyFill = true;
+                            editDoc.fillColor = [rgbValue[0], rgbValue[1], rgbValue[2]];
+                            textProp.setValue(editDoc);
+                        }
                     }
                 } catch(_eEnableFill) {}
                 if (wasExpr) {
@@ -961,15 +978,16 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
     } catch(_eAdvReset) {}
 
     // عزل المؤشر فقط عندما يكون Typewriter مفعلاً والمؤشر ظاهراً فعلياً (Type Blur == 0 و Show Cursor == 1)
-    // افتراضي show = 0 عندما لا يوجد Show Cursor حتى لا يُترك آخر حرف بلا تلوين
+    // يستخدم _aeCharCount (Unicode Code Points) مع استبعاد \u0003 ليطابق AE Range Selector 100% مع الإيموجي!
     var cursorGuardPrefix =
+        'var _aeCnt = function(s){var c=0;for(var i=0;i<s.length;i++){var u=s.charCodeAt(i);if(u>=0xD800&&u<=0xDBFF&&i+1<s.length){var l=s.charCodeAt(i+1);if(l>=0xDC00&&l<=0xDFFF)i++;}c++;}return c;}; ' +
         'var hasTw = 0; try { hasTw = (effect("TW Auto")(1).value >= 0) ? 1 : 0; } catch(e) { hasTw = 0; } ' +
         'var show = 0; if (hasTw == 1) { try { show = effect("Show Cursor")(1).value; } catch(e) { show = 0; } } ' +
         'var blur = 0; try { blur = effect("Type Blur")(1).value; } catch(e) { blur = 0; } ' +
         'if (blur > 0) show = 0; ' +
         'var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; } ' +
-        'var curLen = 1; if (show == 1) { var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; } if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, mc.substring(12).replace(/[\\r\\n]/g, "").length); break; } } } } catch(eC) {} } } ' +
-        'var txt = (text.sourceText + "").replace(/[\\r\\n]/g, ""); var len = txt.length; ';
+        'var curLen = 1; if (show == 1) { var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; } if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCnt(mc.substring(12).replace(/[\\r\\n\\u0003]/g, ""))); break; } } } } catch(eC) {} } } ' +
+        'var _stP = text.sourceText; var txt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP).replace(/[\\r\\n\\u0003]/g, ""); var len = _aeCnt(txt); ';
 
     colorSelector.property("ADBE Text Percent Start").expression =
         cursorGuardPrefix + '(show == 1 && before == 1 && len > 0) ? Math.min(100, (curLen / len) * 100) : 0;';
@@ -1152,7 +1170,10 @@ function removeMarkers(markers, patterns) {
     for (var i = markers.numKeys; i >= 1; i--) {
         var c = markers.keyValue(i).comment || "";
         for (var j = 0; j < patterns.length; j++) {
-            if (c.indexOf(patterns[j]) === 0 || c === patterns[j]) {
+            var pat = String(patterns[j] || "");
+            if (!pat) continue;
+            var isPrefix = (pat.charAt(pat.length - 1) === ":");
+            if (isPrefix ? (c.indexOf(pat) === 0) : (c === pat)) {
                 markers.removeKey(i);
                 break;
             }
@@ -1514,8 +1535,16 @@ function inspectLayerRtlReadiness(textLayer) {
         if (!doc) return out;
         var probe = "";
         try {
-            var orig = getOriginalText(textLayer);
-            probe = orig ? String(orig) : String(doc.text || "");
+            var fxRtl = textLayer.property("ADBE Effect Parade");
+            var liveEffRtl = fxRtl ? findEffectControl(fxRtl, "Live Text") : null;
+            var isLiveRtl = (!liveEffRtl) || (liveEffRtl.property(1).value >= 0.5);
+            var liveDocStr = String(doc.text || "");
+            if (isLiveRtl && liveDocStr.length > 0) {
+                probe = liveDocStr;
+            } else {
+                var orig = getOriginalText(textLayer);
+                probe = orig ? String(orig) : liveDocStr;
+            }
         } catch(_ePr) { probe = String(doc.text || ""); }
         out.isArabic = isArabicText(probe);
         var rtlCode = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
@@ -1966,7 +1995,9 @@ function _atomicWriteJsonFile(targetFile, dataObj) {
         try { if (journalFile.exists) journalFile.remove(); } catch(_eC6) {}
         return true;
     } catch(_eCommit) {
-        if (hadOriginal && !targetFile.exists && bakFile.exists) {
+        // Re-instantiate File(targetPath) because targetFile.rename() mutates targetFile's path in-place!
+        var freshTarget = new File(targetPath);
+        if (hadOriginal && !freshTarget.exists && bakFile.exists) {
             try { bakFile.rename(targetName); } catch(_eRb2) {}
         }
         return false;

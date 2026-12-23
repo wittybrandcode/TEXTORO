@@ -90,7 +90,7 @@ var TIMING_SYNC_CODE = (typeof getTimingSyncCode === "function") ? getTimingSync
                 'else if(c=="OUT_END"){outE=mt;hasOutEM=true;}' +
             '}' +
         '}' +
-        'if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}else if(hasOutSM||hasOutEM){hasOut=false;}else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}' +
+        'if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}else if(hasOutSM){outE=outS+2;hasOut=true;}else if(hasOutEM){hasOut=false;}else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}' +
     '}' +
     'var eT=1;try{eT=Math.round(effect("Motion Easing Type")(1).value);}catch(e){}' +
     'var t=time-inPoint;';
@@ -466,11 +466,21 @@ function _removeMotion(layer) {
         }
     }
     
-    // إزالة Expressions
-    try { transform.property("ADBE Position").expression = ""; } catch(e) { _debugLog("[TEXTORO] Warning: Could not clear Position expression"); }
-    try { transform.property("ADBE Scale").expression = ""; } catch(e) { _debugLog("[TEXTORO] Warning: Could not clear Scale expression"); }
-    try { transform.property("ADBE Rotate Z").expression = ""; } catch(e) { _debugLog("[TEXTORO] Warning: Could not clear Rotation expression"); }
-    try { transform.property("ADBE Opacity").expression = ""; } catch(e) { _debugLog("[TEXTORO] Warning: Could not clear Opacity expression"); }
+    // إزالة Expressions الخاصة بـ TEXTORO فقط دون مساس بتعبيرات المستخدم (مثل wiggle أو loopOut)
+    var _clearIfTxMotion = function(prop, token) {
+        try {
+            if (!prop) return;
+            if (prop.dimensionsSeparated) return;
+            var curE = String(prop.expression || "");
+            if (curE && (curE.indexOf(token) !== -1 || curE.indexOf("Motion In Start") !== -1 || curE.indexOf("Motion Sync Mode") !== -1)) {
+                prop.expression = "";
+            }
+        } catch(e) { _debugLog("[TEXTORO] Warning: Could not clear Motion expression (" + token + ")"); }
+    };
+    _clearIfTxMotion(transform.property("ADBE Position"), "Animate Position");
+    _clearIfTxMotion(transform.property("ADBE Scale"), "Animate Scale");
+    _clearIfTxMotion(transform.property("ADBE Rotate Z"), "Animate Rotation");
+    _clearIfTxMotion(transform.property("ADBE Opacity"), "Animate Opacity");
     // إزالة علامات M_* الخاصة بـ Motion فقط دون المساس بعلامات IN/OUT/BLINK للنص
     if (typeof txRemoveMarkersSafe === "function") {
         txRemoveMarkersSafe(layer, "motion");
@@ -500,9 +510,9 @@ function _updateMotionFlag(layer, addFlag) {
 // ═══════════════════════════════════════════════════════════════════
 
 function _getMotionPositionExprV2() {
-    return 'var anim=0;try{anim=effect("Animate Position")(1).value;}catch(e){}' +
+    return EASE_VAL_CODE +
+        'var anim=0;try{anim=effect("Animate Position")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
-        EASE_VAL_CODE +
         TIMING_SYNC_CODE +
         'var fX=effect("Pos From X")(1).value;' +
         'var fY=effect("Pos From Y")(1).value;' +
@@ -519,6 +529,7 @@ function _getMotionPositionExprV2() {
             'try{c=effect("Spring Damping")(1).value;}catch(e){}' +
             'try{m=effect("Spring Mass")(1).value;}catch(e){}' +
             'try{v0=effect("Spring Velocity Boost")(1).value/100;}catch(e){}' +
+            'if(eT==7){k*=1.5;c*=0.6;}' +
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){oX=fX;oY=fY;}' +
@@ -526,11 +537,13 @@ function _getMotionPositionExprV2() {
                 'else if(hasOut&&t>outE){oX=outTX;oY=outTY;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));oX=fX+(tX-fX)*pInL;oY=fY+(tY-fY)*pInL;}' +
             '}else{' +
-                'var tSettle=solveSettlingTime(k,c,m);' +
+                'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){oX=fX;oY=fY;}' +
                 'else if(hasOut&&t>=outS){' +
+                    'var sOutFX=outFX,sOutFY=outFY;' +
+                    'if(linkMode==0&&outS>inS&&(outS-inS)<tSettle){var pH=solveSpring(outS-inS,k,c,m,v0);sOutFX=fX+(tX-fX)*pH;sOutFY=fY+(tY-fY)*pH;}' +
                     'var tauOut=t-outS;' +
-                    'if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);oX=outFX+(outTX-outFX)*pOut;oY=outFY+(outTY-outFY)*pOut;}' +
+                    'if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);oX=sOutFX+(outTX-sOutFX)*pOut;oY=sOutFY+(outTY-sOutFY)*pOut;}' +
                     'else{oX=outTX;oY=outTY;}' +
                 '}else{' +
                     'var tauIn=t-inS;' +
@@ -540,18 +553,19 @@ function _getMotionPositionExprV2() {
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
+            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){oX=fX;oY=fY;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){oX=outTX;oY=outTY;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;oX=outFX+(outTX-outFX)*p;oY=outFY+(outTY-outFY)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){oX=outTX;oY=outTY;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;oX=outFX+(outTX-outFX)*p;oY=outFY+(outTY-outFY)*p;}}' +
             'else if(hasOut&&t>outE){oX=outTX;oY=outTY;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){oX=tX;oY=tY;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;oX=fX+(tX-fX)*p;oY=fY+(tY-fY)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){oX=tX;oY=tY;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;oX=fX+(tX-fX)*p;oY=fY+(tY-fY)*p;}}' +
         '}' +
         'value.length>2?[value[0]+oX,value[1]+oY,value[2]]:value+[oX,oY];}';
 }
 
 function _getMotionScaleExprV2() {
-    return 'var anim=0;try{anim=effect("Animate Scale")(1).value;}catch(e){}' +
+    return EASE_VAL_CODE +
+        'var anim=0;try{anim=effect("Animate Scale")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
-        EASE_VAL_CODE +
         TIMING_SYNC_CODE +
         'var sF=effect("Scale From")(1).value;' +
         'var sT=effect("Scale To")(1).value;' +
@@ -566,6 +580,7 @@ function _getMotionScaleExprV2() {
             'try{c=effect("Spring Damping")(1).value;}catch(e){}' +
             'try{m=effect("Spring Mass")(1).value;}catch(e){}' +
             'try{v0=effect("Spring Velocity Boost")(1).value/100;}catch(e){}' +
+            'if(eT==7){k*=1.5;c*=0.6;}' +
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){sv=sF;}' +
@@ -573,26 +588,27 @@ function _getMotionScaleExprV2() {
                 'else if(hasOut&&t>outE){sv=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));sv=sF+(sT-sF)*pInL;}' +
             '}else{' +
-                'var tSettle=solveSettlingTime(k,c,m);' +
+                'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){sv=sF;}' +
-                'else if(hasOut&&t>=outS){var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);sv=outF+(outT-outF)*pOut;}else{sv=outT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>inS&&(outS-inS)<tSettle){sOutF=sF+(sT-sF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);sv=sOutF+(outT-sOutF)*pOut;}else{sv=outT;}}' +
                 'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);sv=sF+(sT-sF)*pIn;}else{sv=sT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
+            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){sv=sF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){sv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;sv=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){sv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;sv=outF+(outT-outF)*p;}}' +
             'else if(hasOut&&t>outE){sv=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){sv=sT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;sv=sF+(sT-sF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){sv=sT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;sv=sF+(sT-sF)*p;}}' +
         '}' +
         'if((hasOut&&t>=outS)?(outF>=0&&outT>=0):(sF>=0&&sT>=0)){sv=Math.max(0,sv);}' +
         'value*(sv/100);}';
 }
 
 function _getMotionRotationExprV2() {
-    return 'var anim=0;try{anim=effect("Animate Rotation")(1).value;}catch(e){}' +
+    return EASE_VAL_CODE +
+        'var anim=0;try{anim=effect("Animate Rotation")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
-        EASE_VAL_CODE +
         TIMING_SYNC_CODE +
         'var rF=effect("Rot From")(1).value;' +
         'var rT=effect("Rot To")(1).value;' +
@@ -607,6 +623,7 @@ function _getMotionRotationExprV2() {
             'try{c=effect("Spring Damping")(1).value;}catch(e){}' +
             'try{m=effect("Spring Mass")(1).value;}catch(e){}' +
             'try{v0=effect("Spring Velocity Boost")(1).value/100;}catch(e){}' +
+            'if(eT==7){k*=1.5;c*=0.6;}' +
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){rv=rF;}' +
@@ -614,25 +631,26 @@ function _getMotionRotationExprV2() {
                 'else if(hasOut&&t>outE){rv=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));rv=rF+(rT-rF)*pInL;}' +
             '}else{' +
-                'var tSettle=solveSettlingTime(k,c,m);' +
+                'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){rv=rF;}' +
-                'else if(hasOut&&t>=outS){var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);rv=outF+(outT-outF)*pOut;}else{rv=outT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>inS&&(outS-inS)<tSettle){sOutF=rF+(rT-rF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);rv=sOutF+(outT-sOutF)*pOut;}else{rv=outT;}}' +
                 'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);rv=rF+(rT-rF)*pIn;}else{rv=rT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
+            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){rv=rF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){rv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;rv=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){rv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;rv=outF+(outT-outF)*p;}}' +
             'else if(hasOut&&t>outE){rv=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){rv=rT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;rv=rF+(rT-rF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){rv=rT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;rv=rF+(rT-rF)*p;}}' +
         '}' +
         'value+rv;}';
 }
 
 function _getMotionOpacityExprV2() {
-    return 'var anim=0;try{anim=effect("Animate Opacity")(1).value;}catch(e){}' +
+    return EASE_VAL_CODE +
+        'var anim=0;try{anim=effect("Animate Opacity")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
-        EASE_VAL_CODE +
         TIMING_SYNC_CODE +
         'var oF=effect("Opacity From")(1).value;' +
         'var oT=effect("Opacity To")(1).value;' +
@@ -647,6 +665,7 @@ function _getMotionOpacityExprV2() {
             'try{c=effect("Spring Damping")(1).value;}catch(e){}' +
             'try{m=effect("Spring Mass")(1).value;}catch(e){}' +
             'try{v0=effect("Spring Velocity Boost")(1).value/100;}catch(e){}' +
+            'if(eT==7){k*=1.5;c*=0.6;}' +
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){ov=oF;}' +
@@ -654,17 +673,18 @@ function _getMotionOpacityExprV2() {
                 'else if(hasOut&&t>outE){ov=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));ov=oF+(oT-oF)*pInL;}' +
             '}else{' +
-                'var tSettle=solveSettlingTime(k,c,m);' +
+                'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){ov=oF;}' +
-                'else if(hasOut&&t>=outS){var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);ov=outF+(outT-outF)*pOut;}else{ov=outT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>inS&&(outS-inS)<tSettle){sOutF=oF+(oT-oF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);ov=sOutF+(outT-sOutF)*pOut;}else{ov=outT;}}' +
                 'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);ov=oF+(oT-oF)*pIn;}else{ov=oT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
+            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){ov=oF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){ov=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;ov=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){ov=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;ov=outF+(outT-outF)*p;}}' +
             'else if(hasOut&&t>outE){ov=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){ov=oT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*eStr;ov=oF+(oT-oF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){ov=oT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;ov=oF+(oT-oF)*p;}}' +
         '}' +
         'ov=Math.max(0,Math.min(100,ov));' +
         'ov;}';
@@ -775,50 +795,62 @@ function _ensureLayerMarkers(layer, mode, v, prefix) {
         }
         
         var MARKER_COLORS = (pfx === "M_") ? { IN: 10, OUT: 11 } : { IN: 3, OUT: 1 };
+        var frameStep = (typeof txGetCompFrameStep === "function" && layer.containingComp) ? txGetCompFrameStep(layer.containingComp) : 0.04;
+        if (!isFinite(frameStep) || frameStep <= 0) frameStep = 0.04;
         
         // فرض markers الـ IN فقط عندما يتطلب الوضع حركة IN (وليس في وضع 'out' فقط)
         if (mode !== 'out' && (timing.inStart === null || timing.inEnd === null)) {
-            var defaultInStart = (v && v.inStart !== undefined) ? v.inStart : 0;
-            var defaultInDur = (v && v.duration) ? v.duration : 0.8;
-            var defaultInEnd = (v && v.inEnd !== undefined) ? v.inEnd : (defaultInStart + defaultInDur);
+            var defaultInStart = (v && v.inStart !== undefined) ? _toFiniteNumber(v.inStart, 0) : 0;
+            var defaultInDur = (v && v.duration !== undefined) ? Math.max(frameStep, _toFiniteNumber(v.duration, 0.8)) : 0.8;
+            var defaultInEnd = (v && v.inEnd !== undefined) ? _toFiniteNumber(v.inEnd, defaultInStart + defaultInDur) : (defaultInStart + defaultInDur);
             
             if (timing.inStart === null) {
                 timing.inStart = defaultInStart;
                 var mInS = new MarkerValue(pfx + "IN_START");
                 mInS.label = MARKER_COLORS.IN;
-                if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, inPoint + timing.inStart, mInS, layer);
-                else markers.setValueAtTime(inPoint + timing.inStart, mInS);
+                if (typeof txSetMarkerSafe === "function") {
+                    var placedInS = txSetMarkerSafe(markers, inPoint + timing.inStart, mInS, layer);
+                    if (typeof placedInS === "number" && isFinite(placedInS)) timing.inStart = placedInS - inPoint;
+                } else markers.setValueAtTime(inPoint + timing.inStart, mInS);
             }
             if (timing.inEnd === null) {
-                timing.inEnd = Math.max(timing.inStart + 0.04, defaultInEnd);
+                timing.inEnd = Math.max(timing.inStart + frameStep, defaultInEnd);
                 var mInE = new MarkerValue(pfx + "IN_END");
                 mInE.label = MARKER_COLORS.IN;
-                if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, inPoint + timing.inEnd, mInE, layer);
-                else markers.setValueAtTime(inPoint + timing.inEnd, mInE);
+                if (typeof txSetMarkerSafe === "function") {
+                    var placedInE = txSetMarkerSafe(markers, inPoint + timing.inEnd, mInE, layer);
+                    if (typeof placedInE === "number" && isFinite(placedInE)) timing.inEnd = placedInE - inPoint;
+                } else markers.setValueAtTime(inPoint + timing.inEnd, mInE);
             }
         }
         
-        // فرض markers الـ OUT إذا كان الـ mode يتطلب خروجاً ولم تكن موجودة
+        // فرض markers الـ OUT بالترتيب الزمني (OUT_START قبل OUT_END) لمنع الانقلاب عند التصادم
         if (mode === 'out' || mode === 'both') {
             if (timing.outStart === null || timing.outEnd === null) {
-                var defaultOutEnd = (v && v.outEnd !== undefined && v.outEnd !== null && v.outEnd >= 0) ? v.outEnd : layerDuration;
-                var defaultOutDur = (v && v.duration) ? v.duration : 0.8;
+                var defaultOutDur = (v && v.duration !== undefined) ? Math.max(frameStep, _toFiniteNumber(v.duration, 0.8)) : 0.8;
+                var defaultOutEnd = (v && v.outEnd !== undefined && v.outEnd !== null && Number(v.outEnd) >= 0) ? _toFiniteNumber(v.outEnd, layerDuration) : layerDuration;
                 var anchorInEnd = (timing.inEnd !== null) ? timing.inEnd : 0;
-                var defaultOutStart = (v && v.outStart !== undefined && v.outStart >= 0 && v.outStart < defaultOutEnd) ? v.outStart : Math.max(anchorInEnd + 0.1, defaultOutEnd - defaultOutDur);
+                var defaultOutStart = (v && v.outStart !== undefined && v.outStart !== null && Number(v.outStart) >= 0 && Number(v.outStart) < defaultOutEnd)
+                    ? _toFiniteNumber(v.outStart, Math.max(anchorInEnd + frameStep, defaultOutEnd - defaultOutDur))
+                    : Math.max(anchorInEnd + frameStep, defaultOutEnd - defaultOutDur);
                 
-                if (timing.outEnd === null) {
-                    timing.outEnd = defaultOutEnd;
-                    var mOutE = new MarkerValue(pfx + "OUT_END");
-                    mOutE.label = MARKER_COLORS.OUT;
-                    if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, inPoint + timing.outEnd, mOutE, layer);
-                    else markers.setValueAtTime(inPoint + timing.outEnd, mOutE);
-                }
                 if (timing.outStart === null) {
-                    timing.outStart = Math.min(timing.outEnd - 0.04, defaultOutStart);
+                    timing.outStart = (timing.outEnd !== null) ? Math.min(timing.outEnd - frameStep, defaultOutStart) : Math.max(anchorInEnd + frameStep, defaultOutStart);
                     var mOutS = new MarkerValue(pfx + "OUT_START");
                     mOutS.label = MARKER_COLORS.OUT;
-                    if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, inPoint + timing.outStart, mOutS, layer);
-                    else markers.setValueAtTime(inPoint + timing.outStart, mOutS);
+                    if (typeof txSetMarkerSafe === "function") {
+                        var placedOutS = txSetMarkerSafe(markers, inPoint + timing.outStart, mOutS, layer);
+                        if (typeof placedOutS === "number" && isFinite(placedOutS)) timing.outStart = placedOutS - inPoint;
+                    } else markers.setValueAtTime(inPoint + timing.outStart, mOutS);
+                }
+                if (timing.outEnd === null) {
+                    timing.outEnd = Math.max(timing.outStart + frameStep, defaultOutEnd);
+                    var mOutE = new MarkerValue(pfx + "OUT_END");
+                    mOutE.label = MARKER_COLORS.OUT;
+                    if (typeof txSetMarkerSafe === "function") {
+                        var placedOutE = txSetMarkerSafe(markers, inPoint + timing.outEnd, mOutE, layer);
+                        if (typeof placedOutE === "number" && isFinite(placedOutE)) timing.outEnd = placedOutE - inPoint;
+                    } else markers.setValueAtTime(inPoint + timing.outEnd, mOutE);
                 }
             }
         }
@@ -884,6 +916,7 @@ function applyMotionPreset(optsJSON) {
         if (!comp) return error("Open a composition first");
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
+        if (layer.locked) return error("Selected text layer is locked");
         
         var v = preset.values || preset;
 
@@ -1149,14 +1182,14 @@ function applyMotionMulti(optsJSON) {
             var layerOpts = {};
             // نسخ الخيارات
             for (var key in opts) {
-                if (key !== 'stagger') layerOpts[key] = opts[key];
+                if (opts.hasOwnProperty(key) && key !== 'stagger') layerOpts[key] = opts[key];
             }
-            // تطبيق Stagger
-            layerOpts.inStart = baseInStart + (i * stagger);
-            layerOpts.inEnd = baseInEnd + (i * stagger);
+            // تطبيق Stagger (يعتمد على عدد الطبقات المطبّقة فعلياً حتى لا تترك الطبقة المقفلة فجوة)
+            layerOpts.inStart = baseInStart + (appliedMultiCount * stagger);
+            layerOpts.inEnd = baseInEnd + (appliedMultiCount * stagger);
             if (baseOutStart >= 0 && baseOutEnd >= 0) {
-                layerOpts.outStart = baseOutStart + (i * stagger);
-                layerOpts.outEnd = baseOutEnd + (i * stagger);
+                layerOpts.outStart = baseOutStart + (appliedMultiCount * stagger);
+                layerOpts.outEnd = baseOutEnd + (appliedMultiCount * stagger);
             }
             
             _removeMotion(layers[i]);
@@ -1268,23 +1301,32 @@ function applyMotionPresetMulti(optsJSON) {
         var multiOutEnabled = (opts.outEnable !== false) && (modeMulti === 'out' || modeMulti === 'both');
 
         var appliedPresetMulti = 0;
+        var hasIndepPos = (v.posOutFromX !== undefined || v.posOutToX !== undefined || v.posOutFromY !== undefined || v.posOutToY !== undefined);
+        var hasIndepScl = (v.scaleOutFrom !== undefined || v.scaleOutTo !== undefined);
+        var hasIndepRot = (v.rotOutFrom !== undefined || v.rotOutTo !== undefined);
+        var hasIndepOpa = (v.opacityOutFrom !== undefined || v.opacityOutTo !== undefined);
         for (var i = 0; i < layers.length; i++) {
             if (layers[i].locked) continue;
-            var stInS = inStart + (i * stagger);
-            var stInE = inEnd + (i * stagger);
-            var stOutS = (multiOutEnabled && outStart >= 0 && outEnd >= 0) ? outStart + (i * stagger) : -1;
-            var stOutE = (multiOutEnabled && outStart >= 0 && outEnd >= 0) ? outEnd + (i * stagger) : -1;
+            var stInS = inStart + (appliedPresetMulti * stagger);
+            var stInE = inEnd + (appliedPresetMulti * stagger);
+            var stOutS = (multiOutEnabled && outStart >= 0 && outEnd >= 0) ? outStart + (appliedPresetMulti * stagger) : -1;
+            var stOutE = (multiOutEnabled && outStart >= 0 && outEnd >= 0) ? outEnd + (appliedPresetMulti * stagger) : -1;
+            var effSyncForLyr = resolvedMultiSync;
+            if (modeMulti === 'in' && effSyncForLyr === 1) {
+                var exTxtTm = _getMarkerTiming(layers[i], "");
+                if (exTxtTm && exTxtTm.outStart !== null) effSyncForLyr = 0;
+            }
             var motionOpts = {
                 inStart: (modeMulti === 'out') ? 0 : stInS,
                 inEnd: (modeMulti === 'out') ? 0 : stInE,
                 outStart: stOutS,
                 outEnd: stOutE,
-                syncMode: resolvedMultiSync,
+                syncMode: effSyncForLyr,
                 // Position IN + OUT
                 animatePosition: v.animatePosition || (v.position && v.position.enabled) || false,
                 posFromX: (modeMulti === 'out') ? posToX : posFromX, posFromY: (modeMulti === 'out') ? posToY : posFromY,
                 posToX: posToX, posToY: posToY,
-                posLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.posLinkMode, 0),
+                posLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.posLinkMode, hasIndepPos ? 1 : 0),
                 posOutFromX: _toFiniteNumber(v.posOutFromX, posToX),
                 posOutFromY: _toFiniteNumber(v.posOutFromY, posToY),
                 posOutToX: _toFiniteNumber(v.posOutToX, posFromX),
@@ -1292,19 +1334,19 @@ function applyMotionPresetMulti(optsJSON) {
                 // Scale IN + OUT
                 animateScale: v.animateScale || (v.scale && v.scale.enabled) || false,
                 scaleFrom: (modeMulti === 'out') ? scaleTo : scaleFrom, scaleTo: scaleTo,
-                scaleLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.scaleLinkMode, 0),
+                scaleLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.scaleLinkMode, hasIndepScl ? 1 : 0),
                 scaleOutFrom: _toFiniteNumber(v.scaleOutFrom, scaleTo),
                 scaleOutTo: _toFiniteNumber(v.scaleOutTo, scaleFrom),
                 // Rotation IN + OUT
                 animateRotation: v.animateRotation || (v.rotation && v.rotation.enabled) || false,
                 rotFrom: (modeMulti === 'out') ? rotTo : rotFrom, rotTo: rotTo,
-                rotLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.rotLinkMode, 0),
+                rotLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.rotLinkMode, hasIndepRot ? 1 : 0),
                 rotOutFrom: _toFiniteNumber(v.rotOutFrom, rotTo),
                 rotOutTo: _toFiniteNumber(v.rotOutTo, rotFrom),
                 // Opacity IN + OUT
                 animateOpacity: v.animateOpacity || (v.opacity && v.opacity.enabled) || false,
                 opacityFrom: (modeMulti === 'out') ? opacityTo : opacityFrom, opacityTo: opacityTo,
-                opacityLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.opacityLinkMode, 0),
+                opacityLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.opacityLinkMode, hasIndepOpa ? 1 : 0),
                 opacityOutFrom: _toFiniteNumber(v.opacityOutFrom, opacityTo),
                 opacityOutTo: _toFiniteNumber(v.opacityOutTo, opacityFrom),
                 // Easing & Physics

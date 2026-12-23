@@ -99,7 +99,7 @@ TEXTORO.Defaults = {
     /** إعدادات Markers الافتراضية */
     markers: {
         offset: '1:00',      // 1 ثانية
-        stagger: '0:05',     // 5 فريمات
+        stagger: '1:00',     // 1 ثانية (مطابق لقيمة #markersStagger في index.html)
         alignTime: '5:00',   // 5 ثواني
         staggerOrder: 'asc'
     },

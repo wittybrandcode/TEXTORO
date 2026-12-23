@@ -109,6 +109,22 @@ TEXTORO.Panels.MultiLines = (function() {
         var typeBlur = getNum('rangeTypeBlur', 0);
         var parsedEasing = selEasingTypeEl ? parseInt(selEasingTypeEl.value, 10) : 1;
         var easingTypeVal = isNaN(parsedEasing) ? 1 : parsedEasing;
+        var showCur = (typeBlur > 0) ? false : (chkCursorEl ? chkCursorEl.checked : true);
+
+        if (TEXTORO.Time && typeof TEXTORO.Time.enforceMarkerGap === 'function') {
+            var gapItems = [
+                { id: 'numBlinkStart', label: 'BLINK_START', value: getTimeNum('numBlinkStart', 1), active: showCur },
+                { id: 'numInStart', label: 'IN_START', value: getTimeNum('numInStart', 2), active: true },
+                { id: 'numInEnd', label: 'IN_END', value: getTimeNum('numInEnd', 3), active: true },
+                { id: 'numOutStart', label: 'OUT_START', value: getTimeNum('numOutStart', 6), active: !noOut },
+                { id: 'numOutEnd', label: 'OUT_END', value: getTimeNum('numOutEnd', 7), active: !noOut },
+                { id: 'numBlinkEnd', label: 'BLINK_END', value: getTimeNum('numBlinkEnd', 10), active: showCur }
+            ];
+            var gapRes = TEXTORO.Time.enforceMarkerGap(gapItems);
+            if (gapRes && gapRes.adjusted && TEXTORO.UI && TEXTORO.UI.StatusBar) {
+                TEXTORO.UI.StatusBar.warning(gapRes.message);
+            }
+        }
         
         var opts = {
             // Multi-lines options
@@ -123,12 +139,14 @@ TEXTORO.Panels.MultiLines = (function() {
             
             // Typewriter options
             direction: getDirection(),
+            boxRTL: getDirection() === 'rtl',
+            fontSize: getNum('numFontSize', 0),
             inStart: getTimeNum('numInStart', 2),
             inEnd: getTimeNum('numInEnd', 3),
             outStart: noOut ? -1 : getTimeNum('numOutStart', 6),
             outEnd: noOut ? -1 : getTimeNum('numOutEnd', 7),
             noOut: noOut,
-            showCursor: typeBlur > 0 ? false : (chkCursorEl ? chkCursorEl.checked : true),
+            showCursor: showCur,
             cursorBefore: chkCursorBeforeEl ? chkCursorBeforeEl.checked : false,
             cursorType: getCursorType(),
             customCursor: txtCustomCursorEl ? txtCustomCursorEl.value : '',

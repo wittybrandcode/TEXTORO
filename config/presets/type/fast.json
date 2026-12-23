@@ -28,7 +28,7 @@
     ],
     "easingType": 1,
     "easingStrength": 100,
-    "inStart": 0,
+    "inStart": 0.1,
     "inEnd": 1,
     "outStart": 4,
     "outEnd": 4.5,

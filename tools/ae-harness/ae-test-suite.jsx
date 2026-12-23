@@ -785,7 +785,38 @@
             " dd=" + expData.dropdownCount + " poster=" + (expData.posterTime ? expData.posterTime.toFixed(2) : "0") +
             " items=" + itemsBeforeClone + "->" + app.project.numItems + (expRes && expRes.error ? (" err=" + expRes.error) : ""));
 
-        // Plain Arabic RTL Layer Auto-Provisioning (Text Color + Font Size + Tracking + Line Spacing)
+        // Verify zero-stale-rebuild preserves parented Box local [0,0] AND world corners (<0.5px, never [-960,-540]!)
+        var itemsPreGeo = app.project.numItems;
+        var geoBuilt = _mogrtCreateCleanCloneComp(mogrtComp, "TEXTORO_Geo_Verify");
+        var geoComp = geoBuilt ? geoBuilt.comp : null;
+        var geoOk = false;
+        var geoDetail = "no-clone";
+        if (geoComp && geoBuilt.mode === "zero-stale-rebuild") {
+            try {
+                geoComp.time = 3.0;
+                mogrtComp.time = 3.0;
+                var origBoxL = _findAssociatedBoxLayer(mText, mogrtComp);
+                var cloneTxtL = geoComp.layer(mText.index);
+                var cloneBoxL = origBoxL ? geoComp.layer(origBoxL.index) : null;
+                if (cloneTxtL && cloneBoxL && cloneBoxL.parent === cloneTxtL) {
+                    var cLocalPos = cloneBoxL.transform.position.value;
+                    var oBoxRect = origBoxL.sourceRectAtTime(3.0, false);
+                    var cBoxRect = cloneBoxL.sourceRectAtTime(3.0, false);
+                    var dLocal = Math.abs(cLocalPos[0]) + Math.abs(cLocalPos[1]);
+                    var dRect = Math.abs(cBoxRect.left - oBoxRect.left) + Math.abs(cBoxRect.top - oBoxRect.top) +
+                        Math.abs(cBoxRect.width - oBoxRect.width) + Math.abs(cBoxRect.height - oBoxRect.height);
+                    var cErrs = scanExpressionErrors(cloneBoxL, "CleanCloneBox");
+                    geoOk = (dLocal < 0.001 && dRect < 0.5 && cErrs === 0);
+                    geoDetail = "localPos=[" + cLocalPos[0].toFixed(3) + "," + cLocalPos[1].toFixed(3) + "] dRect=" + dRect.toFixed(3) + " errs=" + cErrs;
+                }
+            } finally {
+                try { geoComp.remove(); } catch (_eRmG) {}
+            }
+        }
+        record(geoOk && app.project.numItems === itemsPreGeo,
+            "L4: P0-1 zero-stale-rebuild preserves parented Box local [0,0] and exact bounds (never [-960,-540])", geoDetail);
+
+        // Plain Arabic RTL Layer Auto-Provisioning + Real Line Spacing Vertical Height Delta (P0-2)
         var arMogrtComp = app.project.items.addComp("TEXTORO_AR_PLAIN_MOGRT", 1920, 1080, 1.0, 6.0, 25);
         arMogrtComp.openInViewer();
         var arPlain = arMogrtComp.layers.addText("\u0623\u0637\u0644\u0642 \u0627\u0644\u0646\u0635\r\u0627\u0644\u0633\u0637\u0631 \u0627\u0644\u062B\u0627\u0646\u064A");
@@ -811,6 +842,68 @@
             arPlainErrs === 0 && arPlainRtl.rtlReady === true);
         record(arProvOk, "L4: MOGRT v2 auto-provisions Font Size, Text Color, Tracking & Line Spacing on plain Arabic RTL layer with 0 errors",
             arProvRes && arProvRes.data ? ("egp=" + arProvRes.data.egpNames.join(">") + " errs=" + arPlainErrs + " rtl=" + arPlainRtl.rtlReady) : "null");
+
+        // P0-2 Live Line Spacing height delta check on default autoLeading === true text
+        var lsEff = findEffectControl(arPlain.property("ADBE Effect Parade"), "Line Spacing");
+        var lsDeltaOk = false;
+        var lsDetail = "missing";
+        if (lsEff) {
+            lsEff.property(1).setValue(50);
+            var h50 = arPlain.sourceRectAtTime(1.0, false).height;
+            lsEff.property(1).setValue(160);
+            var h160 = arPlain.sourceRectAtTime(1.0, false).height;
+            lsDeltaOk = (h160 - h50 >= 70);
+            lsDetail = "h50=" + Math.round(h50) + " h160=" + Math.round(h160) + " delta=" + Math.round(h160 - h50);
+        }
+        record(lsDeltaOk, "L4: P0-2 Line Spacing slider visibly expands 2-line height via setAutoLeading(false)", lsDetail);
+
+        // P0-13 Unparented Box opposite-side stroke (Top + Bottom) opacity == 85% in real AE
+        for (var dsiU = 1; dsiU <= arMogrtComp.numLayers; dsiU++) arMogrtComp.layer(dsiU).selected = false;
+        var unpOppTxt = arMogrtComp.layers.addText("Unparented Opposite Stroke");
+        unpOppTxt.selected = true;
+        createBox(JSON.stringify({
+            parentToText: false,
+            strokeWidth: 6, strokeOpacity: 85,
+            strokeTop: true, strokeBottom: true, strokeLeft: false, strokeRight: false
+        }));
+        var unpOppBox = _findAssociatedBoxLayer(unpOppTxt, arMogrtComp);
+        var unpOppOk = false;
+        var unpOppDetail = "no-box";
+        if (unpOppBox) {
+            arMogrtComp.time = 1.0;
+            var sSecOp = unpOppBox.property("ADBE Root Vectors Group").property("Box").property("ADBE Vectors Group").property("Stroke Secondary").property("ADBE Vectors Group").property("ADBE Vector Graphic - Stroke").property("ADBE Vector Stroke Opacity").valueAtTime(1.0, false);
+            var uErrs = scanExpressionErrors(unpOppBox, "UnparentedOppStroke");
+            unpOppOk = (Math.abs(sSecOp - 85) < 0.5 && uErrs === 0);
+            unpOppDetail = "secOpacity=" + sSecOp.toFixed(1) + " errs=" + uErrs;
+        }
+        record(unpOppOk, "L4: P0-13 Unparented Box Stroke Secondary (Top+Bottom) evaluates to 85% via Target Text", unpOppDetail);
+
+        // P1 MultiLines split at 200% scale + original Box hidden
+        for (var dsiML = 1; dsiML <= arMogrtComp.numLayers; dsiML++) arMogrtComp.layer(dsiML).selected = false;
+        var mlSrc = arMogrtComp.layers.addText("Scaled Line One\rScaled Line Two");
+        mlSrc.property("ADBE Transform Group").property("ADBE Scale").setValue([200, 200]);
+        mlSrc.selected = true;
+        createBox(JSON.stringify({ parentToText: true }));
+        var mlOrigBox = _findAssociatedBoxLayer(mlSrc, arMogrtComp);
+        mlSrc.selected = true;
+        if (mlOrigBox) mlOrigBox.selected = false;
+        var mlRes = safeJSONParse(splitTextToLayers(JSON.stringify({ lineSpacing: 20, alignment: "center", deleteOriginal: false })), null);
+        var mlOk = false;
+        var mlDetail = mlRes ? (mlRes.error || "ok") : "null";
+        if (mlRes && mlRes.success && mlRes.data && mlRes.data.layers && mlRes.data.layers.length === 2) {
+            var l1 = arMogrtComp.layer(mlRes.data.layers[0]);
+            var l2 = arMogrtComp.layer(mlRes.data.layers[1]);
+            var r1 = l1.sourceRectAtTime(0, false);
+            var p1y = l1.property("ADBE Transform Group").property("ADBE Position").value[1];
+            var p2y = l2.property("ADBE Transform Group").property("ADBE Position").value[1];
+            var expectedStep = r1.height * 2 + 20;
+            var actualStep = p2y - p1y;
+            var boxHidden = !!(mlOrigBox && mlOrigBox.enabled === false);
+            mlOk = (boxHidden && actualStep >= expectedStep * 0.85);
+            mlDetail = "boxHidden=" + boxHidden + " step=" + Math.round(actualStep) + " (exp~" + Math.round(expectedStep) + ")";
+        }
+        record(mlOk, "L4: P1 MultiLines split at 200% scale prevents overlap and hides original Box", mlDetail);
+
         arMogrtComp.remove();
 
         mogrtComp.remove();
@@ -833,6 +926,13 @@
                     altErrs += scanExpressionErrors(comp23976.layer(li), altEngine + "/" + comp23976.layer(li).name);
                 }
                 record(altErrs === 0, "L4: Zero expression errors under alternate engine (" + altEngine + ")", "errors=" + altErrs);
+
+                // P0-12: Verify hideWhenEmpty returns 0 on empty pre-IN_START frame under Legacy extendscript!
+                if (altEngine === "extendscript" && arBox) {
+                    comp23976.time = 0.05; // before IN_START -> text is empty!
+                    var extFillOp = arBox.property("ADBE Root Vectors Group").property("Box").property("ADBE Vectors Group").property("Fill").property("ADBE Vectors Group").property("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Opacity").valueAtTime(0.05, false);
+                    record(extFillOp === 0, "L4: P0-12 hideWhenEmpty returns 0% on empty frame under Legacy extendscript engine", "fillOpacity=" + extFillOp);
+                }
             }
             app.project.expressionEngine = origEngine;
         } catch (_eAlt) {

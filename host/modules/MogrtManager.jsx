@@ -69,8 +69,6 @@ var MOGRT_BOX_EFFECTS = [
     { name: "Stroke Width", label: "Stroke Width", egp: "Box Stroke Width", bundle: "standard" },
     { name: "Stroke Opacity", label: "Stroke Opacity", egp: "Box Stroke Opacity", bundle: "pro" },
     { name: "Stroke Align", label: "Stroke Align", egp: "Box Stroke Align", bundle: "pro" },
-    { name: "Stroke Cap", label: "Stroke Cap", egp: "Box Stroke Cap", bundle: "pro" },
-    { name: "Stroke Join", label: "Stroke Join", egp: "Box Stroke Join", bundle: "pro" },
     { name: "Stroke Top", label: "Stroke Top", egp: "Box Stroke Top", bundle: "pro" },
     { name: "Stroke Right", label: "Stroke Right", egp: "Box Stroke Right", bundle: "pro" },
     { name: "Stroke Bottom", label: "Stroke Bottom", egp: "Box Stroke Bottom", bundle: "pro" },
@@ -116,16 +114,6 @@ var MOGRT_DROPDOWN_SPECS = {
         offset: 1,
         items: ["Center", "Inside", "Outside"]
     },
-    "Stroke Cap": {
-        menuName: "Stroke Cap Menu",
-        offset: 0,
-        items: ["Butt", "Round", "Projecting"]
-    },
-    "Stroke Join": {
-        menuName: "Stroke Join Menu",
-        offset: 0,
-        items: ["Miter", "Round", "Bevel"]
-    },
     "Cursor Type": {
         menuName: "Cursor Style Menu",
         offset: 1,
@@ -153,7 +141,7 @@ var MOGRT_PLAIN_STYLE_EXPR =
     'var s = style; ' +
     'if (fs > 0 && typeof s.setFontSize === "function") s = s.setFontSize(Math.max(1, fs)); ' +
     'if (hasTr && typeof s.setTracking === "function") s = s.setTracking(tr); ' +
-    'if (ld > 0 && typeof s.setLeading === "function") s = s.setLeading(Math.max(1, ld)); ' +
+    'if (ld > 0 && typeof s.setLeading === "function") { if (typeof s.setAutoLeading === "function") s = s.setAutoLeading(false); s = s.setLeading(Math.max(1, ld)); } ' +
     's.setText(value); } else { value; }';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -183,6 +171,9 @@ function _mogrtSanitizeFilename(name) {
     var s = txTrim(String(name || "TEXTORO_Template"));
     s = s.replace(/[\\\/:*?"<>|]/g, "_");
     s = s.replace(/\s+/g, " ");
+    s = s.replace(/\.+$/, "");
+    s = txTrim(s);
+    if (s.length > 80) s = txTrim(s.substring(0, 80)).replace(/\.+$/, "");
     if (!s || s === "." || s === "..") s = "TEXTORO_Template";
     var upper = s.toUpperCase();
     var reserved = ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
@@ -211,27 +202,40 @@ function _mogrtEstimateSpringSettle(fx) {
         var eType = Math.round(Number(eTypeEff.property(1).value) || 0);
         if (eType !== 6 && eType !== 7) return 0;
 
+        var strEff = findEffectControl(fx, "Motion Easing Strength");
+        var str = strEff ? (Number(strEff.property(1).value) / 100) : 1.0;
+        if (!isFinite(str)) str = 1.0;
+        if (str <= 0) return 0; // Linear fallback follows markers/sliders directly
+
         var kEff = findEffectControl(fx, "Spring Stiffness");
         var cEff = findEffectControl(fx, "Spring Damping");
         var mEff = findEffectControl(fx, "Spring Mass");
-        var k = Math.max(1, kEff ? Number(kEff.property(1).value) : 180);
+        var vEff = findEffectControl(fx, "Spring Velocity Boost");
+        var k = Math.max(0.01, kEff ? Number(kEff.property(1).value) : 180);
         var c = Math.max(0, cEff ? Number(cEff.property(1).value) : 18);
-        var m = Math.max(0.05, mEff ? Number(mEff.property(1).value) : 1);
+        var m = Math.max(0.001, mEff ? Number(mEff.property(1).value) : 1);
+        var v0 = vEff ? (Number(vEff.property(1).value) / 100) : 0;
+        if (eType === 7) { k *= 1.5; c *= 0.6; }
+        if (str !== 1) { k *= str * str; c *= str; v0 *= str; }
 
         if (c <= 0.001) return 2.5; // Undamped oscillation: cap practical intro window
+        var LN_EPS = 4.605170186; // 1% visual settling envelope for Responsive Design — Time
         var omega0 = Math.sqrt(k / m);
-        var zeta = c / (2 * Math.sqrt(k * m));
+        var alpha = c / (2 * m);
+        var zeta = alpha / omega0;
         var tSettle = 0;
-        if (zeta < 0.999) {
-            // 1% settling envelope: exp(-zeta * omega0 * t) = 0.01 => ln(100) ~= 4.605
-            tSettle = 4.605 / Math.max(0.1, zeta * omega0);
-        } else if (zeta <= 1.001) {
-            // Critical damping: (1 + omega0*t)*exp(-omega0*t) <= 0.01 => ~6.64 / omega0
-            tSettle = 6.64 / Math.max(0.1, omega0);
+        if (Math.abs(zeta - 1.0) < 1e-3) {
+            var A = Math.abs(omega0 - v0);
+            tSettle = (LN_EPS + Math.log(1 + Math.max(1, (A / omega0) * LN_EPS))) / Math.max(0.1, omega0);
+        } else if (zeta < 1.0) {
+            var wd = omega0 * Math.sqrt(1 - zeta * zeta);
+            var amp = Math.sqrt(1 + ((alpha - v0) / wd) * ((alpha - v0) / wd));
+            tSettle = (LN_EPS + Math.log(Math.max(1, amp))) / Math.max(0.1, alpha);
         } else {
-            // Overdamped slow pole: rSlow = omega0 * (zeta - sqrt(zeta^2 - 1))
-            var rSlow = omega0 * (zeta - Math.sqrt(zeta * zeta - 1));
-            tSettle = 4.605 / Math.max(0.1, rSlow);
+            var wh = omega0 * Math.sqrt(zeta * zeta - 1);
+            var rSlow = (omega0 * omega0) / (alpha + wh);
+            var c1 = Math.abs((wh + alpha - v0) / (2 * wh));
+            tSettle = (LN_EPS + Math.log(Math.max(1, c1))) / Math.max(0.1, rSlow);
         }
         return Math.max(0, Math.min(4.0, tSettle));
     } catch (_eSp) {
@@ -272,45 +276,84 @@ function _mogrtScanLayerExprErrors(layer, outList) {
 
 function _mogrtReadLayerMarkerBounds(layer, compDur) {
     var res = {
-        hasIn: false, inStart: -1, inEnd: -1,
-        hasOut: false, outStart: -1, outEnd: -1,
-        mInStart: -1, mInEnd: -1,
+        hasIn: false, hasInStart: false, hasInEnd: false, inStart: 0, inEnd: 0,
+        hasOut: false, hasOutStart: false, hasOutEnd: false, outStart: 0, outEnd: 0,
+        hasMInStart: false, mInStart: 0, mInEnd: 0,
         markersOutOfBounds: false
     };
     if (!layer) return res;
     try {
         var mk = layer.property("ADBE Marker");
-        if (!mk || mk.numKeys < 1) return res;
-        for (var i = 1; i <= mk.numKeys; i++) {
-            var c = "";
-            var t = 0;
-            try {
-                c = String(mk.keyValue(i).comment || "");
-                t = mk.keyTime(i);
-            } catch (_eM) { continue; }
-            if (c.indexOf("TW_TEXT:") === 0 || c.indexOf("CURSOR_CHAR:") === 0) continue;
-            if (compDur > 0 && t > compDur + 0.001) {
-                res.markersOutOfBounds = true;
-            }
-            if (c === "IN_START" || c === "M_IN_START") {
-                if (!res.hasIn || t < res.inStart) res.inStart = t;
-                if (c === "M_IN_START") res.mInStart = t;
-                res.hasIn = true;
-            } else if (c === "IN_END" || c === "M_IN_END") {
-                if (!res.hasIn || t > res.inEnd) res.inEnd = t;
-                if (c === "M_IN_END") res.mInEnd = t;
-                res.hasIn = true;
-            } else if (c === "OUT_START" || c === "M_OUT_START") {
-                if (!res.hasOut || t < res.outStart) res.outStart = t;
-                res.hasOut = true;
-            } else if (c === "OUT_END" || c === "M_OUT_END") {
-                if (!res.hasOut || t > res.outEnd) res.outEnd = t;
-                res.hasOut = true;
+        if (mk && mk.numKeys >= 1) {
+            for (var i = 1; i <= mk.numKeys; i++) {
+                var c = "";
+                var t = 0;
+                try {
+                    c = String(mk.keyValue(i).comment || "");
+                    t = mk.keyTime(i);
+                } catch (_eM) { continue; }
+                if (c.indexOf("TW_TEXT:") === 0 || c.indexOf("CURSOR_CHAR:") === 0) continue;
+                if (compDur > 0 && t > compDur + 0.001) {
+                    res.markersOutOfBounds = true;
+                }
+                if (c === "IN_START" || c === "M_IN_START") {
+                    if (!res.hasInStart || t < res.inStart) res.inStart = t;
+                    res.hasInStart = true;
+                    res.hasIn = true;
+                    if (c === "M_IN_START") { res.mInStart = t; res.hasMInStart = true; }
+                } else if (c === "IN_END" || c === "M_IN_END") {
+                    if (!res.hasInEnd || t > res.inEnd) res.inEnd = t;
+                    res.hasInEnd = true;
+                    res.hasIn = true;
+                    if (c === "M_IN_END") res.mInEnd = t;
+                } else if (c === "OUT_START" || c === "M_OUT_START") {
+                    if (!res.hasOutStart || t < res.outStart) res.outStart = t;
+                    res.hasOutStart = true;
+                    res.hasOut = true;
+                } else if (c === "OUT_END" || c === "M_OUT_END") {
+                    if (!res.hasOutEnd || t > res.outEnd) res.outEnd = t;
+                    res.hasOutEnd = true;
+                    res.hasOut = true;
+                }
             }
         }
-        if (res.hasIn && res.inStart < 0 && res.inEnd >= 0) res.inStart = layer.inPoint;
+        // Also incorporate manual Motion timing sliders (Motion Sync Mode == 0)
+        try {
+            var fxM = layer.property("ADBE Effect Parade");
+            if (fxM && findEffectControl(fxM, "Motion In Start")) {
+                var smCtrl = findEffectControl(fxM, "Motion Sync Mode");
+                var smVal = smCtrl ? Math.round(Number(smCtrl.property(1).value) || 0) : 0;
+                if (smVal === 0) {
+                    var inPtM = (layer.inPoint !== undefined) ? layer.inPoint : 0;
+                    var mIS = findEffectControl(fxM, "Motion In Start").property(1).value;
+                    var mIE = findEffectControl(fxM, "Motion In End") ? findEffectControl(fxM, "Motion In End").property(1).value : mIS;
+                    var absMIS = inPtM + mIS;
+                    var absMIE = inPtM + mIE;
+                    if (!res.hasInStart || absMIS < res.inStart) { res.inStart = absMIS; res.hasInStart = true; }
+                    if (!res.hasInEnd || absMIE > res.inEnd) { res.inEnd = absMIE; res.hasInEnd = true; }
+                    if (!res.hasMInStart) { res.mInStart = absMIS; res.hasMInStart = true; }
+                    res.mInEnd = absMIE;
+                    res.hasIn = true;
+                    var mOSCtrl = findEffectControl(fxM, "Motion Out Start");
+                    var mOECtrl = findEffectControl(fxM, "Motion Out End");
+                    var mOS = mOSCtrl ? mOSCtrl.property(1).value : -1;
+                    var mOE = mOECtrl ? mOECtrl.property(1).value : -1;
+                    if (mOS >= 0 && mOE >= mOS) {
+                        var absMOS = inPtM + mOS;
+                        var absMOE = inPtM + mOE;
+                        if (!res.hasOutStart || absMOS < res.outStart) { res.outStart = absMOS; res.hasOutStart = true; }
+                        if (!res.hasOutEnd || absMOE > res.outEnd) { res.outEnd = absMOE; res.hasOutEnd = true; }
+                        res.hasOut = true;
+                    }
+                }
+            }
+        } catch (_eManM) {}
+
+        if (res.hasIn && !res.hasInStart && res.hasInEnd) res.inStart = layer.inPoint;
+        if (res.hasIn && !res.hasInEnd && res.hasInStart) res.inEnd = res.inStart;
         if (res.hasIn && res.inEnd < res.inStart) res.inEnd = res.inStart;
-        if (res.hasOut && res.outStart < 0 && res.outEnd >= 0) res.outStart = res.outEnd;
+        if (res.hasOut && !res.hasOutStart && res.hasOutEnd) res.outStart = res.outEnd;
+        if (res.hasOut && !res.hasOutEnd && res.hasOutStart) res.outEnd = res.outStart;
         if (res.hasOut && res.outEnd < res.outStart) res.outEnd = res.outStart;
     } catch (_eMk) {}
     return res;
@@ -401,7 +444,22 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
     var fx = null;
     try { fx = textLayer.property("ADBE Effect Parade"); } catch (_eFx) {}
 
-    // Auto-provisionable typography controls for plain or legacy layers
+    // Auto-provisionable typography controls for plain or TEXTORO-owned text layers
+    // Skip fontSize/tracking/leading auto-provisioning if a non-TW layer has a custom user Source Text expression
+    var isCustomNonTwExpr = false;
+    if (textProp) {
+        try {
+            var existingStExpr = String(textProp.expression || "");
+            var hasTwOnLayer = !!(fx && findEffectControl(fx, "TW Auto"));
+            if (!hasTwOnLayer && existingStExpr.length > 0 &&
+                existingStExpr.indexOf("TEXTORO") === -1 &&
+                existingStExpr.indexOf('"Font Size"') === -1 &&
+                existingStExpr.indexOf('"Line Spacing"') === -1) {
+                isCustomNonTwExpr = true;
+            }
+        } catch (_eCExpr) {}
+    }
+
     var autoTypoSpecs = [
         { name: "Font Size", kind: "fontSize", label: "Font Size", egp: "Font Size", bundle: "essential" },
         { name: "Text Color", kind: "textColor", label: "Text Color", egp: "Text Color", bundle: "essential" },
@@ -411,6 +469,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
     if (textProp) {
         for (var ai = 0; ai < autoTypoSpecs.length; ai++) {
             var aSpec = autoTypoSpecs[ai];
+            if (isCustomNonTwExpr && aSpec.kind !== "textColor") continue;
             if (!fx || !findEffectControl(fx, aSpec.name)) {
                 controls.push({
                     id: "fx:" + aSpec.name,
@@ -554,52 +613,64 @@ function _mogrtProvisionControlOnComp(comp, item, useDropdowns) {
     try { layer = comp.layer(idx); } catch (_eL) { return; }
     if (!layer) return;
 
-    if (item.kind === "textColor") {
-        try {
-            var fxTC = layer.property("ADBE Effect Parade");
-            if (!findEffectControl(fxTC, "Text Color")) {
-                var animsTC = layer.property("ADBE Text Properties").property("ADBE Text Animators");
-                if (typeof syncTextColorAnimator === "function") {
-                    syncTextColorAnimator(layer, animsTC, fxTC, null);
-                } else {
-                    addColor(fxTC, "Text Color", [1, 1, 1]);
-                }
-            }
-        } catch (_eTCProv) {}
-        return;
-    }
+    var wasLocked = false;
+    try {
+        wasLocked = !!layer.locked;
+        if (wasLocked) layer.locked = false;
+    } catch (_eULP) {}
 
-    if (item.kind === "fontSize" || item.kind === "tracking" || item.kind === "leading") {
-        try {
-            var fxTyp = layer.property("ADBE Effect Parade");
-            var tpTyp = layer.property("ADBE Text Properties").property("ADBE Text Document");
-            var effName = (item.kind === "fontSize") ? "Font Size" : ((item.kind === "tracking") ? "Tracking" : "Line Spacing");
-            if (!findEffectControl(fxTyp, effName)) {
-                var initVal = 0;
-                try {
-                    var docTyp = tpTyp.valueAtTime(comp.time, true);
-                    if (item.kind === "fontSize") initVal = (docTyp && docTyp.fontSize > 0) ? Math.round(docTyp.fontSize) : 60;
-                    else if (item.kind === "tracking") initVal = (docTyp && !isNaN(docTyp.tracking)) ? Math.round(docTyp.tracking) : 0;
-                    else if (item.kind === "leading") initVal = (docTyp && !docTyp.autoLeading && docTyp.leading > 0) ? Math.round(docTyp.leading) : 0;
-                } catch (_eRT) { initVal = (item.kind === "fontSize") ? 60 : 0; }
-                addSlider(fxTyp, effName, initVal);
-            }
-            _mogrtEnsureTypographyExpression(layer, layer.property("ADBE Effect Parade"));
-        } catch (_eTypProv) {}
-        return;
-    }
-
-    if (item.kind === "effect" && useDropdowns) {
-        try {
-            var eName = String(item.effectName || "");
-            if (MOGRT_DROPDOWN_SPECS[eName]) {
-                var fxDD = layer.property("ADBE Effect Parade");
-                var effDD = findEffectControl(fxDD, eName);
-                if (effDD && effDD.property(1)) {
-                    _mogrtEnsureDropdownProxy(layer, fxDD, eName, effDD.property(1));
+    try {
+        if (item.kind === "textColor") {
+            try {
+                var fxTC = layer.property("ADBE Effect Parade");
+                if (!findEffectControl(fxTC, "Text Color")) {
+                    var animsTC = layer.property("ADBE Text Properties").property("ADBE Text Animators");
+                    if (typeof syncTextColorAnimator === "function") {
+                        syncTextColorAnimator(layer, animsTC, fxTC, null);
+                    } else {
+                        addColor(fxTC, "Text Color", [1, 1, 1]);
+                    }
                 }
-            }
-        } catch (_eDDP) {}
+            } catch (_eTCProv) {}
+            return;
+        }
+
+        if (item.kind === "fontSize" || item.kind === "tracking" || item.kind === "leading") {
+            try {
+                var fxTyp = layer.property("ADBE Effect Parade");
+                var tpTyp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+                var effName = (item.kind === "fontSize") ? "Font Size" : ((item.kind === "tracking") ? "Tracking" : "Line Spacing");
+                if (!findEffectControl(fxTyp, effName)) {
+                    var initVal = 0;
+                    try {
+                        var docTyp = tpTyp.valueAtTime(comp.time, true);
+                        if (item.kind === "fontSize") initVal = (docTyp && docTyp.fontSize > 0) ? Math.round(docTyp.fontSize) : 60;
+                        else if (item.kind === "tracking") initVal = (docTyp && !isNaN(docTyp.tracking)) ? Math.round(docTyp.tracking) : 0;
+                        else if (item.kind === "leading") initVal = (docTyp && !docTyp.autoLeading && docTyp.leading > 0) ? Math.round(docTyp.leading) : 0;
+                    } catch (_eRT) { initVal = (item.kind === "fontSize") ? 60 : 0; }
+                    addSlider(fxTyp, effName, initVal);
+                }
+                _mogrtEnsureTypographyExpression(layer, layer.property("ADBE Effect Parade"));
+            } catch (_eTypProv) {}
+            return;
+        }
+
+        if (item.kind === "effect" && useDropdowns) {
+            try {
+                var eName = String(item.effectName || "");
+                if (MOGRT_DROPDOWN_SPECS[eName]) {
+                    var fxDD = layer.property("ADBE Effect Parade");
+                    var effDD = findEffectControl(fxDD, eName);
+                    if (effDD && effDD.property(1)) {
+                        _mogrtEnsureDropdownProxy(layer, fxDD, eName, effDD.property(1));
+                    }
+                }
+            } catch (_eDDP) {}
+        }
+    } finally {
+        if (wasLocked) {
+            try { layer.locked = true; } catch (_eRLP) {}
+        }
     }
 }
 
@@ -660,19 +731,23 @@ function _mogrtResolvePropertyOnComp(comp, item, useDropdowns) {
  *   (مع فك القفل المؤقت للطبقات المقفلة كطبقة الصندوق Box ثم إعادة القفل) واستعادة كاملة لروابط Parenting و"Target Text"!
  */
 function _mogrtCreateCleanCloneComp(comp, templateName) {
+    var safeName = _mogrtSanitizeFilename(templateName || (comp ? comp.name : "TEXTORO_Template"));
     var existingCount = 0;
     try { existingCount = comp.motionGraphicsTemplateControllerCount || 0; } catch (_eC) {}
 
     if (existingCount === 0) {
         var fastClone = comp.duplicate();
-        fastClone.name = templateName;
+        fastClone.name = safeName;
         return { comp: fastClone, mode: "duplicate" };
     }
 
-    // Record exact parenting, locked state & Target Text Layer Control indices before copyToComp
+    // Record exact parenting, static local transforms, locked state, Track Mattes & ALL Layer-Index effect refs before copyToComp
     var parentMap = [];
+    var staticLocalTfMap = [];
     var lockedMap = [];
     var targetTextMap = [];
+    var layerRefMap = [];
+    var trackMatteMap = [];
     var i;
     for (i = 1; i <= comp.numLayers; i++) {
         var origLyr = comp.layer(i);
@@ -682,7 +757,44 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
         try { if (origLyr.parent) pIdx = origLyr.parent.index; } catch (_eP) { pIdx = 0; }
         parentMap[i] = pIdx;
 
+        // Capture exact static raw local transforms for parented layers so parenting restoration is 0.000px exact
+        // even when parent has Scale=[0,0], Motion expressions, or 3D orientation at comp.time.
+        var localTf = null;
+        if (pIdx > 0) {
+            try {
+                var oTf = origLyr.property("ADBE Transform Group");
+                if (oTf) {
+                    localTf = {};
+                    var tfNames = ["ADBE Anchor Point", "ADBE Position", "ADBE Scale", "ADBE Rotate Z", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"];
+                    for (var tni = 0; tni < tfNames.length; tni++) {
+                        var tName = tfNames[tni];
+                        try {
+                            var tpOrig = oTf.property(tName);
+                            if (tpOrig && !tpOrig.isTimeVarying && !tpOrig.expressionEnabled) {
+                                if (tName === "ADBE Position" && tpOrig.dimensionsSeparated) continue;
+                                localTf[tName] = tpOrig.value;
+                            }
+                        } catch (_eTfR) {}
+                    }
+                }
+            } catch (_eTfAll) { localTf = null; }
+        }
+        staticLocalTfMap[i] = localTf;
+
+        // Track Matte metadata (AE 2023+ independent trackMatteLayer & legacy trackMatteType)
+        var tmInfo = null;
+        try {
+            var tmType = origLyr.trackMatteType;
+            if (tmType && tmType !== TrackMatteType.NO_TRACK_MATTE) {
+                var tmIdx = 0;
+                try { if (origLyr.trackMatteLayer) tmIdx = origLyr.trackMatteLayer.index; } catch (_eTML) { tmIdx = 0; }
+                tmInfo = { type: tmType, matteIdx: tmIdx };
+            }
+        } catch (_eTM) { tmInfo = null; }
+        trackMatteMap[i] = tmInfo;
+
         var ttIdx = 0;
+        var lRefs = [];
         try {
             var fxL = origLyr.property("ADBE Effect Parade");
             if (fxL) {
@@ -691,13 +803,27 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
                     var ttVal = ttEff.property(1).value;
                     if (ttVal > 0) ttIdx = Math.round(ttVal);
                 }
+                for (var eIdx = 1; eIdx <= fxL.numProperties; eIdx++) {
+                    var effG = fxL.property(eIdx);
+                    if (!effG || !effG.numProperties) continue;
+                    for (var pIdxE = 1; pIdxE <= effG.numProperties; pIdxE++) {
+                        try {
+                            var ep = effG.property(pIdxE);
+                            if (ep && ep.propertyValueType === PropertyValueType.LAYER_INDEX) {
+                                var lv = Math.round(Number(ep.value) || 0);
+                                if (lv > 0) lRefs.push({ eIdx: eIdx, pIdx: pIdxE, layerIdx: lv });
+                            }
+                        } catch (_eLR) {}
+                    }
+                }
             }
         } catch (_eTT) { ttIdx = 0; }
         targetTextMap[i] = ttIdx;
+        layerRefMap[i] = lRefs;
     }
 
     var fresh = app.project.items.addComp(
-        templateName,
+        safeName,
         comp.width,
         comp.height,
         comp.pixelAspect,
@@ -707,14 +833,33 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
 
     try {
         try { fresh.bgColor = comp.bgColor; } catch (_eBG) {}
+        try { fresh.renderer = comp.renderer; } catch (_eRnd) {}
+        try { fresh.displayStartTime = comp.displayStartTime; } catch (_eDST) {}
+        try { fresh.hideShyLayers = comp.hideShyLayers; } catch (_eShy) {}
+        try { fresh.preserveNestedFrameRate = comp.preserveNestedFrameRate; } catch (_ePNF) {}
+        try { fresh.preserveNestedResolution = comp.preserveNestedResolution; } catch (_ePNR) {}
         try { fresh.motionBlur = comp.motionBlur; } catch (_eMB) {}
         try { fresh.shutterAngle = comp.shutterAngle; } catch (_eSA) {}
         try { fresh.shutterPhase = comp.shutterPhase; } catch (_eSP) {}
         try { fresh.frameBlending = comp.frameBlending; } catch (_eFB) {}
         try { fresh.workAreaStart = comp.workAreaStart; } catch (_eWS) {}
         try { fresh.workAreaDuration = comp.workAreaDuration; } catch (_eWD) {}
+        try { fresh.time = comp.time; } catch (_eFT) {}
 
-        // Copy layers in reverse stack order (unlocking temporarily for locked Box layers, restoring lock immediately)
+        // Copy comp markers (preserves cue/chapter markers & existing protected regions)
+        try {
+            var origCM = comp.markerProperty;
+            var freshCM = fresh.markerProperty;
+            if (origCM && freshCM && origCM.numKeys > 0) {
+                for (var cmI = 1; cmI <= origCM.numKeys; cmI++) {
+                    try {
+                        freshCM.setValueAtTime(origCM.keyTime(cmI), origCM.keyValue(cmI));
+                    } catch (_eCMK) {}
+                }
+            }
+        } catch (_eCM) {}
+
+        // Copy layers in reverse stack order (unlocking temporarily for locked layers, restoring lock immediately)
         for (i = comp.numLayers; i >= 1; i--) {
             var srcLyr = comp.layer(i);
             var wasLocked = lockedMap[i];
@@ -730,13 +875,87 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
             }
         }
 
-        // Restore exact Parenting, Target Text links & locked state by 1-to-1 layer index
+        // Unlock all copied layers before restoring parenting, mattes & effect links
+        for (i = 1; i <= fresh.numLayers; i++) {
+            try { if (fresh.layer(i).locked) fresh.layer(i).locked = false; } catch (_eUN) {}
+        }
+
+        // Restore Parenting in topological order (parents before children).
+        // VERIFIED AE 25.3.2 BEHAVIOR: copyToComp() bakes world transforms onto unparented copies
+        // (e.g. parented Box at local [0,0] becomes world [960,600]). Therefore:
+        // 1. childLyr.parent = parLyr converts world transforms back into parent local space (preserves keyframed children).
+        // 2. For static (non-keyframed, non-expression) transform properties, restoring the exact original local value
+        //    guarantees 0.000px identity even if parent has Scale=[0,0] or Motion expressions at comp.time.
+        var parentedDone = {};
+        var _restoreParentTopo = function(idx, depth) {
+            if (parentedDone[idx] || depth > 64) return;
+            parentedDone[idx] = true;
+            var savedP = parentMap[idx];
+            if (savedP > 0 && savedP <= fresh.numLayers && savedP !== idx) {
+                _restoreParentTopo(savedP, depth + 1);
+                var childLyr = fresh.layer(idx);
+                var parLyr = fresh.layer(savedP);
+                try {
+                    childLyr.parent = parLyr;
+                } catch (_eRP) {}
+                var savedLocal = staticLocalTfMap[idx];
+                if (savedLocal) {
+                    try {
+                        var cTf = childLyr.property("ADBE Transform Group");
+                        if (cTf) {
+                            var tfKeys = ["ADBE Anchor Point", "ADBE Position", "ADBE Scale", "ADBE Rotate Z", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"];
+                            for (var tki = 0; tki < tfKeys.length; tki++) {
+                                var tk = tfKeys[tki];
+                                if (savedLocal[tk] !== undefined) {
+                                    try {
+                                        var cProp = cTf.property(tk);
+                                        if (cProp && !cProp.isTimeVarying && !cProp.expressionEnabled) {
+                                            if (tk === "ADBE Position" && cProp.dimensionsSeparated) continue;
+                                            cProp.setValue(savedLocal[tk]);
+                                        }
+                                    } catch (_eTfW) {}
+                                }
+                            }
+                        }
+                    } catch (_eTfRestore) {}
+                }
+            }
+        }
+        for (i = 1; i <= fresh.numLayers; i++) {
+            _restoreParentTopo(i, 0);
+        }
+
+        // Restore Track Mattes & Layer-Index effect controls ("Target Text", Set Matte, etc.)
         for (i = 1; i <= fresh.numLayers; i++) {
             var newLyr = fresh.layer(i);
-            try { if (newLyr.locked) newLyr.locked = false; } catch (_eUN) {}
-            var savedP = parentMap[i];
-            if (savedP > 0 && savedP <= fresh.numLayers && savedP !== i) {
-                try { newLyr.parent = fresh.layer(savedP); } catch (_eRP) {}
+            var tm = trackMatteMap[i];
+            if (tm && tm.type) {
+                try {
+                    if (tm.matteIdx > 0 && tm.matteIdx <= fresh.numLayers && typeof newLyr.setTrackMatte === "function") {
+                        newLyr.setTrackMatte(fresh.layer(tm.matteIdx), tm.type);
+                    } else {
+                        newLyr.trackMatteType = tm.type;
+                    }
+                } catch (_eRTM) {}
+            }
+            var lRefsR = layerRefMap[i];
+            if (lRefsR && lRefsR.length > 0) {
+                try {
+                    var newFxAll = newLyr.property("ADBE Effect Parade");
+                    if (newFxAll) {
+                        for (var rIdx = 0; rIdx < lRefsR.length; rIdx++) {
+                            var refItem = lRefsR[rIdx];
+                            if (refItem.layerIdx > 0 && refItem.layerIdx <= fresh.numLayers) {
+                                try {
+                                    var effTarget = newFxAll.property(refItem.eIdx);
+                                    if (effTarget && effTarget.property(refItem.pIdx)) {
+                                        effTarget.property(refItem.pIdx).setValue(refItem.layerIdx);
+                                    }
+                                } catch (_eRLR) {}
+                            }
+                        }
+                    }
+                } catch (_eFXR) {}
             }
             var savedTT = targetTextMap[i];
             if (savedTT > 0 && savedTT <= fresh.numLayers) {
@@ -760,19 +979,61 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
     }
 }
 
-function _mogrtComputePeakPosterTime(compDur, frameDur, regions) {
+function _mogrtComputePeakPosterTime(compDur, frameDur, regions, comp) {
     var fd = (frameDur > 0) ? frameDur : (1 / 25);
     var maxT = Math.max(0, compDur - fd);
-    if (!regions) return Math.min(maxT, compDur * 0.5);
+    var minVisIn = 0;
+    var allTwReverse = false;
+    var revFullSample = -1;
+
+    if (comp) {
+        var twCount = 0;
+        var revCount = 0;
+        var foundVis = false;
+        for (var li = 1; li <= comp.numLayers; li++) {
+            try {
+                var lyr = comp.layer(li);
+                if (!lyr || !_mogrtIsTextLayer(lyr) || !lyr.enabled) continue;
+                var lip = Math.max(0, Number(lyr.inPoint) || 0);
+                if (!foundVis || lip < minVisIn) { minVisIn = lip; foundVis = true; }
+                var fxL = lyr.property("ADBE Effect Parade");
+                if (fxL && findEffectControl(fxL, "TW Auto")) {
+                    twCount++;
+                    var revEff = findEffectControl(fxL, "TW Reverse");
+                    if (revEff && revEff.property(1).value >= 0.5) {
+                        revCount++;
+                        var bL = _mogrtReadLayerMarkerBounds(lyr, compDur);
+                        if (bL.hasInStart && bL.inStart > lip + fd) {
+                            var preT = Math.max(lip, bL.inStart - fd);
+                            if (revFullSample < 0 || preT < revFullSample) revFullSample = preT;
+                        }
+                    }
+                }
+            } catch (_ePL) {}
+        }
+        allTwReverse = (twCount > 0 && revCount === twCount);
+    }
+
+    // Reverse Typewriter layers start 100% visible BEFORE IN_START and erase during IN!
+    if (allTwReverse && revFullSample >= 0) {
+        return Math.max(minVisIn, Math.min(maxT, (minVisIn + revFullSample) * 0.5));
+    }
+
+    if (!regions) return Math.max(minVisIn, Math.min(maxT, minVisIn + (maxT - minVisIn) * 0.5));
     var inE = toFiniteNumber(regions.introEnd, 0);
     var outS = toFiniteNumber(regions.outroStart, 0);
-    if (inE > 0 && outS > inE + fd) {
-        return Math.max(0, Math.min(maxT, (inE + outS) * 0.5));
+    var floorIn = Math.max(minVisIn, inE);
+    if (inE > 0 && outS > floorIn + fd) {
+        return Math.max(minVisIn, Math.min(maxT, (floorIn + outS) * 0.5));
     }
-    if (inE > 0 && inE < maxT) {
-        return Math.max(0, Math.min(maxT, inE + Math.min(1.0, (maxT - inE) * 0.5)));
+    if (inE <= 0 && outS > minVisIn + fd) {
+        // OUT-only animation: peak visibility is BEFORE outroStart
+        return Math.max(minVisIn, Math.min(maxT, (minVisIn + outS) * 0.5));
     }
-    return Math.max(0, Math.min(maxT, compDur * 0.5));
+    if (inE > 0 && floorIn < maxT) {
+        return Math.max(minVisIn, Math.min(maxT, floorIn + Math.min(1.0, (maxT - floorIn) * 0.5)));
+    }
+    return Math.max(minVisIn, Math.min(maxT, minVisIn + (maxT - minVisIn) * 0.5));
 }
 
 function _mogrtApplyProtectedRegionsInternal(comp, regions) {
@@ -781,12 +1042,11 @@ function _mogrtApplyProtectedRegionsInternal(comp, regions) {
     try { mp = comp.markerProperty; } catch (_eMP) { return false; }
     if (!mp) return false;
 
-    // Remove existing TEXTORO-managed protected region markers ("Intro" / "Outro")
+    // Remove ALL existing protectedRegion comp markers (both TEXTORO and AE-native protected regions)
     for (var i = mp.numKeys; i >= 1; i--) {
         try {
             var mv = mp.keyValue(i);
-            var c = String((mv && mv.comment) || "");
-            if (mv && mv.protectedRegion && (c === "Intro" || c === "Outro" || c === "TEXTORO Intro" || c === "TEXTORO Outro")) {
+            if (mv && mv.protectedRegion) {
                 mp.removeKey(i);
             }
         } catch (_eRm) {}
@@ -840,6 +1100,26 @@ function _mogrtInjectControlsReverse(comp, controls, useDropdowns) {
         _mogrtProvisionControlOnComp(comp, controls[p], useDropdowns);
     }
 
+    // Deduplicate EGP labels in forward visual order BEFORE reverse injection
+    var existingEgp = _mogrtReadCompEgpNames(comp);
+    var usedLabels = {};
+    for (var ei = 0; ei < existingEgp.length; ei++) {
+        usedLabels[existingEgp[ei]] = 1;
+    }
+    var resolvedLabels = [];
+    for (var f = 0; f < controls.length; f++) {
+        var rawLbl = txTrim(String(controls[f].egpLabel || controls[f].label || controls[f].effectName || "Control"));
+        if (!rawLbl) rawLbl = "Control";
+        var uniqueLbl = rawLbl;
+        if (usedLabels[uniqueLbl]) {
+            var suffix = 2;
+            while (usedLabels[rawLbl + " (" + suffix + ")"]) suffix++;
+            uniqueLbl = rawLbl + " (" + suffix + ")";
+        }
+        usedLabels[uniqueLbl] = 1;
+        resolvedLabels[f] = uniqueLbl;
+    }
+
     // PASS 2: Fresh property lookup & REVERSE-ORDER EGP injection (AE prepends at index 1)
     var addedCount = 0;
     var skippedCount = 0;
@@ -858,8 +1138,17 @@ function _mogrtInjectControlsReverse(comp, controls, useDropdowns) {
             skippedCount++;
             continue;
         }
-        var label = txTrim(String(item.egpLabel || item.label || item.effectName || "Control"));
-        if (!label) label = "Control";
+        var label = resolvedLabels[r] || "Control";
+        var isActualDropdown = false;
+        try {
+            var ddSpecChk = (useDropdowns && item.kind === "effect") ? MOGRT_DROPDOWN_SPECS[String(item.effectName || "")] : null;
+            if (prop.parentProperty && (
+                prop.parentProperty.matchName === "ADBE Dropdown Control" ||
+                (ddSpecChk && prop.parentProperty.name === ddSpecChk.menuName)
+            )) {
+                isActualDropdown = true;
+            }
+        } catch (_eIsDD) {}
 
         var ok = false;
         try {
@@ -876,7 +1165,7 @@ function _mogrtInjectControlsReverse(comp, controls, useDropdowns) {
         }
         if (ok) {
             addedCount++;
-            if (useDropdowns && item.kind === "effect" && MOGRT_DROPDOWN_SPECS[item.effectName]) {
+            if (isActualDropdown) {
                 dropdownCount++;
             }
         } else {
@@ -993,7 +1282,7 @@ function inspectCompForMogrt(argsJson) {
             }
             totalExprErrors += lyrErrs;
 
-            if (isTW && hasLiveCtrl && !liveVal) {
+            if (isTW && (!hasLiveCtrl || !liveVal)) {
                 liveTextIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
             if (!rtlInfo.rtlReady) {
@@ -1012,7 +1301,7 @@ function inspectCompForMogrt(argsJson) {
                 var layerInEnd = bounds.inEnd;
                 var springSettle = _mogrtEstimateSpringSettle(fx);
                 if (springSettle > 0) {
-                    var mStartBase = (bounds.mInStart >= 0) ? bounds.mInStart : Math.max(0, bounds.inStart);
+                    var mStartBase = bounds.hasMInStart ? bounds.mInStart : Math.max(0, bounds.inStart);
                     var settleEnd = mStartBase + springSettle;
                     if (settleEnd > layerInEnd) layerInEnd = settleEnd;
                 }
@@ -1069,7 +1358,7 @@ function inspectCompForMogrt(argsJson) {
             outroEnd: finalOutEnd
         };
 
-        var suggestedPosterTime = _mogrtComputePeakPosterTime(compDur, frameDur, suggestedRegions);
+        var suggestedPosterTime = _mogrtComputePeakPosterTime(compDur, frameDur, suggestedRegions, comp);
 
         var engineJsOk = (!exprEngine || exprEngine === "javascript-1.0");
         var liveTextOk = (liveTextIssues.length === 0);
@@ -1077,7 +1366,11 @@ function inspectCompForMogrt(argsJson) {
         var exprErrorsOk = (totalExprErrors === 0);
         var boxBoundsOk = (manualLockBoxIssues.length === 0 && outOfBoundsIssues.length === 0);
 
+        var compIdVal = 0;
+        try { compIdVal = comp.id || 0; } catch (_eCID) {}
+
         return success("Comp inspected for MOGRT", {
+            compId: compIdVal,
             compName: comp.name,
             templateName: templateName,
             duration: compDur,
@@ -1152,12 +1445,28 @@ function autoFixMogrtReadiness(argsJson) {
                     continue;
                 }
 
-                // 2a. Enable Live Text == 1 and sync stored TW_TEXT / comment text into Source Text safely
+                // 2a. Enable Live Text == 1 (or upgrade legacy v1.0/v1.3 TW layers missing Live Text)
                 var fx = null;
                 try { fx = lyr.property("ADBE Effect Parade"); } catch (_eFx) {}
                 if (fx) {
                     var liveEff = findEffectControl(fx, "Live Text");
-                    if (liveEff) {
+                    var isTwFix = !!(findEffectControl(fx, "TW Auto") || (getLayerStatus(lyr).hasTypewriter));
+                    if (!liveEff && isTwFix) {
+                        var storedLeg = "";
+                        try {
+                            if (typeof getTextFromMarker === "function") storedLeg = getTextFromMarker(lyr.property("ADBE Marker")) || "";
+                        } catch (_eMkL) {}
+                        if (!storedLeg) storedLeg = getOriginalText(lyr) || "";
+                        if (storedLeg) enforceTextDocumentProperties(lyr, { text: storedLeg, applyTextColor: false });
+                        addCheckbox(fx, "Live Text", true);
+                        try {
+                            var tpUp = lyr.property("ADBE Text Properties").property("ADBE Text Document");
+                            if (tpUp && tpUp.canSetExpression && typeof buildSourceTextExpr === "function") {
+                                tpUp.expression = buildSourceTextExpr();
+                            }
+                        } catch (_eUpEx) {}
+                        fixedLive++;
+                    } else if (liveEff) {
                         var lv = 1;
                         try { lv = liveEff.property(1).value; } catch (_eLV) {}
                         if (lv < 0.5) {
@@ -1244,6 +1553,13 @@ function pushToEssentialGraphics(argsJson) {
         if (!comp) return error("No active composition");
 
         var args = safeJSONParse(argsJson, {}) || {};
+        if (args.expectedCompId !== undefined && args.expectedCompId !== null && Number(args.expectedCompId) > 0) {
+            try {
+                if (comp.id && comp.id !== Number(args.expectedCompId)) {
+                    return error("Active composition changed — please refresh the MOGRT tab first");
+                }
+            } catch (_eCIDP) {}
+        }
         var controls = (args && txIsArray(args.controls)) ? args.controls : [];
         if (controls.length === 0) return error("Select at least one property to expose");
 
@@ -1254,7 +1570,7 @@ function pushToEssentialGraphics(argsJson) {
         var regionsApplied = false;
         try {
             try { comp.motionGraphicsTemplateName = templateName; } catch (_eTN) {}
-            if (args.protectedRegions && args.protectedRegions.enabled) {
+            if (args.protectedRegions) {
                 regionsApplied = _mogrtApplyProtectedRegionsInternal(comp, args.protectedRegions);
             }
             // Keep original comp clean (no proxy dropdown mutations on Push unless explicitly requested)
@@ -1290,13 +1606,20 @@ function exportCleanMogrt(argsJson) {
         if (!comp) return error("No active composition");
 
         var args = safeJSONParse(argsJson, {}) || {};
+        if (args.expectedCompId !== undefined && args.expectedCompId !== null && Number(args.expectedCompId) > 0) {
+            try {
+                if (comp.id && comp.id !== Number(args.expectedCompId)) {
+                    return error("Active composition changed — please refresh the MOGRT tab before exporting");
+                }
+            } catch (_eCIDE) {}
+        }
         var controls = (args && txIsArray(args.controls)) ? args.controls : [];
         if (controls.length === 0) return error("Select at least one property before exporting MOGRT");
 
         var templateName = txTrim(String(args.templateName || comp.name || "TEXTORO_Template"));
         var safeBase = _mogrtSanitizeFilename(templateName);
         var useCleanClone = (args.cleanClone !== false);
-        var useDropdowns = (useCleanClone && args.useDropdowns !== false);
+        var useDropdowns = (args.useDropdowns !== false);
         var posterMode = (args.posterMode === "playhead") ? "playhead" : "auto";
 
         // 1. In interactive mode (no explicit outputPath), ensure project is saved first so AE doesn't abort export
@@ -1366,15 +1689,15 @@ function exportCleanMogrt(argsJson) {
         }
         try {
             if (useCleanClone) {
-                var built = _mogrtCreateCleanCloneComp(comp, templateName);
+                var built = _mogrtCreateCleanCloneComp(comp, safeBase);
                 cloneComp = built.comp;
                 cloneMode = built.mode;
                 exportComp = cloneComp;
             }
 
-            try { exportComp.motionGraphicsTemplateName = templateName; } catch (_eTN2) {}
+            try { exportComp.motionGraphicsTemplateName = safeBase; } catch (_eTN2) {}
 
-            if (args.protectedRegions && args.protectedRegions.enabled) {
+            if (args.protectedRegions) {
                 regionsApplied = _mogrtApplyProtectedRegionsInternal(exportComp, args.protectedRegions);
             }
 
@@ -1383,7 +1706,7 @@ function exportCleanMogrt(argsJson) {
                 if (args.posterTime !== undefined && args.posterTime !== null && !isNaN(Number(args.posterTime))) {
                     resolvedPosterTime = Math.max(0, Math.min(Math.max(0, exportComp.duration - exportComp.frameDuration), Number(args.posterTime)));
                 } else {
-                    resolvedPosterTime = _mogrtComputePeakPosterTime(exportComp.duration, exportComp.frameDuration, args.protectedRegions);
+                    resolvedPosterTime = _mogrtComputePeakPosterTime(exportComp.duration, exportComp.frameDuration, args.protectedRegions, exportComp);
                 }
             } else {
                 resolvedPosterTime = origCompTime;
@@ -1441,6 +1764,12 @@ function exportCleanMogrt(argsJson) {
             }
             if (cloneComp) {
                 try { cloneComp.remove(); } catch (_eRmClone) {}
+                // Restore original comp in Essential Graphics panel so AE doesn't leave EGP blank!
+                try {
+                    if (comp && typeof comp.openInEssentialGraphics === "function") {
+                        comp.openInEssentialGraphics();
+                    }
+                } catch (_eReopenEgp) {}
             }
             if (tmpExportDir && tmpExportDir.exists) {
                 try {

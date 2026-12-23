@@ -12,24 +12,25 @@ var tb = 0;
 try { tb = effect("Type Blur")(1).value; } catch(e) { tb = 0; }
 if (tb > 0) show = 0;
 
+var _aeCharCount = function(s) {
+    var cnt = 0;
+    for (var ci = 0; ci < s.length; ci++) {
+        var cc = s.charCodeAt(ci);
+        if (cc >= 0xD800 && cc <= 0xDBFF && ci + 1 < s.length) {
+            var lo = s.charCodeAt(ci + 1);
+            if (lo >= 0xDC00 && lo <= 0xDFFF) ci++;
+        }
+        cnt++;
+    }
+    return cnt;
+};
+
 if (show == 0) {
     0;
 } else {
     var before = 0;
     try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; }
-    var txt = (text.sourceText + "").replace(/[\r\n]/g, "");
-    function _aeCharCount(s) {
-        var cnt = 0;
-        for (var ci = 0; ci < s.length; ci++) {
-            var cc = s.charCodeAt(ci);
-            if (cc >= 0xD800 && cc <= 0xDBFF && ci + 1 < s.length) {
-                var lo = s.charCodeAt(ci + 1);
-                if (lo >= 0xDC00 && lo <= 0xDFFF) ci++;
-            }
-            cnt++;
-        }
-        return cnt;
-    }
+    var txt = (text.sourceText + "").replace(/[\r\n\u0003]/g, "");
     var len = _aeCharCount(txt);
     if (len <= 0) {
         0;
@@ -44,7 +45,7 @@ if (show == 0) {
                     for (var mi = 1; mi <= pm.numKeys; mi++) {
                         var mc = pm.key(mi).comment;
                         if (mc && mc.indexOf("CURSOR_CHAR:") == 0) {
-                            curLen = Math.max(1, _aeCharCount(mc.substring(12).replace(/[\r\n]/g, "")));
+                            curLen = Math.max(1, _aeCharCount(mc.substring(12).replace(/[\r\n\u0003]/g, "")));
                             break;
                         }
                     }

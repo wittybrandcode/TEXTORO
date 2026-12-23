@@ -101,19 +101,20 @@ function exportPreset(optsJSON) {
                         }
                     }
                 }
-            } else if (paths[p] === builtinPath) {
-                // Builtin presets use Auto-Discovery (no _index.json)
-                var builtinDir = new Folder(builtinPath + category + "/");
-                if (builtinDir.exists) {
-                    var bFiles = builtinDir.getFiles("*.json");
-                    for (var bi = 0; bi < bFiles.length; bi++) {
-                        var bf = bFiles[bi];
-                        if (!bf || bf.name.charAt(0) === "_") continue;
-                        var bRaw = _readUtf8FileSafe(bf);
-                        if (bRaw === null) continue;
-                        var bObj = safeJSONParse(bRaw, null);
-                        if (bObj && bObj.id === id) {
-                            preset = bObj;
+            }
+            if (!preset) {
+                // Disk-scan fallback for auto-discovered user & builtin presets
+                var scanDir = new Folder(paths[p] + category + "/");
+                if (scanDir.exists) {
+                    var sFiles = scanDir.getFiles("*.json");
+                    for (var si = 0; si < sFiles.length; si++) {
+                        var sf = sFiles[si];
+                        if (!sf || sf.name.charAt(0) === "_") continue;
+                        var sRaw = _readUtf8FileSafe(sf);
+                        if (sRaw === null) continue;
+                        var sObj = safeJSONParse(sRaw, null);
+                        if (sObj && sObj.id === id) {
+                            preset = sObj;
                             break;
                         }
                     }
@@ -181,28 +182,44 @@ function exportAllPresets() {
         
         for (var c = 0; c < categories.length; c++) {
             var category = categories[c];
+            var seenExportIds = {};
             var indexPath = userPath + category + "/_index.json";
             var indexFile = new File(indexPath);
             
-            if (!indexFile.exists) continue;
-            
-            var idxRaw = _readUtf8FileSafe(indexFile);
-            if (idxRaw === null) continue;
-            var index = safeJSONParse(idxRaw, null);
-            if (!index || !index.presets) continue;
-            
-            for (var i = 0; i < index.presets.length; i++) {
-                var entry = index.presets[i];
-                if (entry.builtin) continue; // تخطي المدمجة
-                if (typeof _isSafePresetFileName === "function" && !_isSafePresetFileName(entry.file)) continue;
-                
-                var presetPath = userPath + category + "/" + entry.file;
-                var presetFile = new File(presetPath);
-                
-                var presetRaw = _readUtf8FileSafe(presetFile);
-                if (presetRaw !== null) {
-                    var preset = safeJSONParse(presetRaw, null);
-                    if (preset) allPresets.presets[category].push(preset);
+            if (indexFile.exists) {
+                var idxRaw = _readUtf8FileSafe(indexFile);
+                var index = (idxRaw !== null) ? safeJSONParse(idxRaw, null) : null;
+                if (index && index.presets) {
+                    for (var i = 0; i < index.presets.length; i++) {
+                        var entry = index.presets[i];
+                        if (entry.builtin) continue; // تخطي المدمجة
+                        if (typeof _isSafePresetFileName === "function" && !_isSafePresetFileName(entry.file)) continue;
+                        var presetPath = userPath + category + "/" + entry.file;
+                        var presetRaw = _readUtf8FileSafe(new File(presetPath));
+                        if (presetRaw !== null) {
+                            var preset = safeJSONParse(presetRaw, null);
+                            if (preset) {
+                                allPresets.presets[category].push(preset);
+                                if (preset.id) seenExportIds[preset.id] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            // Include auto-discovered user JSON presets not yet listed in _index.json
+            var catDir = new Folder(userPath + category + "/");
+            if (catDir.exists) {
+                var diskFiles = catDir.getFiles("*.json");
+                for (var di = 0; di < diskFiles.length; di++) {
+                    var df = diskFiles[di];
+                    if (!df || df.name.charAt(0) === "_" || df.name.indexOf(".bak-") !== -1 || df.name.indexOf(".tmp") !== -1) continue;
+                    var dRaw = _readUtf8FileSafe(df);
+                    if (dRaw === null) continue;
+                    var dObj = safeJSONParse(dRaw, null);
+                    if (dObj && !dObj.builtin && dObj.values && (!dObj.id || !seenExportIds[dObj.id])) {
+                        allPresets.presets[category].push(dObj);
+                        if (dObj.id) seenExportIds[dObj.id] = true;
+                    }
                 }
             }
         }
@@ -279,8 +296,8 @@ function importPresets() {
                     if (result) imported++;
                 }
             }
-        } else if (data.id && data.category && data.values) {
-            // ملف بريست واحد (.txpreset) - SEC-02: فئة موثقة فقط
+        } else if (data.name && data.category && data.values) {
+            // ملف بريست واحد (.txpreset) - SEC-02: فئة موثقة فقط (id اختياري حسب _schema.json)
             if (!_isAllowedPresetCategory(data.category)) {
                 return error("Unsupported preset category: " + data.category);
             }
@@ -308,10 +325,12 @@ function _importSinglePreset(preset, category) {
         // SEC-02 + DATA-02: تحقق من شكل البريست والفئة قبل أي IO
         if (typeof preset !== "object" || preset === null) return false;
         if (typeof preset.name !== "string" || preset.name.replace(/\s/g, "") === "") return false;
-        if (typeof preset.values !== "object" || preset.values === null) return false;
+        if (typeof preset.values !== "object" || preset.values === null || (preset.values instanceof Array)) return false;
         if (!_isAllowedPresetCategory(category)) return false;
         if (preset.category && !_isAllowedPresetCategory(preset.category)) return false;
-        category = (typeof _normalizePresetCategory === "function") ? (_normalizePresetCategory(category) || category) : category;
+        var normBucket = (typeof _normalizePresetCategory === "function") ? (_normalizePresetCategory(category) || category) : category;
+        var normPresetCat = preset.category ? ((typeof _normalizePresetCategory === "function") ? (_normalizePresetCategory(preset.category) || preset.category) : preset.category) : normBucket;
+        category = normPresetCat;
         preset.category = category;
 
         // إنشاء ID جديد واسم ملف فريد (لا overwrite أبداً)
@@ -341,7 +360,16 @@ function _importSinglePreset(preset, category) {
         if (!written) return false;
         var index = _readUserPresetIndex(category);
         if (!index.presets) index.presets = [];
-        index.presets.push({ id: newId, file: written, name: preset.name, icon: preset.icon || "📄", builtin: false });
+        index.presets.push({
+            id: newId,
+            file: written,
+            name: preset.name,
+            icon: preset.icon || "📄",
+            faIcon: preset.faIcon || preset.icon || "ph-bold ph-sparkle",
+            modules: preset.modules || [category],
+            tags: preset.tags || preset.modules || [category],
+            builtin: false
+        });
         if (!_writeUserPresetIndex(category, index)) {
             try { var _rb2 = _getUserPresetFile(category, written); if (_rb2 && _rb2.exists) _rb2.remove(); } catch (_eRb3) {}
             return false;

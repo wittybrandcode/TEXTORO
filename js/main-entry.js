@@ -46,18 +46,22 @@
                     if (TEXTORO.Panels.Inspector && TEXTORO.Panels.Inspector.cancelPendingUpdates) TEXTORO.Panels.Inspector.cancelPendingUpdates();
                 }
 
-                // Sync Typewriter panel if active
+                // Sync Typewriter panel if active; otherwise clear stale snapshot to avoid cross-layer leak
                 if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('type')) {
                     if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.syncFromLayer === 'function') {
                         TEXTORO.Panels.Typewriter.syncFromLayer();
                     }
+                } else if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.clearLayerSnapshot === 'function') {
+                    TEXTORO.Panels.Typewriter.clearLayerSnapshot();
                 }
 
-                // Sync Box panel if active
+                // Sync Box panel if active; otherwise clear stale snapshot
                 if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('box')) {
                     if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.syncFromLayer === 'function') {
                         TEXTORO.Panels.Box.syncFromLayer();
                     }
+                } else if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.clearLayerSnapshot === 'function') {
+                    TEXTORO.Panels.Box.clearLayerSnapshot();
                 }
 
                 // Update Inspector panel if active

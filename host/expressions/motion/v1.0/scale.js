@@ -59,6 +59,7 @@ if (anim == 0) {
         try { c = effect("Spring Damping")(1).value; } catch(e) {}
         try { m = effect("Spring Mass")(1).value; } catch(e) {}
         try { v0 = effect("Spring Velocity Boost")(1).value / 100; } catch(e) {}
+        if (eT == 7) { k *= 1.5; c *= 0.6; }
         try {
             str = effect("Motion Easing Strength")(1).value / 100;
             if (str > 0 && str != 1) { k *= str * str; c *= str; v0 *= str; }
@@ -83,10 +84,14 @@ if (anim == 0) {
             if (t < inS) {
                 sv = sF;
             } else if (hasOut && t >= outS) {
+                var sOutF = outF;
+                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                    sOutF = sF + (sT - sF) * solveSpring(outS - inS, k, c, m, v0);
+                }
                 var tauOut = t - outS;
                 if (tauOut < tSettle) {
                     var pOut = solveSpring(tauOut, k, c, m, v0);
-                    sv = outF + (outT - outF) * pOut;
+                    sv = sOutF + (outT - sOutF) * pOut;
                 } else {
                     sv = outT;
                 }
@@ -103,6 +108,7 @@ if (anim == 0) {
     } else {
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
+        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) {
             sv = sF;
         } else if (hasOut && t >= outS && t <= outE) {
@@ -112,7 +118,7 @@ if (anim == 0) {
             } else {
                 var rawP = (t - outS) / d;
                 var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * eStr;
+                var p = rawP + (eased - rawP) * effStr;
                 sv = outF + (outT - outF) * p;
             }
         } else if (hasOut && t > outE) {
@@ -124,7 +130,7 @@ if (anim == 0) {
             } else {
                 var rawP = (t - inS) / d;
                 var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * eStr;
+                var p = rawP + (eased - rawP) * effStr;
                 sv = sF + (sT - sF) * p;
             }
         }

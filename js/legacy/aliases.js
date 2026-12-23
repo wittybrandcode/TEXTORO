@@ -51,10 +51,14 @@
         TEXTORO.HostBridge.run(funcName, args, callback);
     };
     
-    // Initialize cs on load
-    document.addEventListener('DOMContentLoaded', function() {
+    // Initialize cs on load (handles both early loading & already-loaded DOM)
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            window.cs = TEXTORO.HostBridge.getCS();
+        });
+    } else if (TEXTORO && TEXTORO.HostBridge && typeof TEXTORO.HostBridge.getCS === 'function') {
         window.cs = TEXTORO.HostBridge.getCS();
-    });
+    }
     
     // ═══════════════════════════════════════════════════════════════════
     // UTILS ALIASES

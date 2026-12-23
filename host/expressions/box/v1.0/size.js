@@ -49,6 +49,11 @@ if (!srcL) {
     var frameDur = 0.04;
     try { frameDur = thisComp.frameDuration; } catch(eFD) { frameDur = 0.04; }
 
+    var effInS = hasInStart ? inStart : pInPt;
+    var hasValidInEnd = (hasInEnd && inEnd > effInS);
+    var effInE = hasValidInEnd ? inEnd : (effInS + 2);
+    var effOutE = (hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1);
+
     // حساب الضبابية الحركية الفعالة (Type Blur) لمرحلتي IN و OUT مع سقف settle متناظر
     var bEff = 0;
     var tb = 0;
@@ -59,9 +64,6 @@ if (!srcL) {
         if (auto == 1) {
             var settleTime = 0.15;
             if (hasInStart || hasInEnd || hasTWCtrl) {
-                var effInS = hasInStart ? inStart : pInPt;
-                var effInE = (hasInEnd && inEnd > effInS) ? inEnd : (effInS + 2);
-                var effOutE = (hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1);
                 if (effInE > effInS && time >= effInS && time < effInE) {
                     var inSet = Math.min(settleTime, (effInE - effInS) * 0.5);
                     if (isRev == 1) {
@@ -93,8 +95,8 @@ if (!srcL) {
         }
     }
 
-    var hasSampleFull = (isRev == 1) ? hasInStart : hasInEnd;
-    var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : inEnd;
+    var hasSampleFull = (isRev == 1) ? hasInStart : hasValidInEnd;
+    var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : effInE;
 
     // خفض استدعاءات sourceRectAtTime مع Fallback في الوضع اليدوي (TW Auto == 0 أو غياب المرجع)
     var useLockedFallback = (hasTWCtrl && (auto == 0 || !hasSampleFull));
@@ -112,8 +114,9 @@ if (!srcL) {
     var liveRect, fullRect;
     var hasCleanFull = false;
     var isHoldSteady = (auto == 1 && bEff == 0 && (
-        (isRev == 0 && hasInEnd && time >= inEnd && (!hasOutStart || time < outStart)) ||
-        (isRev == 1 && hasInStart && time < inStart)
+        (isRev == 0 && hasValidInEnd && time >= effInE && (!hasOutStart || time < outStart)) ||
+        (isRev == 1 && hasInStart && time < inStart) ||
+        (isRev == 1 && hasOutStart && effOutE > outStart && time >= effOutE)
     ));
     if (isLocked == 1) {
         if (auto == 1 && hasSampleFull) {
@@ -226,14 +229,24 @@ if (!srcL) {
     var skipBlurMath = (isLocked == 1 && hasCleanFull && fullRect.width > 0);
     if (!skipBlurMath && bEff > 0 && hasLiveGlyph) {
         var dirTxt = "";
-        try { dirTxt = String(srcL.text.sourceText); } catch(eDT) {}
+        try {
+            var _stP = srcL.text.sourceText;
+            dirTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);
+        } catch(eDT) {}
         var cleanDir = dirTxt.replace(/[\r\n]/g, "");
         var cleanDirLen = cleanDir.length;
         var isLiveTxt = 0;
         try { isLiveTxt = srcL.effect("Live Text")(1).value; } catch(eLT) {}
         var dirRef = "";
         if (isLiveTxt == 1) {
-            try { dirRef = String(srcL.text.sourceText.valueAtTime(time, true)); } catch(ePre) { dirRef = dirTxt; }
+            try {
+                if (hasSampleFull && srcL.text.sourceText && typeof srcL.text.sourceText.valueAtTime === "function") {
+                    var _stRef = srcL.text.sourceText.valueAtTime(sampleFullT);
+                    dirRef = String((_stRef && _stRef.value !== undefined) ? _stRef.value : _stRef);
+                } else {
+                    dirRef = dirTxt;
+                }
+            } catch(ePre) { dirRef = dirTxt; }
         } else {
             dirRef = fullTxt ? fullTxt : dirTxt;
         }
@@ -276,7 +289,7 @@ if (!srcL) {
         var fullR = fullRect.left + fullRect.width;
         if (effHeadBlur > 1.5 && hasFullB && (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1)) {
             var lastNlIdx = Math.max(dirTxt.lastIndexOf("\r"), dirTxt.lastIndexOf("\n"));
-            if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 3) {
+            if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 1) {
                 var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
                 if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
                     effHeadBlur = 0;

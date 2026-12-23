@@ -268,8 +268,8 @@ TEXTORO.UI.CollapsibleSection = (function() {
             { id: 'box-corner', defaultCollapsed: false },
             { id: 'box-stroke', defaultCollapsed: false },
             { id: 'box-fill', defaultCollapsed: false },
-            { id: 'box-trim', defaultCollapsed: false },
-            { id: 'box-options', defaultCollapsed: false }
+            { id: 'box-opacity', defaultCollapsed: false },
+            { id: 'box-trim', defaultCollapsed: false }
         ];
         
         boxSections.forEach(function(s) {
@@ -353,7 +353,6 @@ TEXTORO.UI.CollapsibleSection = (function() {
         // Settings Tab Sections
         var settingsSections = [
             { id: 'settings-presets', defaultCollapsed: false },
-            { id: 'settings-expr', defaultCollapsed: false },
             { id: 'settings-about', defaultCollapsed: false },
             { id: 'settings-maint', defaultCollapsed: false }
         ];
@@ -394,6 +393,12 @@ TEXTORO.UI.CollapsibleSection = (function() {
         TEXTORO.log('CollapsibleSections initialized');
     }
     
+    function resetAll() {
+        Object.keys(sections).forEach(function(id) {
+            expand(id, true);
+        });
+    }
+
     // Public API
     return {
         init: init,
@@ -401,6 +406,7 @@ TEXTORO.UI.CollapsibleSection = (function() {
         toggle: toggle,
         expand: expand,
         collapse: collapse,
+        resetAll: resetAll,
         isCollapsed: isCollapsed,
         getSections: function() { return sections; }
     };

@@ -313,6 +313,7 @@ function updateTypewriterCursor(optsJSON) {
         
         var textLayer = getSelectedTextLayer(comp);
         if (!textLayer) return error("Select a text layer");
+        if (textLayer.locked) return error("Selected text layer is locked");
         if (!hasTypewriter(textLayer)) return error("Layer does not contain Typewriter");
         
         var opts = safeJSONParse(optsJSON, null);
@@ -435,22 +436,21 @@ function _applyTypewriter(textLayer, opts) {
         if (!mergedTypo) mergedTypo = { fontSize: explicitFontSize };
         else if (!mergedTypo.fontSize) mergedTypo.fontSize = explicitFontSize;
     }
+    var shouldEnforceJust = (opts.preserveJustification === true) ? false : (explicitDir !== null || isRTL);
     if (typeof enforceTextDocumentProperties === "function") {
         enforceTextDocumentProperties(textLayer, {
             direction: isRTL ? "rtl" : "ltr",
-            enforceJustification: (explicitDir !== null || isRTL),
+            enforceJustification: shouldEnforceJust,
             applyTypography: (opts.applyTypography === true || explicitFontSize > 0),
             typography: mergedTypo
         });
     }
     
-    // قراءة حجم الخط الفعلي للطبقة لتهيئة متحكم Font Size (متوافق مع MOGRT)
-    var resolvedFontSize = explicitFontSize;
-    if (resolvedFontSize <= 0) {
-        try {
-            var curDocFS = textProp.value;
-            if (curDocFS && curDocFS.fontSize > 0) resolvedFontSize = Math.round(curDocFS.fontSize);
-        } catch(_eFSRead) {}
+    // تهيئة متحكم Font Size بـ 0 (= وراثة تلقائية من الطبقة للحفاظ على الأنماط المختلطة ولوحة Character)
+    // إلا إذا مرّر المستخدم أو البريست حجماً صريحاً > 0
+    var resolvedFontSize = (explicitFontSize > 0) ? explicitFontSize : 0;
+    if (resolvedFontSize <= 0 && opts.applyTypography === true && mergedTypo && mergedTypo.fontSize > 0) {
+        resolvedFontSize = Math.round(mergedTypo.fontSize);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -514,6 +514,13 @@ function _applyTypewriter(textLayer, opts) {
         addCheckbox(fx, "Live Text", opts.liveText !== false); // N-04
         addSlider(fx, "Easing Type", _numOrDefault(opts.easingType, 1));
         addSlider(fx, "Easing Strength", _numOrDefault(opts.easingStrength, 100));
+    }
+
+    if (opts.tracking !== undefined && opts.tracking !== null && !isNaN(Number(opts.tracking))) {
+        addSlider(fx, "Tracking", Number(opts.tracking));
+    }
+    if (opts.lineSpacing !== undefined && opts.lineSpacing !== null && Number(opts.lineSpacing) > 0) {
+        addSlider(fx, "Line Spacing", Number(opts.lineSpacing));
     }
     
     if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Typewriter controllers created successfully");
@@ -611,7 +618,7 @@ function _removeTypewriter(textLayer) {
     if (!removed) {
         if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Using direct controller removal (fallback)");
         var controls = [
-            "TW Progress", "TW Auto", "TW Reverse", "Random Speed", "Font Size",
+            "TW Progress", "TW Auto", "TW Reverse", "Random Speed", "Font Size", "Tracking", "Line Spacing",
             "Show Cursor", "Cursor Before Text", "Cursor Type", "Cursor Color", "Cursor Spacing",
             "Blink Speed", "Blink In Hold", "Easing Type", "Easing Strength", "Word Mode", "Live Text", "Type Blur", "Blur Out"
         ];
@@ -734,8 +741,8 @@ function _createTypewriterMarkers(textLayer, markers, originalText, timing, curs
     if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, metaBaseT, twTextMarker, textLayer);
     else markers.setValueAtTime(metaBaseT, twTextMarker);
     
-    // Custom cursor marker (عند استخدام المؤشر المخصص فقط)
-    if (cursorOpts && cursorOpts.show && cursorOpts.type === -1 && cursorOpts.custom !== "") {
+    // Custom cursor marker (يحفظ الرمز المخصص حتى لو كان المؤشر مخفياً مبدئياً بسبب Type Blur)
+    if (cursorOpts && cursorOpts.type === -1 && cursorOpts.custom !== "") {
         var cursorMarker = new MarkerValue("CURSOR_CHAR:" + cursorOpts.custom);
         cursorMarker.label = MARKER_COLORS.CURSOR;
         if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, metaBaseT - 1.0, cursorMarker, textLayer);
@@ -919,6 +926,20 @@ function _updateBoxLockValues(textLayer) {
             var altRect = textLayer.sourceRectAtTime(compTime, false);
             if (altRect.width > textRect.width) textRect = altRect;
         } catch(_eAltL) {}
+    }
+    if (textRect.width <= 1) {
+        try {
+            var tpLk = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+            if (tpLk && tpLk.expressionEnabled) {
+                tpLk.expressionEnabled = false;
+                try {
+                    var unExprLk = textLayer.sourceRectAtTime(sampleTime, false);
+                    if (unExprLk.width > textRect.width) textRect = unExprLk;
+                } finally {
+                    try { tpLk.expressionEnabled = true; } catch(_eReLk) {}
+                }
+            }
+        } catch(_eUnLk) {}
     }
     
     var lockedLeft = findEffectControl(fx, "Locked Left");

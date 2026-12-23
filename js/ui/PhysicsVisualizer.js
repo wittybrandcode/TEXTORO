@@ -26,7 +26,8 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         damping: 18,
         mass: 1.0,
         boost: 0,
-        strength: 100
+        strength: 100,
+        easingType: 6
     };
 
     // Curated Presets Definition
@@ -43,11 +44,15 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
      * Apply Motion Easing Strength identically to AE Motion expressions (k*=str^2, c*=str, v0*=str)
      * Delegates directly to the canonical shared/easing.js kernel (zero duplicated ODE math).
      */
-    function _getEffectiveParams(k, c, m, boost, strengthPct) {
+    function _getEffectiveParams(k, c, m, boost, strengthPct, easingType) {
         var str = (strengthPct !== undefined && strengthPct !== null && isFinite(strengthPct)) ? (Number(strengthPct) / 100) : 1;
         var kEff = Number(k);
         var cEff = Number(c);
         var vEff = (Number(boost) || 0) / 100;
+        if (Number(easingType) === 7) {
+            kEff *= 1.5;
+            cEff *= 0.6;
+        }
         if (str > 0 && str !== 1) {
             kEff *= str * str;
             cEff *= str;
@@ -56,8 +61,11 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         return { k: kEff, c: cEff, m: Number(m), v0: vEff, str: str };
     }
 
-    function solveSpring(t, k, c, m, v0, strengthPct) {
-        var eff = _getEffectiveParams(k, c, m, v0, strengthPct);
+    function solveSpring(t, k, c, m, v0, strengthPct, easingType) {
+        var eff = _getEffectiveParams(k, c, m, v0, strengthPct, easingType);
+        if (eff.str <= 0) {
+            return (t <= 0) ? 0 : Math.max(0, Math.min(1, t));
+        }
         if (typeof window !== 'undefined' && typeof window.solveSpring === 'function') {
             return window.solveSpring(t, eff.k, eff.c, eff.m, eff.v0);
         }
@@ -67,8 +75,9 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         throw new Error('Canonical physics kernel (host/expressions/shared/easing.js) not loaded');
     }
 
-    function solveSettlingTime(k, c, m, v0, strengthPct) {
-        var eff = _getEffectiveParams(k, c, m, v0, strengthPct);
+    function solveSettlingTime(k, c, m, v0, strengthPct, easingType) {
+        var eff = _getEffectiveParams(k, c, m, v0, strengthPct, easingType);
+        if (eff.str <= 0) return 1.0;
         if (typeof window !== 'undefined' && typeof window.solveSettlingTime === 'function') {
             return window.solveSettlingTime(eff.k, eff.c, eff.m, eff.v0);
         }
@@ -113,12 +122,14 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         var mEl = document.getElementById('motionSpringMass');
         var vEl = document.getElementById('motionSpringVelocityBoost');
         var strEl = document.getElementById('motionEasingStrength');
+        var etEl = document.getElementById('motionEasingType');
 
         if (kEl) { var kv = parseFloat(kEl.value); if (!isNaN(kv)) currentParams.stiffness = kv; }
         if (cEl) { var cv = parseFloat(cEl.value); if (!isNaN(cv)) currentParams.damping = cv; }
         if (mEl) { var mv = parseFloat(mEl.value); if (!isNaN(mv)) currentParams.mass = mv; }
         if (vEl) { var vv = parseFloat(vEl.value); if (!isNaN(vv)) currentParams.boost = vv; }
         if (strEl) { var sv = parseFloat(strEl.value); if (!isNaN(sv)) currentParams.strength = sv; }
+        if (etEl) { var etv = parseInt(etEl.value, 10); if (!isNaN(etv)) currentParams.easingType = etv; }
 
         return currentParams;
     }
@@ -158,13 +169,13 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         ctx.fillRect(0, 0, w, h);
 
         var p = currentParams;
-        var tSettle = solveSettlingTime(p.stiffness, p.damping, p.mass, p.boost, p.strength);
+        var tSettle = solveSettlingTime(p.stiffness, p.damping, p.mass, p.boost, p.strength, p.easingType);
         var displaySettle = isFinite(tSettle) ? Math.min(10.0, tSettle) : 3.0;
         var totalTimeWindow = Math.max(0.6, displaySettle * 1.15);
 
-        var eff = _getEffectiveParams(p.stiffness, p.damping, p.mass, p.boost, p.strength);
+        var eff = _getEffectiveParams(p.stiffness, p.damping, p.mass, p.boost, p.strength, p.easingType);
         var w0 = Math.sqrt(Math.max(0.01, eff.k) / Math.max(0.001, eff.m));
-        var freq = (w0 / (2 * Math.PI));
+        var freq = (eff.str <= 0) ? 0 : (w0 / (2 * Math.PI));
 
         // Coordinate space setup
         var padLeft = 10;
@@ -225,7 +236,7 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         ctx.beginPath();
         for (var i = 0; i <= samples; i++) {
             var tVal = (i / samples) * totalTimeWindow;
-            var val = solveSpring(tVal, p.stiffness, p.damping, p.mass, p.boost, p.strength);
+            var val = solveSpring(tVal, p.stiffness, p.damping, p.mass, p.boost, p.strength, p.easingType);
             var x = padLeft + (i / samples) * plotW;
             var y = yBaseline - val * (yBaseline - yTarget);
 
@@ -333,7 +344,7 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         function simLoop(now) {
             if (!testSimActive) return;
             var elapsedSec = (now - testSimStartTime) / 1000;
-            var tSettle = solveSettlingTime(currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength);
+            var tSettle = solveSettlingTime(currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
             var maxSimDur = isFinite(tSettle) ? Math.min(10.0, tSettle) : 3.0;
 
             if (elapsedSec > maxSimDur + 0.2) {
@@ -343,7 +354,7 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
                 return;
             }
 
-            var progress = solveSpring(elapsedSec, currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength);
+            var progress = solveSpring(elapsedSec, currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
             // Translate from -40px to 0px
             var currentX = -40 * (1 - progress);
             var currentScale = 0.8 + 0.2 * progress;
@@ -425,10 +436,22 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         render();
     }
 
+    function stop() {
+        testSimActive = false;
+        if (animFrameId !== null) {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+        }
+        if (testSimBoxEl) {
+            testSimBoxEl.style.transform = 'translateX(0px) scale(1)';
+        }
+    }
+
     return {
         init: init,
         render: render,
         resize: resizeCanvas,
+        stop: stop,
         applyPreset: applyPreset,
         triggerTestSimulation: triggerTestSimulation,
         getParams: function() { return currentParams; },

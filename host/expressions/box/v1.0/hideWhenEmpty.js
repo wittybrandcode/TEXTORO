@@ -15,7 +15,10 @@ if (!srcL) {
         0;
     } else {
         var src = "";
-        try { src = String(srcL.text.sourceText); } catch(e) { src = ""; }
+        try {
+            var _stP = srcL.text.sourceText;
+            src = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);
+        } catch(e) { src = ""; }
         var hasTw = false, showCur = 0, beforeTxt = 0, curType = 0, tb = 0;
         try { showCur = srcL.effect("Show Cursor")(1).value; hasTw = true; } catch(eS) {}
         try { tb = srcL.effect("Type Blur")(1).value; } catch(eB) {}

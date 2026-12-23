@@ -1986,7 +1986,7 @@
     <div class="metrics-grid-2">
         <div class="precision-input-box" title="IN Start scale (%)">
             <span class="p-label" title="IN Start scale (%)"><i class="ph-bold ph-play"></i></span>
-            <input type="number" id="motionScaleFrom" class="ni" value="100" step="10" min="0" max="200">
+            <input type="number" id="motionScaleFrom" class="ni" value="100" step="10" min="0" max="1000">
             <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1995,7 +1995,7 @@
 </div>
         <div class="precision-input-box" title="IN End scale (%)">
             <span class="p-label" title="IN End scale (%)"><i class="ph-bold ph-flag-checkered"></i></span>
-            <input type="number" id="motionScaleTo" class="ni" value="100" step="10" min="0" max="200">
+            <input type="number" id="motionScaleTo" class="ni" value="100" step="10" min="0" max="1000">
             <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2007,7 +2007,7 @@
     <div id="motionScaleOutRow" class="metrics-grid-2 mt-6" style="display:none">
         <div class="precision-input-box" title="OUT Start scale (%)">
             <span class="p-label" title="OUT Start scale (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i></span>
-            <input type="number" id="motionScaleOutFrom" class="ni" value="100" step="10" min="0" max="200">
+            <input type="number" id="motionScaleOutFrom" class="ni" value="100" step="10" min="0" max="1000">
             <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2016,7 +2016,7 @@
 </div>
         <div class="precision-input-box" title="OUT End scale (%)">
             <span class="p-label" title="OUT End scale (%)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i></span>
-            <input type="number" id="motionScaleOutTo" class="ni" value="100" step="10" min="0" max="200">
+            <input type="number" id="motionScaleOutTo" class="ni" value="100" step="10" min="0" max="1000">
             <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2048,7 +2048,7 @@
     <div class="metrics-grid-2">
         <div class="precision-input-box" title="IN Start rotation angle (°)">
             <span class="p-label" title="IN Start rotation angle (°)"><i class="ph-bold ph-play"></i></span>
-            <input type="number" id="motionRotFrom" class="ni" value="0" step="15" min="-360" max="360">
+            <input type="number" id="motionRotFrom" class="ni" value="0" step="15" min="-3600" max="3600">
             <span class="unit-tag">°</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2057,7 +2057,7 @@
 </div>
         <div class="precision-input-box" title="IN End rotation angle (°)">
             <span class="p-label" title="IN End rotation angle (°)"><i class="ph-bold ph-flag-checkered"></i></span>
-            <input type="number" id="motionRotTo" class="ni" value="0" step="15" min="-360" max="360">
+            <input type="number" id="motionRotTo" class="ni" value="0" step="15" min="-3600" max="3600">
             <span class="unit-tag">°</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2069,7 +2069,7 @@
     <div id="motionRotOutRow" class="metrics-grid-2 mt-6" style="display:none">
         <div class="precision-input-box" title="OUT Start rotation angle (°)">
             <span class="p-label" title="OUT Start rotation angle (°)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-play"></i></span>
-            <input type="number" id="motionRotOutFrom" class="ni" value="0" step="15" min="-360" max="360">
+            <input type="number" id="motionRotOutFrom" class="ni" value="0" step="15" min="-3600" max="3600">
             <span class="unit-tag">°</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2078,7 +2078,7 @@
 </div>
         <div class="precision-input-box" title="OUT End rotation angle (°)">
             <span class="p-label" title="OUT End rotation angle (°)"><i class="ph-bold ph-sign-out"></i><i class="ph-bold ph-flag-checkered"></i></span>
-            <input type="number" id="motionRotOutTo" class="ni" value="0" step="15" min="-360" max="360">
+            <input type="number" id="motionRotOutTo" class="ni" value="0" step="15" min="-3600" max="3600">
             <span class="unit-tag">°</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2261,7 +2261,7 @@
         <!-- Quick Physics Presets Library -->
         <div class="physics-presets-row">
             <button type="button" class="physics-preset-pill" data-preset="ios" title="Snappy, Zero Overshoot (iOS feel)"><i class="ph-bold ph-drop"></i> iOS Fluid</button>
-            <button type="button" class="physics-preset-pill active" data-preset="bouncy" title="Playful Harmonic Bounce"><i class="ph-bold ph-basketball"></i> Bouncy</button>
+            <button type="button" class="physics-preset-pill" data-preset="bouncy" title="Playful Harmonic Bounce"><i class="ph-bold ph-basketball"></i> Bouncy</button>
             <button type="button" class="physics-preset-pill" data-preset="heavy" title="Substantial Kinetic Slam"><i class="ph-bold ph-lightning"></i> Heavy</button>
             <button type="button" class="physics-preset-pill" data-preset="jelly" title="Soft Elastic Wobble"><i class="ph-bold ph-wave-sine"></i> Jelly</button>
             <button type="button" class="physics-preset-pill" data-preset="magnetic" title="Instantaneous Lock-in"><i class="ph-bold ph-magnet"></i> Snap</button>

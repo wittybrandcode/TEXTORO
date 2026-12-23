@@ -17,7 +17,7 @@
     "posFromY": 60,
     "posToX": 0,
     "posToY": 0,
-    "posLinkMode": 0,
+    "posLinkMode": 1,
     "posOutFromX": 0,
     "posOutFromY": 0,
     "posOutToX": 0,

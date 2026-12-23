@@ -307,9 +307,9 @@ function run() {
 
     // 7c. PresetManager._applyMotionPreset preserves syncMode 0, 1, 2 and prefix M_ vs ""
     var presetMgrSrc = readText('host/modules/PresetManager.jsx');
-    var applyMotionPresetPM = presetMgrSrc.match(/function _applyMotionPreset\(layer, values\)[\s\S]*?\n\}/);
+    var applyMotionPresetPM = presetMgrSrc.match(/function _applyMotionPreset\(layer, values[^)]*\)[\s\S]*?\n\}/);
     assert(Boolean(applyMotionPresetPM), 'Found _applyMotionPreset in PresetManager.jsx');
-    assert(applyMotionPresetPM[0].includes('rawSync === 2') && applyMotionPresetPM[0].includes('"M_"'),
+    assert((applyMotionPresetPM[0].includes('rawSync === 2') || applyMotionPresetPM[0].includes('numSync === 2')) && applyMotionPresetPM[0].includes('"M_"'),
         'PresetManager._applyMotionPreset preserves syncMode === 2 and routes prefix "M_"');
 
     // 7d. txRemoveMarkersSafe(..., "blink") preserves CURSOR_CHAR:, and txSetMarkerSafe preserves unnamed "" markers

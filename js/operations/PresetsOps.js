@@ -197,8 +197,8 @@ TEXTORO.Ops.Presets = (function() {
         TEXTORO.UI.Modals.showInput({
             title: 'Rename Preset',
             placeholder: 'Enter new preset name...',
-            defaultValue: preset.name || '',
-            onConfirm: function(newName) {
+            value: preset.name || '',
+            onOK: function(newName) {
                 var trimmed = String(newName || '').trim();
                 if (!trimmed || trimmed === preset.name) return;
                 TEXTORO.HostBridge.run('renamePreset', {

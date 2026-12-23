@@ -94,7 +94,7 @@ if (removeTwMatch) {
 }
 
 // 6. _applyMotionPreset respects syncMode instead of forcing 1
-const applyMotionMatch = presetMgr.match(/function _applyMotionPreset\(layer, values\)[\s\S]*?\n\}/);
+const applyMotionMatch = presetMgr.match(/function _applyMotionPreset\(layer, values[^)]*\)[\s\S]*?\n\}/);
 assert(Boolean(applyMotionMatch), 'Found _applyMotionPreset in PresetManager.jsx');
 if (applyMotionMatch) {
     assert(

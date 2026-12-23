@@ -112,6 +112,10 @@ Write-Host '[SMOKE] Running Architecture Guardian & Methodology Enforcement chec
 node "$PSScriptRoot/check-architecture-guardian.js"
 if ($LASTEXITCODE -ne 0) { throw 'Architecture guardian check failed.' }
 
+Write-Host '[SMOKE] Running Deep Audit P0/P1 Behavioral Regressions...'
+node "$PSScriptRoot/check-deep-audit-regressions.js"
+if ($LASTEXITCODE -ne 0) { throw 'Deep audit regression check failed.' }
+
 Write-Host '[SMOKE] Running Production Readiness gates...'
 node "$PSScriptRoot/check-production-readiness.js"
 if ($LASTEXITCODE -ne 0) { throw 'Production readiness check failed.' }

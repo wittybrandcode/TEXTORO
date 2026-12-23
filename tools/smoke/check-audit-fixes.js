@@ -292,7 +292,7 @@ const multilineEnd = evalSelectorExpr(curRangeEndExpr, {
 assert(Math.abs(multilineStart - (10 / 11) * 100) < 1e-6 && multilineEnd === 100,
     'Cursor range strips \\r\\n on multiline text (start=' + multilineStart.toFixed(4) + ')');
 
-assert(blurRangeStartExpr.includes('.replace(/[\\r\\n]/g, "")'), 'blurRangeStart strips \\r\\n on multiline text');
+assert(blurRangeStartExpr.includes('.replace(/[\\r\\n\\u0003]/g, "")') && blurRangeStartExpr.includes('_aeCharCount'), 'blurRangeStart strips \\r\\n\\u0003 and counts Unicode code points on multiline text');
 
 // 5. InspectorManager recovery & safety checks
 assert(inspMgr.includes('_createCursorAnimator(aBlink)'), 'InspectorManager recreates Cursor Blink animator when cursor is re-enabled after Blur');

@@ -15,6 +15,7 @@ TEXTORO.UI.Modals = (function() {
     var presetSaveModal = null;
 
     var currentInputCallback = null;
+    var currentInputAllowEmpty = false;
     var currentConfirmCallback = null;
     var currentColorCallback = null;
     var currentColorTargetInput = null;
@@ -246,6 +247,19 @@ TEXTORO.UI.Modals = (function() {
             if (confirmOk) confirmOk.addEventListener('click', submitConfirmModal);
             if (confirmCancel) confirmCancel.addEventListener('click', closeConfirmModal);
             if (confirmClose) confirmClose.addEventListener('click', closeConfirmModal);
+            confirmModal.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (document.activeElement && (document.activeElement.id === 'btnConfirmCancel' || document.activeElement.id === 'btnCloseConfirm')) {
+                        closeConfirmModal();
+                    } else {
+                        submitConfirmModal();
+                    }
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeConfirmModal();
+                }
+            });
         }
 
         // Color Modal events
@@ -352,6 +366,17 @@ TEXTORO.UI.Modals = (function() {
         if (closeBtn) closeBtn.addEventListener('click', closeColorModal);
         if (copyBtn) copyBtn.addEventListener('click', copyHexToClipboard);
         if (clearRecentBtn) clearRecentBtn.addEventListener('click', clearRecentColors);
+        colorModal.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var act = document.activeElement;
+                if (act && (act.id === 'btnColorCancel' || act.id === 'btnCloseColor' || act.id === 'btnColorCopyHex' || act.id === 'btnClearRecentColors')) return;
+                e.preventDefault();
+                submitColorModal();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeColorModal();
+            }
+        });
 
         // Split preview: Click original box to restore initial color
         if (prevBox) {
@@ -655,6 +680,7 @@ TEXTORO.UI.Modals = (function() {
      * إغلاق نافذة الألوان
      */
     function closeColorModal() {
+        isDraggingSv = false;
         if (colorModal) {
             colorModal.style.display = 'none';
         }
@@ -873,7 +899,9 @@ TEXTORO.UI.Modals = (function() {
         if (title) title.textContent = options.title || 'Input';
         if (label) label.textContent = options.label || 'Value:';
         if (input) {
-            input.value = options.value || '';
+            input.value = (options.value !== undefined && options.value !== null)
+                ? options.value
+                : (options.defaultValue || '');
             input.placeholder = options.placeholder || '';
         }
         
@@ -885,10 +913,14 @@ TEXTORO.UI.Modals = (function() {
             iconInput.value = options.icon || '📄';
         }
         
-        currentInputCallback = options.onOK || null;
+        currentInputCallback = options.onOK || options.onConfirm || null;
+        currentInputAllowEmpty = !!options.allowEmpty;
         
         inputModal.style.display = 'flex';
-        if (input) input.focus();
+        if (input) {
+            input.focus();
+            if (typeof input.select === 'function') input.select();
+        }
     }
     
     /**
@@ -899,6 +931,7 @@ TEXTORO.UI.Modals = (function() {
             inputModal.style.display = 'none';
         }
         currentInputCallback = null;
+        currentInputAllowEmpty = false;
     }
     
     /**
@@ -913,7 +946,7 @@ TEXTORO.UI.Modals = (function() {
         var value = input ? input.value.trim() : '';
         var icon = iconInput ? iconInput.value.trim() : '';
         
-        if (currentInputCallback && value) {
+        if (currentInputCallback && (value || currentInputAllowEmpty)) {
             currentInputCallback(value, icon);
         }
         
@@ -936,6 +969,12 @@ TEXTORO.UI.Modals = (function() {
         currentConfirmCallback = options.onConfirm || null;
         
         confirmModal.style.display = 'flex';
+        var confirmOkFocus = document.getElementById('btnConfirmOK');
+        if (confirmOkFocus) {
+            setTimeout(function() {
+                try { confirmOkFocus.focus(); } catch(_eCF) {}
+            }, 20);
+        }
     }
     
     /**
@@ -986,13 +1025,7 @@ TEXTORO.UI.Modals = (function() {
         }
 
         function onModuleToggle() {
-            var chkSaveTC = document.getElementById('chkSaveTextColor');
-        var chkSaveTyp = document.getElementById('chkSaveTypography');
-        var hasLayerTC = !!(data && data.values && data.values.type && data.values.type.applyTextColor);
-        if (chkSaveTC) chkSaveTC.checked = hasLayerTC;
-        if (chkSaveTyp) chkSaveTyp.checked = false;
-
-        updatePresetSaveCategory();
+            updatePresetSaveCategory();
         }
         if (chkType) chkType.addEventListener('change', onModuleToggle);
         if (chkBox) chkBox.addEventListener('change', onModuleToggle);
@@ -1064,6 +1097,9 @@ TEXTORO.UI.Modals = (function() {
         var showTypeOpts = !!(chkType && chkType.checked);
         if (optRow) optRow.style.display = showTypeOpts ? '' : 'none';
         if (!hostEl) return;
+        if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.stopAnimations === 'function') {
+            TEXTORO.Panels.Presets.stopAnimations();
+        }
         hostEl.textContent = '';
         if (!TEXTORO.Panels || !TEXTORO.Panels.Presets || typeof TEXTORO.Panels.Presets.buildPresetPreview !== 'function') return;
         var draft = _buildDraftPresetFromSaveModal();
@@ -1290,6 +1326,9 @@ TEXTORO.UI.Modals = (function() {
      * إغلاق نافذة حفظ البريست
      */
     function closePresetSaveModal() {
+        if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.stopAnimations === 'function') {
+            TEXTORO.Panels.Presets.stopAnimations();
+        }
         if (presetSaveModal) presetSaveModal.style.display = 'none';
         currentPresetSaveCallback = null;
         presetSaveData = null;

@@ -120,6 +120,53 @@ function removeBox() {
 }
 
 /**
+ * البحث الموثوق عن طبقة الصندوق المرتبطة بطبقة النص (يدعم الطبقات المكررة tx_*_TB 2 + tx_*_Box 2 والوضع غير المربوط)
+ */
+function _findAssociatedBoxLayer(textLayer, comp) {
+    if (!textLayer || !comp) return null;
+    // 1. أولوية عليا: طبقة _Box مربوطة مباشرة كابن لطبقة النص (تمنع خلط الطبقات المكررة!)
+    for (var i = 1; i <= comp.numLayers; i++) {
+        try {
+            var l = comp.layer(i);
+            if (l && l !== textLayer && l.parent === textLayer && l.name && l.name.indexOf("_Box") !== -1) {
+                return l;
+            }
+        } catch(_eP1) {}
+    }
+    // 2. الوضع غير المربوط (Target Text Layer Control يشير إلى فهرس طبقة النص)
+    for (var j = 1; j <= comp.numLayers; j++) {
+        try {
+            var ul = comp.layer(j);
+            if (!ul || ul === textLayer || !ul.name || ul.name.indexOf("_Box") === -1) continue;
+            var ufx = ul.property("ADBE Effect Parade");
+            var tt = ufx ? findEffectControl(ufx, "Target Text") : null;
+            if (tt && tt.property(1) && Math.round(Number(tt.property(1).value) || 0) === textLayer.index) {
+                return ul;
+            }
+        } catch(_eU1) {}
+    }
+    // 3. البحث عبر baseId (بشرط ألا تكون الطبقة مربوطة بأب مختلف)
+    var baseId = getBaseId(textLayer);
+    if (baseId) {
+        var byId = findBoxLayerById(comp, baseId);
+        if (byId && (!byId.parent || byId.parent === textLayer)) {
+            return byId;
+        }
+    }
+    // 4. توافق قديم مع "<name>_Box"
+    var oldBoxName = textLayer.name + "_Box";
+    for (var k = 1; k <= comp.numLayers; k++) {
+        try {
+            var ol = comp.layer(k);
+            if (ol && ol.name === oldBoxName && (!ol.parent || ol.parent === textLayer)) {
+                return ol;
+            }
+        } catch(_eO1) {}
+    }
+    return null;
+}
+
+/**
  * التحقق من وجود Box
  */
 function hasBox(layer, comp) {
@@ -127,53 +174,9 @@ function hasBox(layer, comp) {
 
     if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox called - layer: " + layer.name);
 
-    // Method 1: التحقق من اسم الطبقة (الطريقة الجديدة)
-    var status = getLayerStatus(layer);
-    if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox - status.hasBox: " + status.hasBox);
-    if (status.hasBox) {
-        var baseId = getBaseId(layer);
-        var boxLayer = findBoxLayerById(comp, baseId);
-        if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox - baseId: " + baseId + ", boxLayer found: " + (boxLayer ? "yes" : "no"));
-        if (baseId && boxLayer) return true;
-    }
-    
-    // Method 2: التحقق من وجود Effect Controls للـ Box + طبقة صندوق فعلية
-    var fx = layer.property("ADBE Effect Parade");
-    if (fx) {
-        var fxMap = (typeof getEffectControlMap === "function") ? getEffectControlMap(fx) : null;
-        var paddingLeft = fxMap ? findEffectControlFast(fxMap, "Padding Left") : findEffectControl(fx, "Padding Left");
-        var fillOpacity = fxMap ? findEffectControlFast(fxMap, "Fill Opacity") : findEffectControl(fx, "Fill Opacity");
-        if (paddingLeft && fillOpacity) {
-            // F-09: Effect Controls وحدها لا تثبت وجود الصندوق - نبحث عن الشيب لاير فعلياً
-            var guessBaseId = getBaseId(layer);
-            for (var i = 1; i <= comp.numLayers; i++) {
-                var l = comp.layer(i);
-                if (l.parent === layer && l.name.indexOf("_Box") !== -1) {
-                    return true;
-                }
-                if (guessBaseId && l.name.indexOf(guessBaseId + "_Box") !== -1) {
-                    return true;
-                }
-            }
-            // F-09: تحكمات بلا طبقة = صندوق شبح (حُذف الشيب لاير يدوياً)
-            if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox - ghost box detected (controls without shape layer)");
-            return false;
-        }
-    }
-    
-    // Method 3: التوافق مع الطبقات القديمة
-    var parsed = parseLayerName(layer.name);
-    if (!parsed.isTextoro) {
-        var oldBoxName = layer.name + "_Box";
-        for (var j = 1; j <= comp.numLayers; j++) {
-            var ol = comp.layer(j);
-            if (ol.name === oldBoxName && ol.parent === layer) {
-                if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox - Found old-style box: " + ol.name);
-                return true;
-            }
-        }
-    }
-    
+    var assocBox = _findAssociatedBoxLayer(layer, comp);
+    if (assocBox) return true;
+
     if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] hasBox - No box found");
     return false;
 }
@@ -263,6 +266,22 @@ function _getFullTextRect(textLayer, comp) {
         }
     }
     
+    // 4. في الوضع اليدوي (TW Auto == 0 && TW Progress == 0) تعطيل تعبير Source Text مؤقتاً لقياس النص الكامل الحقيقي
+    if (rect.width <= 1) {
+        try {
+            var tpFull = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+            if (tpFull && tpFull.expressionEnabled) {
+                tpFull.expressionEnabled = false;
+                try {
+                    var unExprRect = textLayer.sourceRectAtTime(sampleTime, false);
+                    if (unExprRect.width > rect.width) rect = unExprRect;
+                } finally {
+                    try { tpFull.expressionEnabled = true; } catch(_eReEn) {}
+                }
+            }
+        } catch(_eUnExpr) {}
+    }
+
     return rect;
 }
 
@@ -340,11 +359,18 @@ function _createBox(textLayer, comp, opts) {
                     '    var _vy = sub(_src.toWorld([0, 1, 0]), _o);\n' +
                     '    var _vz = sub(_src.toWorld([0, 0, 1]), _o);\n' +
                     '    var _lx = length(_vx), _ly = length(_vy), _lz = length(_vz);\n' +
-                    '    if (_lx > 1e-6 && _ly > 1e-6 && _lz > 1e-6) {\n' +
+                    '    if (_lx > 1e-6 && _ly > 1e-6) {\n' +
                     '        var _u = div(_vx, _lx);\n' +
                     '        var _v = div(_vy, _ly);\n' +
-                    '        var _det = dot(cross(_vx, _vy), _vz);\n' +
-                    '        var _w = div(_vz, (_det < 0 ? -_lz : _lz));\n' +
+                    '        var _w;\n' +
+                    '        if (_lz > 1e-6) {\n' +
+                    '            var _det = dot(cross(_vx, _vy), _vz);\n' +
+                    '            _w = div(_vz, (_det < 0 ? -_lz : _lz));\n' +
+                    '        } else {\n' +
+                    '            var _cr = cross(_u, _v);\n' +
+                    '            var _lc = length(_cr);\n' +
+                    '            _w = (_lc > 1e-6) ? div(_cr, _lc) : [0, 0, 1];\n' +
+                    '        }\n' +
                     '        var _sb = clamp(_w[0], -1, 1);\n' +
                     '        var _b = Math.asin(_sb);\n' +
                     '        var _cb = Math.cos(_b);\n' +
@@ -366,18 +392,22 @@ function _createBox(textLayer, comp, opts) {
                 shapeLayer.transform.scale.expression =
                     srcResUnp +
                     'if (_src && _src.name != "") {\n' +
+                    '    var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
                     '    var _o = _src.toComp([0, 0]);\n' +
                     '    var _vx = sub(_src.toComp([1, 0]), _o);\n' +
                     '    var _vy = sub(_src.toComp([0, 1]), _o);\n' +
+                    '    _vx = [_vx[0] * _par, _vx[1]];\n' +
+                    '    _vy = [_vy[0] * _par, _vy[1]];\n' +
                     '    var _det = _vx[0] * _vy[1] - _vx[1] * _vy[0];\n' +
                     '    [length(_vx) * 100, (_det < 0 ? -1 : 1) * length(_vy) * 100];\n' +
                     '} else { value; }';
                 shapeLayer.transform.rotation.expression =
                     srcResUnp +
                     'if (_src && _src.name != "") {\n' +
+                    '    var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
                     '    var _o = _src.toComp([0, 0]);\n' +
                     '    var _vx = sub(_src.toComp([1, 0]), _o);\n' +
-                    '    radiansToDegrees(Math.atan2(_vx[1], _vx[0]));\n' +
+                    '    radiansToDegrees(Math.atan2(_vx[1], _vx[0] * _par));\n' +
                     '} else { value; }';
             }
             if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Box created unparented via Target Text Layer Control");
@@ -556,9 +586,7 @@ function _createBox(textLayer, comp, opts) {
 
 function syncBoxLayerSpan(textLayer, comp) {
     if (!textLayer || !comp) return false;
-    var baseId = getBaseId(textLayer);
-    if (!baseId) return false;
-    var boxLayer = findBoxLayerById(comp, baseId);
+    var boxLayer = _findAssociatedBoxLayer(textLayer, comp);
     if (!boxLayer) return false;
     var wasLocked = boxLayer.locked;
     if (wasLocked) boxLayer.locked = false;
@@ -632,38 +660,61 @@ function _createStrokeRunGroup(parentContents, groupName, runIdx, opts) {
     var stroke = sContents.addProperty("ADBE Vector Graphic - Stroke");
     var capVal = (opts.strokeCap != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeCap))) : 1;
     var joinVal = (opts.strokeJoin != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeJoin))) : 1;
+    // Note: AE ADBE Vector Stroke Line Cap / Join are non-animatable enums (canSetExpression === false);
+    // kept synced imperatively via syncBoxStrokeStyle().
     try {
         var capProp = stroke.property("ADBE Vector Stroke Line Cap");
-        capProp.setValue(capVal);
-        try { capProp.expression = srcRes + '(p && p.name != "") ? clamp(Math.round(p.effect("Stroke Cap")(1).value), 1, 3) : value;'; } catch(_eCapEx) {}
+        if (capProp) capProp.setValue(capVal);
     } catch(_eCap) {}
     try {
         var joinProp = stroke.property("ADBE Vector Stroke Line Join");
-        joinProp.setValue(joinVal);
-        try { joinProp.expression = srcRes + '(p && p.name != "") ? clamp(Math.round(p.effect("Stroke Join")(1).value), 1, 3) : value;'; } catch(_eJoinEx) {}
+        if (joinProp) joinProp.setValue(joinVal);
     } catch(_eJoin) {}
     stroke.property("ADBE Vector Stroke Color").expression = srcRes + '(p && p.name != "") ? p.effect("Stroke Color")(1) : value;';
+    var fillSizeReader = opts.use4Corners
+        ? '    try {\n' +
+          '        var _pts = content("Box").content("Fill").content("Path").path.points();\n' +
+          '        if (_pts && _pts.length >= 2) {\n' +
+          '            var _minX = _pts[0][0], _maxX = _minX, _minY = _pts[0][1], _maxY = _minY;\n' +
+          '            for (var _pi = 1; _pi < _pts.length; _pi++) {\n' +
+          '                var _px = _pts[_pi][0], _py = _pts[_pi][1];\n' +
+          '                if (_px < _minX) _minX = _px; if (_px > _maxX) _maxX = _px;\n' +
+          '                if (_py < _minY) _minY = _py; if (_py > _maxY) _maxY = _py;\n' +
+          '            }\n' +
+          '            _sz = [_maxX - _minX, _maxY - _minY];\n' +
+          '        }\n' +
+          '    } catch(eSz) {\n'
+        : '    try { _sz = content("Box").content("Fill").content("Path").size; } catch(eSz) {\n';
     stroke.property("ADBE Vector Stroke Width").expression =
         srcRes + '\n' +
         'if (p && p.name != "") {\n' +
         '    var _sw = Math.max(0, p.effect("Stroke Width")(1).value);\n' +
         '    var _sa = 0; try { _sa = Math.round(p.effect("Stroke Align")(1).value); } catch(eA) {}\n' +
         '    var _po = 0; try { _po = p.effect("Path Offset")(1).value; } catch(ePO) {}\n' +
+        '    if (_sw <= 0) { 0; } else if (_sa != 1 && _po >= 0) { _sw; } else {\n' +
         '    var _sz = [0, 0];\n' +
-        '    try { _sz = content("Box").content("Fill").content("Path").size; } catch(eSz) {\n' +
+        fillSizeReader +
         '        try {\n' +
-        '            var _sr = p.sourceRectAtTime(time, false);\n' +
+        '            var _isLk = 0; try { _isLk = p.effect("Lock Box Size")(1).value; } catch(eLkF) {}\n' +
         '            var _pL = 0, _pR = 0, _pT = 0, _pB = 0;\n' +
         '            try { _pL = Math.max(0, p.effect("Padding Left")(1).value); } catch(e0) {}\n' +
         '            try { _pR = Math.max(0, p.effect("Padding Right")(1).value); } catch(e1) {}\n' +
         '            try { _pT = Math.max(0, p.effect("Padding Top")(1).value); } catch(e2) {}\n' +
         '            try { _pB = Math.max(0, p.effect("Padding Bottom")(1).value); } catch(e3) {}\n' +
-        '            _sz = [_sr.width + _pL + _pR, _sr.height + _pT + _pB];\n' +
+        '            var _lkW = 0, _lkH = 0;\n' +
+        '            if (_isLk == 1) { try { _lkW = p.effect("Locked Width")(1).value; _lkH = p.effect("Locked Height")(1).value; } catch(eLkV) {} }\n' +
+        '            if (_isLk == 1 && _lkW > 0 && _lkH > 5) {\n' +
+        '                _sz = [_lkW + _pL + _pR, _lkH + _pT + _pB];\n' +
+        '            } else {\n' +
+        '                var _sr = p.sourceRectAtTime(time, false);\n' +
+        '                _sz = [_sr.width + _pL + _pR, _sr.height + _pT + _pB];\n' +
+        '            }\n' +
         '        } catch(eFb) {}\n' +
         '    }\n' +
         '    var _fw = Math.max(0, (_sz[0] || 0) + 2 * _po);\n' +
         '    var _fh = Math.max(0, (_sz[1] || 0) + 2 * _po);\n' +
         '    if (_fw <= 0 || _fh <= 0) { 0; } else if (_sa == 1) { Math.min(_sw, Math.min(_fw, _fh)); } else { _sw; }\n' +
+        '    }\n' +
         '} else { value; }';
     if (opts.hideWhenEmpty === false) {
         var condGuard = (runIdx === 2)
@@ -714,8 +765,7 @@ function _setStrokeCapJoinOnGroup(sGroup, capVal, joinVal) {
 
 function needsBoxStrokeUpgrade(textLayer, comp) {
     if (!textLayer || !comp) return false;
-    var baseId = getBaseId(textLayer);
-    var boxLayer = baseId ? findBoxLayerById(comp, baseId) : null;
+    var boxLayer = _findAssociatedBoxLayer(textLayer, comp);
     if (!boxLayer) return false;
     try {
         var contents = boxLayer.property("ADBE Root Vectors Group");
@@ -735,8 +785,7 @@ function needsBoxStrokeUpgrade(textLayer, comp) {
 
 function syncBoxStrokeStyle(textLayer, comp, capVal, joinVal) {
     if (!textLayer || !comp) return false;
-    var baseId = getBaseId(textLayer);
-    var boxLayer = baseId ? findBoxLayerById(comp, baseId) : null;
+    var boxLayer = _findAssociatedBoxLayer(textLayer, comp);
     if (!boxLayer) return false;
     var wasLocked = boxLayer.locked;
     if (wasLocked) boxLayer.locked = false;
@@ -760,27 +809,7 @@ function syncBoxStrokeStyle(textLayer, comp, capVal, joinVal) {
 // ═══════════════════════════════════════════════════════════════════
 
 function _removeBox(textLayer, comp) {
-    var baseId = getBaseId(textLayer);
-    var boxLayer = null;
-    
-    if (baseId) {
-        boxLayer = findBoxLayerById(comp, baseId);
-    }
-    
-    // Fallback للتوافق
-    if (!boxLayer) {
-        var parsed = parseLayerName(textLayer.name);
-        if (!parsed.isTextoro) {
-            var oldBoxName = textLayer.name + "_Box";
-            for (var i = comp.numLayers; i >= 1; i--) {
-                var layer = comp.layer(i);
-                if (layer.name === oldBoxName && layer.parent === textLayer) {
-                    boxLayer = layer;
-                    break;
-                }
-            }
-        }
-    }
+    var boxLayer = _findAssociatedBoxLayer(textLayer, comp);
     
     if (boxLayer) {
         boxLayer.locked = false;

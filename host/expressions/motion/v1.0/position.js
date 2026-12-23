@@ -63,6 +63,7 @@ if (anim == 0) {
         try { c = effect("Spring Damping")(1).value; } catch(e) {}
         try { m = effect("Spring Mass")(1).value; } catch(e) {}
         try { v0 = effect("Spring Velocity Boost")(1).value / 100; } catch(e) {}
+        if (eT == 7) { k *= 1.5; c *= 0.6; }
         try {
             str = effect("Motion Easing Strength")(1).value / 100;
             if (str > 0 && str != 1) { k *= str * str; c *= str; v0 *= str; }
@@ -94,11 +95,17 @@ if (anim == 0) {
             }
             // OUT animation takes precedence if active
             else if (hasOut && t >= outS) {
+                var sOutFX = outFX, sOutFY = outFY;
+                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                    var pH = solveSpring(outS - inS, k, c, m, v0);
+                    sOutFX = fX + (tX - fX) * pH;
+                    sOutFY = fY + (tY - fY) * pH;
+                }
                 var tauOut = t - outS;
                 if (tauOut < tSettle) {
                     var pOut = solveSpring(tauOut, k, c, m, v0);
-                    oX = outFX + (outTX - outFX) * pOut;
-                    oY = outFY + (outTY - outFY) * pOut;
+                    oX = sOutFX + (outTX - sOutFX) * pOut;
+                    oY = sOutFY + (outTY - sOutFY) * pOut;
                 } else {
                     oX = outTX;
                     oY = outTY;
@@ -121,6 +128,7 @@ if (anim == 0) {
         // Standard legacy easing (eT 0-5) with Motion Easing Strength blend
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
+        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) {
             oX = fX;
             oY = fY;
@@ -132,7 +140,7 @@ if (anim == 0) {
             } else {
                 var rawP = (t - outS) / d;
                 var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * eStr;
+                var p = rawP + (eased - rawP) * effStr;
                 oX = outFX + (outTX - outFX) * p;
                 oY = outFY + (outTY - outFY) * p;
             }
@@ -147,7 +155,7 @@ if (anim == 0) {
             } else {
                 var rawP = (t - inS) / d;
                 var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * eStr;
+                var p = rawP + (eased - rawP) * effStr;
                 oX = fX + (tX - fX) * p;
                 oY = fY + (tY - fY) * p;
             }

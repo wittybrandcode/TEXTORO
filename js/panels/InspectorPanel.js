@@ -33,6 +33,8 @@ TEXTORO.Panels.Inspector = (function() {
     }
 
     // Module State
+    var _targetLayerIndex = null;
+    var _targetLayerName = null;
     var debounceTimer = null;
     var _syncSeq = 0;
     var multiCount = 0;
@@ -375,6 +377,8 @@ TEXTORO.Panels.Inspector = (function() {
                 }
                 
                 var data = res.data;
+                _targetLayerIndex = (data.layerIndex !== undefined && data.layerIndex !== null) ? data.layerIndex : null;
+                _targetLayerName = data.layerName || null;
                 var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
                 if (layerNameEl) layerNameEl.textContent = data.layerName;
                 
@@ -904,6 +908,8 @@ TEXTORO.Panels.Inspector = (function() {
         var sentSnapshot = captureFormSnapshot();
         var stSentEl = getDom('inspStandaloneTextColor');
         var sentStandaloneColor = stSentEl ? String(stSentEl.value || '') : null;
+        var stFsSentEl = getDom('inspStandaloneFontSize');
+        var sentStandaloneFs = stFsSentEl ? (parseFloat(stFsSentEl.value) || 0) : null;
         var sentForced = _forceChangedIds;
         _forceChangedIds = {};
         if (!opts.typewriter && !opts.box && !opts.motion) {
@@ -914,6 +920,10 @@ TEXTORO.Panels.Inspector = (function() {
         TEXTORO.log('Inspector Apply, Multi: ' + multiCount);
         
         var funcName = (multiCount > 1) ? 'setLayerEffectValuesMulti' : 'setLayerEffectValues';
+        if (funcName === 'setLayerEffectValues') {
+            if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) opts.expectedLayerIndex = _targetLayerIndex;
+            if (_targetLayerName) opts.expectedLayerName = _targetLayerName;
+        }
         var reqSeq = _syncSeq;
         var shouldRefreshAfterSyncChange = !!(opts.motion && opts.motion.syncMode !== undefined);
         
@@ -922,11 +932,14 @@ TEXTORO.Panels.Inspector = (function() {
                 if (reqSeq === _syncSeq) {
                     formSnapshot = sentSnapshot;
                     if (sentStandaloneColor !== null) formSnapshot['inspStandaloneTextColor'] = sentStandaloneColor;
+                    if (sentStandaloneFs !== null) formSnapshot['inspStandaloneFontSize'] = sentStandaloneFs;
                     if (shouldRefreshAfterSyncChange && multiCount <= 1) {
                         refresh();
                     }
                 }
                 TEXTORO.UI.StatusBar.success('Changes applied');
+            } else if (res && res.staleTarget) {
+                refresh();
             } else {
                 for (var fk in sentForced) {
                     if (Object.prototype.hasOwnProperty.call(sentForced, fk)) {

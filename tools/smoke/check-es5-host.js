@@ -181,6 +181,27 @@ for (const f of strictFiles) {
         const lineNo = codeOnly.slice(0, tm.index).split('\n').length;
         violations.push({ file: f, line: lineNo, name: 'ES3 trailing comma', label: 'STRICT' });
     }
+    // ExtendScript ES3 regex literal parser terminates regex early on unescaped '/' inside [...] (e.g. /[\\/]/ fails; must be /[\\\/]/)
+    raw.split(/\r?\n/).forEach((line, i) => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
+        const m = line.match(/\/[^\/\n]*\[(?:[^\]\\]|\\.)*\]/g);
+        if (!m) return;
+        for (const seg of m) {
+            const openIdx = seg.indexOf('[');
+            const cls = seg.slice(openIdx + 1, -1);
+            let esc = false;
+            for (let k = 0; k < cls.length; k++) {
+                const ch = cls[k];
+                if (esc) { esc = false; continue; }
+                if (ch === '\\') { esc = true; continue; }
+                if (ch === '/') {
+                    violations.push({ file: f, line: i + 1, name: 'ES3 unescaped "/" inside regex [...] (use \\/)', label: 'STRICT' });
+                    break;
+                }
+            }
+        }
+    });
 }
 
 for (const f of strictFiles) {

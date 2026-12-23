@@ -60,7 +60,10 @@ if ((syncMode == 1 || syncMode == 2) && thisLayer.marker.numKeys > 0) {
     }
     if (hasOutSM && hasOutEM) {
         hasOut = (outE >= outS);
-    } else if (hasOutSM || hasOutEM) {
+    } else if (hasOutSM) {
+        outE = outS + 2;
+        hasOut = true;
+    } else if (hasOutEM) {
         hasOut = false;
     } else if (hasInS || hasInE) {
         outS = -1;

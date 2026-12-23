@@ -49,33 +49,36 @@ if (showCursor == 0) {
     var shouldBlink = false;
 
     if (auto == 0) {
-        if ((twProg > 0 && twProg < 100) || (blinkInHold == 1 && twProg >= 100 && isRev == 0)) {
+        if ((twProg > 0 && twProg < 100) || (blinkInHold == 1 && ((isRev == 0 && twProg >= 100) || (isRev == 1 && twProg <= 0)))) {
             shouldBlink = true;
         }
     } else {
         var effInEnd = (hasInEnd && inEnd > effInStart) ? inEnd : (effInStart + 2);
-        var inHoldPhase = (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart));
+        var effOutEnd = hasOutStart ? ((hasOutEnd && outEnd > outStart) ? outEnd : (outStart + 2)) : -1;
+        var inHoldPhase = (isRev == 0)
+            ? (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart))
+            : (currentTime < effInStart || (hasOutStart && currentTime >= effOutEnd));
+        var inEmptyPhase = (isRev == 1) && (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart));
 
         // 1. وميض أثناء الكتابة (IN phase)
         if (currentTime >= effInStart && currentTime < effInEnd) {
             shouldBlink = true;
         }
         // 2. وميض أثناء الحذف (OUT phase)
-        if (hasOutStart) {
-            var effOutEnd = (hasOutEnd && outEnd > outStart) ? outEnd : (outStart + 2);
-            if (currentTime >= outStart && currentTime < effOutEnd) {
-                shouldBlink = true;
-            }
+        if (hasOutStart && currentTime >= outStart && currentTime < effOutEnd) {
+            shouldBlink = true;
         }
-        // 3. نافذة BLINK_START..BLINK_END الصريحة (مستقلة عن Blink In Hold لمرحلة ما قبل IN وما بعد OUT)
+        // 3. نافذة BLINK_START..BLINK_END الصريحة (مستقلة عن Blink In Hold لمرحلة ما قبل IN وما بعد OUT، دون وميض فوق نص فارغ)
         if (hasBlinkStart && hasBlinkEnd && currentTime >= blinkStart && currentTime < blinkEnd) {
-            if (!inHoldPhase) {
+            if (inEmptyPhase) {
+                shouldBlink = false;
+            } else if (!inHoldPhase) {
                 shouldBlink = true;
-            } else if (blinkInHold == 1 && isRev == 0) {
+            } else if (blinkInHold == 1) {
                 shouldBlink = true;
             }
-        } else if (blinkInHold == 1 && inHoldPhase && isRev == 0) {
-            // 4. وميض في فترة الانتظار الافتراضية (لا يومض المؤشر وحيداً فوق نص فارغ في Reverse Hold)
+        } else if (blinkInHold == 1 && inHoldPhase) {
+            // 4. وميض في فترة الانتظار الافتراضية (لا يومض المؤشر وحيداً فوق نص فارغ في Reverse Empty Hold)
             shouldBlink = true;
         }
     }

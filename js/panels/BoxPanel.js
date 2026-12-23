@@ -13,6 +13,8 @@ TEXTORO.Panels.Box = (function() {
     var _syncSeq = 0;
     var _isUpdatingFromHost = false;
     var _layerSnapshot = null;
+    var _targetLayerIndex = null;
+    var _targetLayerName = null;
 
     function cancelPendingUpdates() {
         if (_updateTimer) {
@@ -263,12 +265,17 @@ TEXTORO.Panels.Box = (function() {
         }
 
         var reqSeq = _syncSeq;
-        TEXTORO.HostBridge.run('setLayerEffectValues', { box: payload }, function(res) {
+        var writeReq = { box: payload };
+        if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) writeReq.expectedLayerIndex = _targetLayerIndex;
+        if (_targetLayerName) writeReq.expectedLayerName = _targetLayerName;
+        TEXTORO.HostBridge.run('setLayerEffectValues', writeReq, function(res) {
             if (res && res.success) {
                 if (reqSeq === _syncSeq) {
                     _layerSnapshot = values;
                 }
                 TEXTORO.log('Box properties updated on layer');
+            } else if (res && res.staleTarget) {
+                syncFromLayer();
             } else {
                 var errMsg = (res && res.error) ? res.error : 'Update failed';
                 TEXTORO.error('[BoxPanel] live update failed: ' + errMsg);
@@ -293,11 +300,15 @@ TEXTORO.Panels.Box = (function() {
             }
             if (!res || !res.success || !res.data || !res.data.box) {
                 _layerSnapshot = null;
+                _targetLayerIndex = null;
+                _targetLayerName = null;
                 if (typeof callback === 'function') callback(false, res);
                 return;
             }
 
             var box = res.data.box;
+            _targetLayerIndex = (res.data.layerIndex !== undefined && res.data.layerIndex !== null) ? res.data.layerIndex : null;
+            _targetLayerName = res.data.layerName || null;
             _isUpdatingFromHost = true;
 
             try {
@@ -429,6 +440,8 @@ TEXTORO.Panels.Box = (function() {
             if (reqSeq !== _syncSeq) return;
             if (res && res.success) {
                 _layerSnapshot = null;
+                _targetLayerIndex = null;
+                _targetLayerName = null;
                 TEXTORO.UI.StatusBar.success('Box removed');
             } else {
                 TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
@@ -444,6 +457,7 @@ TEXTORO.Panels.Box = (function() {
         debouncedUpdate: debouncedUpdate,
         syncFromLayer: syncFromLayer,
         cancelPendingUpdates: cancelPendingUpdates,
+        clearLayerSnapshot: function() { cancelPendingUpdates(); _layerSnapshot = null; _targetLayerIndex = null; _targetLayerName = null; },
         create: create,
         apply: create,  // Alias
         remove: remove

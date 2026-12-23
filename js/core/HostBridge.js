@@ -219,9 +219,10 @@ TEXTORO.HostBridge = (function() {
         }
     }
 
-    // F-08: طابور bootstrap - كل النداءات المتزامنة تنتظر عملية تحميل واحدة
+    // F-08: طابور bootstrap - كل النداءات المتزامنة تنتظر عملية تحميل واحدة (مع timeout لمنع الجمود الدائم)
     var bootQueue = [];
     var bootInFlight = false;
+    var HOST_CALL_TIMEOUT_MS = 15000;
 
     function bootstrapHost(callback) {
         if (!cs) init();
@@ -237,8 +238,24 @@ TEXTORO.HostBridge = (function() {
         }
         bootInFlight = true;
 
+        var settled = false;
+        var bootTimer = setTimeout(function() {
+            if (settled) return;
+            settled = true;
+            var queue = bootQueue.splice(0, bootQueue.length);
+            bootInFlight = false;
+            var timeoutRes = { success: false, error: 'Host bootstrap timed out' };
+            if (callback) { try { callback(timeoutRes); } catch (_eT1) {} }
+            for (var ti = 0; ti < queue.length; ti++) {
+                try { queue[ti](timeoutRes); } catch (_eT2) {}
+            }
+        }, HOST_CALL_TIMEOUT_MS);
+
         var bootScript = buildBootstrapScript();
         safeRun(bootScript, function(bootRaw) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(bootTimer);
             var bootRes = parseBootstrapResult(bootRaw);
             if (bootRes.success) {
                 bootstrapReady = true;
@@ -290,13 +307,18 @@ TEXTORO.HostBridge = (function() {
         }
 
         var dedupeKey = null;
+        var myWaiters = null;
         if (DEDUPE_READ_FUNCS[funcName] && !(args && args.forceReload)) {
             dedupeKey = funcName + ':' + argsStr;
             if (inFlightReads[dedupeKey]) {
                 if (callback) inFlightReads[dedupeKey].push(callback);
                 return;
             }
-            inFlightReads[dedupeKey] = callback ? [callback] : [];
+            myWaiters = callback ? [callback] : [];
+            inFlightReads[dedupeKey] = myWaiters;
+        } else if (!DEDUPE_READ_FUNCS[funcName]) {
+            // Invalidate any in-flight read deduplication keys on mutating calls so follow-up reads never coalesce onto pre-mutation responses!
+            inFlightReads = {};
         }
 
         if (TEXTORO.Config.DEBUG) {
@@ -308,19 +330,29 @@ TEXTORO.HostBridge = (function() {
             try { return JSON.parse(JSON.stringify(obj)); } catch (_eCl) { return obj; }
         }
 
+        var finished = false;
+        var readTimer = dedupeKey ? setTimeout(function() {
+            if (finished) return;
+            finish({ success: false, error: 'Host read timed out: ' + funcName });
+        }, HOST_CALL_TIMEOUT_MS) : null;
+
         function finish(res) {
+            if (finished) return;
+            finished = true;
+            if (readTimer) { clearTimeout(readTimer); readTimer = null; }
             var safeRes = res || { success: false, error: 'Empty response from host' };
             if (TEXTORO.Config.DEBUG) {
                 var status = safeRes.success ? 'OK' : 'ERR';
                 TEXTORO.log('HostBridge[' + requestId + '] ' + status + ' ' + funcName);
             }
 
-            if (dedupeKey && inFlightReads[dedupeKey]) {
-                var waiters = inFlightReads[dedupeKey];
-                delete inFlightReads[dedupeKey];
-                for (var wi = 0; wi < waiters.length; wi++) {
+            if (dedupeKey && myWaiters) {
+                if (inFlightReads[dedupeKey] === myWaiters) {
+                    delete inFlightReads[dedupeKey];
+                }
+                for (var wi = 0; wi < myWaiters.length; wi++) {
                     try {
-                        waiters[wi](wi === 0 ? safeRes : cloneResForWaiter(safeRes));
+                        myWaiters[wi](wi === 0 ? safeRes : cloneResForWaiter(safeRes));
                     } catch (eW) {
                         TEXTORO.error('Callback error in ' + funcName + ': ' + eW.message);
                     }

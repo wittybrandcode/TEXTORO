@@ -212,7 +212,11 @@ p = clamp(p, 0, 100);
 
 var visibleText = "";
 if (L > 0) {
-    if (wordMode == 1) {
+    if (p <= 0) {
+        visibleText = (reverse == 1) ? ((wordMode == 1 && !/\S/.test(X)) ? "" : X) : "";
+    } else if (p >= 100) {
+        visibleText = (reverse == 1) ? "" : ((wordMode == 1 && !/\S/.test(X)) ? "" : X);
+    } else if (wordMode == 1) {
         var wordEnds = [];
         var inWord = false;
         for (var wi = 0; wi < L; wi++) {
@@ -269,7 +273,10 @@ if ((fontSizeCtrl > 0 || hasTrackCtrl || leadCtrl > 0) && typeof style !== "unde
     var sObj = style;
     if (fontSizeCtrl > 0 && typeof sObj.setFontSize === "function") sObj = sObj.setFontSize(Math.max(1, fontSizeCtrl));
     if (hasTrackCtrl && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
-    if (leadCtrl > 0 && typeof sObj.setLeading === "function") sObj = sObj.setLeading(Math.max(1, leadCtrl));
+    if (leadCtrl > 0 && typeof sObj.setLeading === "function") {
+        if (typeof sObj.setAutoLeading === "function") sObj = sObj.setAutoLeading(false);
+        sObj = sObj.setLeading(Math.max(1, leadCtrl));
+    }
     sObj.setText(outText);
 } else {
     outText;
