@@ -106,7 +106,7 @@ const inspSrc = readText('host/modules/InspectorManager.jsx');
 const preSrc = readText('host/modules/PresetManager.jsx');
 const boxSrc = readText('host/modules/BoxManager.jsx');
 const indexHtml = readText('index.html');
-const physVisSrc = readText('js/ui/PhysicsVisualizer.js');
+const presetsPanelSrc = readText('js/panels/PresetsPanel.js');
 
 assert(utilsSrc.includes('function enforceTextDocumentProperties('), 'Text Contract: Utilities.jsx owns canonical enforceTextDocumentProperties()');
 assert(twSrc.includes('enforceTextDocumentProperties(') && inspSrc.includes('enforceTextDocumentProperties(') && preSrc.includes('enforceTextDocumentProperties('),
@@ -124,8 +124,8 @@ for (const f of hostFiles) {
 assert(adHocDirHits.length === 0, 'Text Contract: Zero ad-hoc TextDocument direction/composerEngine writes outside Utilities.jsx/MultiLinesManager.jsx (' + (adHocDirHits.join(', ') || '0 found') + ')');
 
 assert(!/\.comment\s*=/.test(stripComments(boxSrc)), 'Box Isolation: BoxManager.jsx never overwrites layer.comment');
-assert(indexHtml.includes('host/expressions/shared/easing.js') && physVisSrc.includes('solveSpring'),
-    'Physics Contract: index.html loads canonical shared/easing.js consumed directly by PhysicsVisualizer.js');
+assert(indexHtml.includes('host/expressions/shared/easing.js') && presetsPanelSrc.includes('window.solveSpring') && !fs.existsSync(path.join(ROOT, 'js', 'ui', 'PhysicsVisualizer.js')),
+    'Physics Contract: index.html loads canonical shared/easing.js consumed directly by PresetsPanel.js (retired PhysicsVisualizer.js absent)');
 
 // 6. Guardian & AI DevKit v2.0 Customization Artifacts Presence & JSON Validity
 const guardianFiles = [

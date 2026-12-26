@@ -1102,17 +1102,20 @@ function savePreset(optsJSON) {
         var modules = opts.modules || [category];
         var tags = opts.tags || modules;
         
+        var defaultFaIcon = (category === "motion") ? "ph-bold ph-wave-sine" : "ph-bold ph-cards-three";
+        var resolvedFaIcon = opts.faIcon || opts.icon || defaultFaIcon;
         // إنشاء كائن الـ Preset (Schema v2)
         var preset = {
             schemaVersion: 2,
             id: id,
             name: name,
             icon: icon,
-            faIcon: opts.faIcon || opts.icon,
+            faIcon: resolvedFaIcon,
             category: category,
             modules: modules,
             tags: tags,
             builtin: false,
+            inLibrary: (opts.inLibrary === true || category === "motion"),
             created: _getISODate(),
             values: values
         };
@@ -1809,16 +1812,22 @@ function _extractMotionValues(layer) {
         var mOutS = _mv("Motion Out Start", -1);
         var mOutE = _mv("Motion Out End", -1);
         var mSync = Math.round(_mv("Motion Sync Mode", 0));
+        var mExplicitOutOff = (mSync === 1 && mOutS <= -2);
         if ((mSync === 1 || mSync === 2) && typeof txReadLayerMarkers === "function") {
             var mkRead = txReadLayerMarkers(layer, (mSync === 2) ? "M_" : "");
             if (mkRead.hasInStart || mkRead.hasInEnd || mkRead.hasOutStart || mkRead.hasOutEnd) {
                 if (mkRead.hasInStart) mInS = mkRead.inStart;
                 if (mkRead.hasInEnd) mInE = mkRead.inEnd;
-                if (mkRead.hasOutStart) mOutS = mkRead.outStart;
-                if (mkRead.hasOutEnd) mOutE = mkRead.outEnd;
-                if ((mkRead.hasInStart || mkRead.hasInEnd) && !mkRead.hasOutStart && !mkRead.hasOutEnd) {
-                    mOutS = -1;
-                    mOutE = -1;
+                if (mExplicitOutOff) {
+                    mOutS = -2;
+                    mOutE = -2;
+                } else {
+                    if (mkRead.hasOutStart) mOutS = mkRead.outStart;
+                    if (mkRead.hasOutEnd) mOutE = mkRead.outEnd;
+                    if ((mkRead.hasInStart || mkRead.hasInEnd) && !mkRead.hasOutStart && !mkRead.hasOutEnd) {
+                        mOutS = -1;
+                        mOutE = -1;
+                    }
                 }
             }
         }
@@ -2512,11 +2521,6 @@ function _applyMotionPreset(layer, values, applyOpts) {
             if (values.hasOwnProperty(mk) && mk !== "in" && mk !== "out") motionVals[mk] = values[mk];
         }
     }
-    if (motionVals.outEnable === false) {
-        motionVals.outStart = -1;
-        motionVals.outEnd = -1;
-    }
-    
     // احترام وضع المزامنة مع العزل التام لنطاق الماركرز:
     // syncMode == 1 (مزامنة مع النص) قراءة فقط - لا يكتب أبداً في نطاق Typewriter ""!
     // syncMode == 2 (علامات الحركة) يكتب فقط في نطاق M_*
@@ -2526,16 +2530,24 @@ function _applyMotionPreset(layer, values, applyOpts) {
     var numSync = (rawSync === true) ? 1 : parseInt(rawSync, 10);
     var resolvedSync = (numSync === 2) ? 2 : ((numSync === 1) ? 1 : 0);
     motionVals.syncMode = resolvedSync;
+    if (motionVals.outEnable === false) {
+        motionVals.outStart = (resolvedSync === 1) ? -2 : -1;
+        motionVals.outEnd = (resolvedSync === 1) ? -2 : -1;
+    }
     var wantSync = (resolvedSync === 2);
+    var placedPresetM = null;
     if (wantSync && typeof _ensureLayerMarkers === "function") {
         var hasOutCfg = (motionVals.outEnable !== false) && (motionVals.outStart === undefined || motionVals.outStart === null || motionVals.outStart >= 0);
         var mkMode = hasOutCfg ? "both" : "in";
-        _ensureLayerMarkers(layer, mkMode, motionVals, "M_");
+        placedPresetM = _ensureLayerMarkers(layer, mkMode, motionVals, "M_");
     }
     
     // تطبيق Motion الجديد
     if (typeof _applyMotion === "function") {
         _applyMotion(layer, motionVals);
+        if (placedPresetM && typeof _syncMotionSlidersToMarkers === "function") {
+            _syncMotionSlidersToMarkers(layer, placedPresetM);
+        }
         _updateMotionFlag(layer, true);
     } else {
         _debugLog("[TEXTORO] WARNING: _applyMotion function not found");

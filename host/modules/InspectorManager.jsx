@@ -347,19 +347,27 @@ function _readTypewriterValues(fx, fxMap, cachedDoc) {
         if (markers && markers.numKeys > 0) {
             var inPoint = layer.inPoint;
             var hasOutStart = false;
+            var hasOutEnd = false;
+            var hasAnyTwTiming = false;
             for (var m = 1; m <= markers.numKeys; m++) {
                 var mv = markers.keyValue(m);
                 var comm = mv.comment || "";
                 var relTime = markers.keyTime(m) - inPoint;
-                if (comm === "IN_START") timing.inStart = relTime;
-                else if (comm === "IN_END") timing.inEnd = relTime;
-                else if (comm === "OUT_START") { timing.outStart = relTime; hasOutStart = true; }
-                else if (comm === "OUT_END") timing.outEnd = relTime;
+                if (comm === "IN_START") { timing.inStart = relTime; hasAnyTwTiming = true; }
+                else if (comm === "IN_END") { timing.inEnd = relTime; hasAnyTwTiming = true; }
+                else if (comm === "OUT_START") { timing.outStart = relTime; hasOutStart = true; hasAnyTwTiming = true; }
+                else if (comm === "OUT_END") { timing.outEnd = relTime; hasOutEnd = true; hasAnyTwTiming = true; }
                 else if (comm === "BLINK_START") timing.blinkStart = relTime;
                 else if (comm === "BLINK_END") timing.blinkEnd = relTime;
                 else if (comm.indexOf("CURSOR_CHAR:") === 0) customCursor = comm.substring("CURSOR_CHAR:".length);
             }
+            if (hasOutStart && !hasOutEnd) {
+                timing.outEnd = timing.outStart + 2;
+            }
             if (!hasOutStart) timing.noOut = true;
+            if (!hasAnyTwTiming) timing.noOut = true;
+        } else {
+            timing.noOut = true;
         }
     }
 
@@ -486,6 +494,7 @@ function _readMotionValues(fx, fxMap) {
     var outStartVal = _getSliderValueFast(map, "Motion Out Start", d["Motion Out Start"]);
     var outEndVal = _getSliderValueFast(map, "Motion Out End", d["Motion Out End"]);
 
+    var explicitOutDisabledRead = (syncModeVal === 1 && outStartVal <= -2);
     if ((syncModeVal === 1 || syncModeVal === 2) && typeof txReadLayerMarkers === "function") {
         var mLayer = null;
         try { mLayer = fx.propertyGroup(1); } catch(_eML) {}
@@ -494,7 +503,10 @@ function _readMotionValues(fx, fxMap) {
             if (mMk && (mMk.hasInStart || mMk.hasInEnd || mMk.hasOutStart || mMk.hasOutEnd)) {
                 if (mMk.hasInStart) inStartVal = mMk.inStart;
                 if (mMk.hasInEnd) inEndVal = mMk.inEnd;
-                if (mMk.hasOutStart || mMk.hasOutEnd) {
+                if (explicitOutDisabledRead) {
+                    outStartVal = -2;
+                    outEndVal = -2;
+                } else if (mMk.hasOutStart || mMk.hasOutEnd) {
                     if (mMk.hasOutStart) outStartVal = mMk.outStart;
                     if (mMk.hasOutEnd) outEndVal = mMk.outEnd;
                     else if (mMk.hasOutStart) outEndVal = outStartVal + 2;
@@ -694,12 +706,15 @@ function _updateTypewriterTimingMarkers(layer, tw) {
     if (hasBlinkE || (origBlinkE !== null && blinkE !== null && Math.abs(blinkE - origBlinkE) > 1e-6)) markerUpdates["BLINK_END"] = (hasCursorOnLayer && blinkE !== null) ? (inPoint + blinkE) : null;
 
     var MARKER_LABELS = { "IN_START": 3, "IN_END": 3, "OUT_START": 1, "OUT_END": 1, "BLINK_START": 9, "BLINK_END": 9 };
-    // Phase 1: حذف جميع الماركرز المراد تحديثها أولاً لمنع التصادم الذاتي (+1 فريم)
+    // Phase 1: حفظ خصائص MarkerValue ثم حذف الماركرز المراد تحديثها لمنع التصادم الذاتي (+1 فريم)
     var toInsert = [];
+    var savedVals = {};
     for (var mType in markerUpdates) {
         if (!markerUpdates.hasOwnProperty(mType)) continue;
         for (var mi = markers.numKeys; mi >= 1; mi--) {
-            if (markers.keyValue(mi).comment === mType) {
+            var curMv = markers.keyValue(mi);
+            if (curMv && curMv.comment === mType) {
+                if (!savedVals[mType]) savedVals[mType] = curMv;
                 markers.removeKey(mi);
             }
         }
@@ -708,12 +723,13 @@ function _updateTypewriterTimingMarkers(layer, tw) {
             toInsert.push({ type: mType, time: targetTime });
         }
     }
-    // Phase 2: إدراج تصاعدي آمن حسب الزمن
+    // Phase 2: إدراج تصاعدي آمن حسب الزمن مع حفظ metadata الماركر
     toInsert.sort(function(a, b) { return a.time - b.time; });
     for (var ti = 0; ti < toInsert.length; ti++) {
         var ins = toInsert[ti];
-        var mVal = new MarkerValue(ins.type);
-        mVal.label = MARKER_LABELS[ins.type] || 0;
+        var mVal = (typeof txCloneOrCreateMarkerValue === "function")
+            ? txCloneOrCreateMarkerValue(savedVals[ins.type], ins.type, MARKER_LABELS[ins.type] || 0)
+            : (function() { var mv2 = new MarkerValue(ins.type); mv2.label = MARKER_LABELS[ins.type] || 0; return mv2; })();
         if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(markers, ins.time, mVal, layer);
         else markers.setValueAtTime(ins.time, mVal);
     }
@@ -840,14 +856,14 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                                     ? txGetCompFrameStep(targetLayer.containingComp)
                                     : (1 / 25);
                                 if (!isFinite(fStepB) || fStepB <= 0) fStepB = 1 / 25;
-                                if (rmB.hasInStart && bsRel > rmB.inStart - fStepB) bsRel = Math.max(0, rmB.inStart - fStepB);
+                                if (rmB.hasInStart && bsRel > rmB.inStart - fStepB) bsRel = rmB.inStart - fStepB;
                                 var endFloor = rmB.hasOutEnd ? rmB.outEnd : (rmB.hasInEnd ? rmB.inEnd : 0);
                                 if (beRel < endFloor + fStepB) beRel = endFloor + fStepB;
                                 if (!rmB.hasBlinkStart) {
                                     var mbs = new MarkerValue("BLINK_START");
                                     mbs.label = 9;
-                                    if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(mkB, bInPt + Math.max(0, bsRel), mbs, targetLayer);
-                                    else mkB.setValueAtTime(bInPt + Math.max(0, bsRel), mbs);
+                                    if (typeof txSetMarkerSafe === "function") txSetMarkerSafe(mkB, bInPt + bsRel, mbs, targetLayer);
+                                    else mkB.setValueAtTime(bInPt + bsRel, mbs);
                                 }
                                 if (!rmB.hasBlinkEnd) {
                                     var mbe = new MarkerValue("BLINK_END");
@@ -1222,12 +1238,18 @@ function _writeMotionValues(fx, mt, layerRef) {
                         outEnable: (rawOutS >= 0 && rawOutE >= 0)
                     }, false)
                     : { inStart: rawInS, inEnd: rawInE, outStart: rawOutS, outEnd: rawOutE };
-                txWriteLayerMarkers(targetLayer, {
+                var placedInspM = txWriteLayerMarkers(targetLayer, {
                     timing: normMT,
                     prefix: "M_",
                     includeBlink: false,
                     clearBlink: false
                 });
+                if (placedInspM) {
+                    if (placedInspM.inStart !== null) _ensureMotionControl(fx, "Motion In Start", placedInspM.inStart, 0, "slider");
+                    if (placedInspM.inEnd !== null) _ensureMotionControl(fx, "Motion In End", placedInspM.inEnd, 0.8, "slider");
+                    if (placedInspM.outStart !== null) _ensureMotionControl(fx, "Motion Out Start", placedInspM.outStart, -1, "slider");
+                    if (placedInspM.outEnd !== null) _ensureMotionControl(fx, "Motion Out End", placedInspM.outEnd, -1, "slider");
+                }
             }
         }
     }

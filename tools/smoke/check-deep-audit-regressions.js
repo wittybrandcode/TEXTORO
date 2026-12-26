@@ -7,7 +7,7 @@
  *  2. P0-6: Modals.js Save Modal onModuleToggle (zero ReferenceError, preserves checkboxes)
  *  3. P0-7: NTFS .bak crash recovery before _ensureIndexFile + mutating File.rename rollback
  *  4. P0-8: hideWhenEmpty extraction + InspectorManager parentToText preservation
- *  5. P0-9: PresetsPanel & PhysicsVisualizer parity (v0/100, str=0 linear, eT=7 elastic physics)
+ *  5. P0-9: PresetsPanel & shared/easing.js parity (v0/100, str=0 linear, eT=7 elastic physics)
  *  6. P0-10: MotionManager._removeMotion preserves custom user Transform expressions (e.g. wiggle)
  *  7. P0-12: Legacy ExtendScript Property.value read in hideWhenEmpty.js & box/size.js
  *  8. P0-13: Unparented Box opposite-side Stroke Secondary opacity via Target Text
@@ -151,23 +151,19 @@ console.log('[SMOKE][deep-audit] Running P0/P1 deep remediation behavioral regre
     assert(inspSrc.includes('oldBoxL.parent === layerRef'), 'P0-8: InspectorManager._writeBoxValues preserves actual parentToText on Box rebuild');
 })();
 
-// 5. P0-9: PhysicsVisualizer str=0 linear & eT=7 Elastic Physics parity
-(function testPhysicsVisualizerAndPresetsPreview() {
+// 5. P0-9: PresetsPanel & canonical shared/easing.js str=0 linear & eT=7 Elastic Physics parity
+(function testPresetsAndCanonicalPhysicsParity() {
     const easingCode = readText('host/expressions/shared/easing.js');
-    const pvSrc = readText('js/ui/PhysicsVisualizer.js');
+    const presetsSrc = readText('js/panels/PresetsPanel.js');
     const pvWin = {};
-    const pvSb = { window: pvWin, document: { getElementById: () => null, querySelectorAll: () => [] }, TEXTORO: { UI: {} } };
     vm.runInNewContext(easingCode, pvWin);
-    pvSb.window = pvWin;
-    vm.runInNewContext(pvSrc, pvSb);
-    const PV = pvSb.TEXTORO.UI.PhysicsVisualizer;
 
-    assert(Math.abs(PV.solveSpring(0.4, 180, 18, 1, 0, 0) - 0.4) < 1e-9, 'P0-9: PhysicsVisualizer str=0% returns linear ramp 0.4');
-    assert(Math.abs(PV.solveSettlingTime(180, 18, 1, 0, 0) - 1.0) < 1e-9, 'P0-9: PhysicsVisualizer str=0% returns finite linear duration 1.0s');
-    const ySpring = PV.solveSpring(0.2, 180, 18, 1, 0, 100, 6);
-    const yElastic = PV.solveSpring(0.2, 180, 18, 1, 0, 100, 7);
+    const ySpring = pvWin.solveSpring(0.2, 180, 18, 1, 0);
+    const yElastic = pvWin.solveSpring(0.2, 180 * 1.5, 18 * 0.6, 1, 0);
     assert(Math.abs(yElastic - ySpring) > 0.05, `P0-9: Elastic Physics (eT=7) is distinctly snappier than Spring (eT=6) (y6=${ySpring.toFixed(3)}, y7=${yElastic.toFixed(3)})`);
-    assert(typeof PV.stop === 'function', 'P0-9: PhysicsVisualizer exposes stop() for rAF cleanup');
+    assert(Math.abs(pvWin.applyEaseStrength(0.4, 1, 0) - 0.4) < 1e-9, 'P0-9: applyEaseStrength str=0% returns linear ramp 0.4');
+    assert(presetsSrc.includes('window.solveSpring') && presetsSrc.includes('window.solveSettlingTime') && presetsSrc.includes('window.applyEaseStrength'),
+        'P0-9: PresetsPanel consumes canonical shared/easing.js directly');
 })();
 
 // 6. P0-10: _removeMotion preserves custom user expressions like wiggle()

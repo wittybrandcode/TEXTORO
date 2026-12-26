@@ -416,14 +416,16 @@
         "Motion Out End": {
             "type": "slider",
             "default": -1,
-            "min": -1,
+            "min": -2,
+            "uiMin": 0,
             "max": 3600,
             "unit": "seconds"
         },
         "Motion Out Start": {
             "type": "slider",
             "default": -1,
-            "min": -1,
+            "min": -2,
+            "uiMin": 0,
             "max": 3600,
             "unit": "seconds"
         },
@@ -444,7 +446,7 @@
             "type": "slider",
             "default": 0,
             "min": 0,
-            "max": 1
+            "max": 2
         },
         "Opacity Out From": {
             "type": "slider",
@@ -485,7 +487,7 @@
             "type": "slider",
             "default": 0,
             "min": 0,
-            "max": 1
+            "max": 2
         },
         "Pos Out From X": {
             "type": "slider",
@@ -540,7 +542,7 @@
             "type": "slider",
             "default": 0,
             "min": 0,
-            "max": 1
+            "max": 2
         },
         "Rot Out From": {
             "type": "slider",
@@ -574,7 +576,7 @@
             "type": "slider",
             "default": 0,
             "min": 0,
-            "max": 1
+            "max": 2
         },
         "Scale Out From": {
             "type": "slider",
@@ -1091,7 +1093,8 @@
             var pair = INPUT_BINDINGS[id];
             var spec = getSpec(pair[0], pair[1]);
             if (!spec) continue;
-            if (typeof spec.min === 'number') el.min = String(spec.min);
+            var effectiveMin = (typeof spec.uiMin === 'number' && id.indexOf('insp') !== 0) ? spec.uiMin : spec.min;
+            if (typeof effectiveMin === 'number') el.min = String(effectiveMin);
             if (typeof spec.max === 'number') el.max = String(spec.max);
             applied++;
         }

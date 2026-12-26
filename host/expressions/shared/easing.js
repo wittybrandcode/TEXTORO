@@ -39,6 +39,51 @@ function easeVal(p, eT) {
 }
 
 /**
+ * Monotonic Easing Strength Application (eT 0..5)
+ * - eT 1/2/3 use power-exponent scaling (1 + s) so Strength > 100% stays strictly monotonic [0..1]
+ *   with 100% backward parity at Strength == 100% (s == 1.0)
+ * - eT 4 (Bounce) clamps blend to [0, 1]; eT 5 (Elastic) allows overshoot scaling in [0, 2]
+ */
+function applyEaseStrength(rawP, eT, eStr) {
+    var p = (rawP <= 0) ? 0 : (rawP >= 1 ? 1 : rawP);
+    var s = (typeof eStr === "number" && isFinite(eStr)) ? eStr : 1;
+    if (s <= 0 || eT == 0) return p;
+    if (eT == 1) return 1 - Math.pow(1 - p, 1 + s);
+    if (eT == 2) return Math.pow(p, 1 + s);
+    if (eT == 3) return p < 0.5 ? Math.pow(2 * p, 1 + s) / 2 : 1 - Math.pow(2 - 2 * p, 1 + s) / 2;
+    var eased = easeVal(p, eT);
+    var eff = (eT == 4) ? Math.max(0, Math.min(1, s)) : Math.max(0, Math.min(2, s));
+    return p + (eased - p) * eff;
+}
+
+/**
+ * Exact Analytical First Crossing Time t where solveSpring(t) == 1.0
+ * Used by Scale/Opacity zero-exit guard to prevent ghost-flash recoil after hitting 0%.
+ */
+function solveSpringFirstCross(k, c, m, v0) {
+    var safeM = (typeof m !== "undefined" && m !== null && isFinite(m)) ? Math.max(0.001, Number(m)) : 1.0;
+    var safeK = (typeof k !== "undefined" && k !== null && isFinite(k)) ? Math.max(0.01, Number(k)) : 180;
+    var safeC = (typeof c !== "undefined" && c !== null && isFinite(c)) ? Math.max(0, Number(c)) : 18;
+    var v = (typeof v0 !== "undefined" && v0 !== null && isFinite(v0)) ? Number(v0) : 0;
+    var w0 = Math.sqrt(safeK / safeM);
+    var alpha = safeC / (2 * safeM);
+    var zeta = alpha / w0;
+    if (zeta < 1.0 - 1e-10) {
+        var wd = w0 * Math.sqrt(1 - zeta * zeta);
+        return Math.atan2(wd, v - alpha) / wd;
+    }
+    if (Math.abs(zeta - 1.0) <= 1e-10) {
+        return (v > w0) ? (1 / (v - w0)) : Infinity;
+    }
+    var wh = w0 * Math.sqrt(zeta * zeta - 1);
+    if (v > alpha + wh) {
+        var ratio = (v - alpha + wh) / (v - alpha - wh);
+        return (ratio > 1) ? (Math.log(ratio) / (2 * wh)) : Infinity;
+    }
+    return Infinity;
+}
+
+/**
  * Canonical Analytical Spring ODE Solver
  * - Rationalized overdamped slow root r1 = -w0^2 / (alpha + wh) prevents cancellation at high zeta
  * - Narrow critical switch (1e-5) + 3-term Taylor sinc/sinhc guarantees C^inf continuity across zeta = 1

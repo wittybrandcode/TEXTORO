@@ -1266,6 +1266,85 @@
             "L3: MOG-01/02 Push to EGP keeps live Stroke Align slider expression-free & auto-initializes Font Size > 0",
             "alignExprLen=" + zdAlignExpr.length + " fontSizeAfter=" + Math.round(zdFsAfter));
 
+        // ── MM-01..MM-14 Markers & Motion Real AE Verification ──
+        var mmComp = app.project.items.addComp("TEXTORO_MM_AUDIT", 1920, 1080, 1.0, 10.0, 25);
+        mmComp.openInViewer();
+        function _deselMM(c) { for (var di = 1; di <= c.numLayers; di++) c.layer(di).selected = false; }
+
+        // MM-01: Typewriter (IN+OUT) + Motion Sync=1 & OutStart=-2 -> no clamping, no phantom OUT!
+        var mmLyr1 = mmComp.layers.addText("MM Sentinel Test");
+        _deselMM(mmComp); mmLyr1.selected = true;
+        applyTypewriter(JSON.stringify({
+            text: "MM Sentinel Test", inStart: 1.0, inEnd: 2.0, outStart: 5.0, outEnd: 6.0,
+            noOut: false, showCursor: true, blinkStart: 0.5, blinkEnd: 7.0
+        }));
+        _deselMM(mmComp); mmLyr1.selected = true;
+        applyMotion(JSON.stringify({
+            syncMode: 1, inStart: 1.0, inEnd: 2.0, outStart: -2, outEnd: -2,
+            animatePosition: true, posFromX: 0, posFromY: 100, posToX: 0, posToY: 0, posLinkMode: 0,
+            easingType: 1, easingStrength: 100
+        }));
+        var mmFx1 = mmLyr1.property("ADBE Effect Parade");
+        var mmOutStartVal = findEffectControl(mmFx1, "Motion Out Start").property(1).value;
+        var mmBasePos = mmLyr1.property("ADBE Transform Group").property("ADBE Position").valueAtTime(3.0, false);
+        var mmPosAtTextOut = mmLyr1.property("ADBE Transform Group").property("ADBE Position").valueAtTime(5.5, false);
+        record(mmOutStartVal === -2 && Math.abs(mmPosAtTextOut[1] - mmBasePos[1]) < 0.01 && scanExpressionErrors(mmLyr1, "MM-01") === 0,
+            "L4: MM-01 Motion Out Start=-2 preserved (not clamped to -1) & suppresses phantom Text OUT",
+            "outStart=" + mmOutStartVal + " dY=" + Math.abs(mmPosAtTextOut[1] - mmBasePos[1]).toFixed(3));
+
+        // MM-02: alignTextoroMarkers preserves semantic order BLINK_START < IN_START < IN_END
+        var mmAlignRes = safeJSONParse(alignTextoroMarkers(JSON.stringify({
+            expectedCompId: mmComp.id, targetTime: 3.0,
+            markers: [
+                { layerIndex: mmLyr1.index, markerIndex: 1, type: "BLINK_START", time: 0.5 },
+                { layerIndex: mmLyr1.index, markerIndex: 2, type: "IN_START", time: 1.0 },
+                { layerIndex: mmLyr1.index, markerIndex: 3, type: "IN_END", time: 2.0 }
+            ]
+        })), null);
+        var mmMkAfter = txReadLayerMarkers(mmLyr1, "");
+        record(!!(mmAlignRes && mmAlignRes.success && mmMkAfter.blinkStart < mmMkAfter.inStart && mmMkAfter.inStart < mmMkAfter.inEnd),
+            "L3: MM-02 alignTextoroMarkers preserves semantic order BLINK_START < IN_START < IN_END",
+            "blink=" + mmMkAfter.blinkStart.toFixed(2) + " inS=" + mmMkAfter.inStart.toFixed(2) + " inE=" + mmMkAfter.inEnd.toFixed(2));
+
+        // MM-09 & MM-14: Heavy Slam (linkMode=1) zero ghost-flash on Scale/Opacity OUT->0% + Continue linkMode=2
+        var mmLyr2 = mmComp.layers.addText("MM Heavy Continue");
+        _deselMM(mmComp); mmLyr2.selected = true;
+        applyMotion(JSON.stringify({
+            syncMode: 0, inStart: 0.0, inEnd: 0.8, outStart: 3.0, outEnd: 3.8,
+            animatePosition: true, posFromX: 0, posFromY: 60, posToX: 0, posToY: 0, posLinkMode: 2,
+            animateScale: true, scaleFrom: 0, scaleTo: 100, scaleLinkMode: 1, scaleOutFrom: 100, scaleOutTo: 0,
+            animateOpacity: true, opacityFrom: 0, opacityTo: 100, opacityLinkMode: 0,
+            easingType: 6, easingStrength: 100, springStiffness: 340, springDamping: 19, springMass: 2.6, springVelocityBoost: 50
+        }));
+        var mmTr2 = mmLyr2.property("ADBE Transform Group");
+        var mmPosHold = mmTr2.property("ADBE Position").valueAtTime(2.5, false);
+        var mmPosContEnd = mmTr2.property("ADBE Position").valueAtTime(5.5, false);
+        var mmHitZeroSc = false, mmGhostSc = false, mmOpGhost = false, mmPrevOp = 101;
+        for (var mmi = 0; mmi <= 40; mmi++) {
+            var mtSample = 3.0 + mmi * 0.04;
+            var scV = mmTr2.property("ADBE Scale").valueAtTime(mtSample, false)[0];
+            var opV = mmTr2.property("ADBE Opacity").valueAtTime(mtSample, false);
+            if (scV <= 0.01) mmHitZeroSc = true;
+            else if (mmHitZeroSc && scV > 0.1) mmGhostSc = true;
+            if (opV > mmPrevOp + 0.05) mmOpGhost = true;
+            mmPrevOp = opV;
+        }
+        var mmErr2 = scanExpressionErrors(mmLyr2, "MM-09/14");
+        record(mmErr2 === 0 && Math.abs((mmPosContEnd[1] - mmPosHold[1]) - (-60)) < 0.5 && mmHitZeroSc && !mmGhostSc && !mmOpGhost,
+            "L4: MM-09/14 Heavy Slam zero ghost-flash (Scale & Opacity) + Continue linkMode=2 (+60->0->-60)",
+            "dY=" + (mmPosContEnd[1] - mmPosHold[1]).toFixed(1) + " ghostSc=" + mmGhostSc + " ghostOp=" + mmOpGhost + " errs=" + mmErr2);
+
+        // MM-11: removeMotion removes Motion from ALL selected text layers simultaneously
+        _deselMM(mmComp); mmLyr1.selected = true; mmLyr2.selected = true;
+        var mmRmRes = safeJSONParse(removeMotion(), null);
+        var mmBothClean = (findEffectControl(mmLyr1.property("ADBE Effect Parade"), "Motion In Start") === null &&
+            findEffectControl(mmLyr2.property("ADBE Effect Parade"), "Motion In Start") === null);
+        record(!!(mmRmRes && mmRmRes.success && mmRmRes.data && mmRmRes.data.count === 2 && mmBothClean),
+            "L3: MM-11 removeMotion cleans all selected text layers in multi-selection",
+            mmRmRes && mmRmRes.data ? ("removed=" + mmRmRes.data.count) : "err");
+
+        mmComp.remove();
+
         zdComp.remove();
 
         mogrtComp.remove();

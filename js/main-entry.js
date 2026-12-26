@@ -117,6 +117,14 @@
                     }
                 }
 
+                // Refresh Markers panel if active and no marker op is in flight
+                if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('markers')) {
+                    if (TEXTORO.Panels && TEXTORO.Panels.Markers && typeof TEXTORO.Panels.Markers.refresh === 'function' &&
+                        !(TEXTORO.Ops && TEXTORO.Ops.Markers && TEXTORO.Ops.Markers._inFlight)) {
+                        TEXTORO.Panels.Markers.refresh(true);
+                    }
+                }
+
                 // Refresh MOGRT Builder if active
                 if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('mogrt')) {
                     if (TEXTORO.Panels && TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.refresh === 'function') {
@@ -144,25 +152,20 @@
                         TEXTORO.Panels.Inspector && typeof TEXTORO.Panels.Inspector.refresh === 'function' &&
                         !(typeof TEXTORO.Panels.Inspector.hasPendingWrite === 'function' && TEXTORO.Panels.Inspector.hasPendingWrite())) {
                         TEXTORO.Panels.Inspector.refresh();
+                    } else if (TEXTORO.UI.TabManager.isActive('markers') &&
+                        TEXTORO.Panels.Markers && typeof TEXTORO.Panels.Markers.refresh === 'function' &&
+                        !(TEXTORO.Ops && TEXTORO.Ops.Markers && TEXTORO.Ops.Markers._inFlight)) {
+                        TEXTORO.Panels.Markers.refresh(true);
                     }
                 });
             }
 
             // F-12: مزامنة FPS عند تبديل التبويبات أيضاً
             if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.onChange) {
-                TEXTORO.UI.TabManager.onChange(function(activeTab) {
+                TEXTORO.UI.TabManager.onChange(function() {
                     syncCompFPS(false);
                     if (TEXTORO.UI && TEXTORO.UI.SubBar) {
                         TEXTORO.UI.SubBar.syncAll();
-                    }
-                    if (activeTab === 'motion' && TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-                        setTimeout(function() {
-                            if (typeof TEXTORO.UI.PhysicsVisualizer.resize === 'function') {
-                                TEXTORO.UI.PhysicsVisualizer.resize();
-                            } else {
-                                TEXTORO.UI.PhysicsVisualizer.render();
-                            }
-                        }, 50);
                     }
                 });
             }
@@ -271,13 +274,6 @@
                 TEXTORO.UI.CustomSelect.initAll();
             }
         } catch(e) { TEXTORO.error('Failed to init CustomSelect: ' + e.message); }
-
-        // PhysicsVisualizer
-        try {
-            if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-                TEXTORO.UI.PhysicsVisualizer.init();
-            }
-        } catch(e) { TEXTORO.error('Failed to init PhysicsVisualizer: ' + e.message); }
 
         // SubBar
         try {

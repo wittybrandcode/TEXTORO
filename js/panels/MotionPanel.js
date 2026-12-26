@@ -22,6 +22,7 @@ TEXTORO.Panels.Motion = (function() {
     };
     var layerCount = 0;
     var _tabsBound = false;
+    var _isFillingPreset = false;
     
     /**
      * تهيئة اللوحة
@@ -45,6 +46,13 @@ TEXTORO.Panels.Motion = (function() {
         setDis('motionInEnd', synced);
         setDis('motionOutStart', synced || !outOn);
         setDis('motionOutEnd', synced || !outOn);
+        setDis('motionStagger', synced);
+        var stagEl = document.getElementById('motionStagger');
+        if (stagEl && stagEl.parentElement) {
+            stagEl.parentElement.title = synced
+                ? 'Disabled while Sync with Text Markers is active (stagger follows Text markers)'
+                : 'Delay between layers (seconds)';
+        }
     }
 
     function bindTimingGapGuard() {
@@ -101,8 +109,43 @@ TEXTORO.Panels.Motion = (function() {
         initLinkButtons();
         initPhysicsTuning();
         bindTimingGapGuard();
+        bindManualEditPresetReset();
         // Lazy load motion presets on first visit via ensureLoaded()
         TEXTORO.log('MotionPanel initialized (lazy presets)');
+    }
+
+    /**
+     * تفريغ حالة البريست العالقة فور تعديل المستخدم لأي حقل يدوي في لوحة Motion
+     * حتى لا يقوم زر Apply بمسح تعديلات المستخدم وإعادة تطبيق البريست القديم
+     */
+    function bindManualEditPresetReset() {
+        var panel = document.getElementById('panel-motion');
+        if (!panel || panel._txManualResetBound) return;
+        panel._txManualResetBound = true;
+
+        function clearIfManual(e) {
+            if (_isFillingPreset) return;
+            if (presetState.selectedIn === null && presetState.selectedOut === null) return;
+            var target = e && e.target;
+            if (!target) return;
+            if (target.closest && (target.closest('.motion-presets-grid') || target.closest('.motion-presets-tabs') || target.id === 'btnClearPresets')) {
+                return;
+            }
+            presetState.selectedIn = null;
+            presetState.selectedOut = null;
+            updatePresetGridUI();
+            updatePresetSummaryUI();
+        }
+
+        panel.addEventListener('input', clearIfManual);
+        panel.addEventListener('change', clearIfManual);
+        panel.addEventListener('click', function(e) {
+            var target = e && e.target;
+            if (!target || !target.closest) return;
+            if (target.closest('.physics-preset-pill') || target.closest('.link-btn') || target.closest('.subbar-btn') || target.closest('.step-arrow')) {
+                clearIfManual(e);
+            }
+        });
     }
 
     function ensureLoaded(callback) {
@@ -233,7 +276,7 @@ TEXTORO.Panels.Motion = (function() {
         var libraryPresets = loadedPresets.filter(function(p) {
             if (!p) return false;
             var idStr = (p.id !== undefined && p.id !== null) ? String(p.id) : '';
-            return p.inLibrary === true || p.arena === true || (Boolean(p.faIcon) && idStr !== '' && idStr.indexOf('-') === -1);
+            return p.inLibrary === true || p.arena === true || p.builtin === false || (Boolean(p.faIcon) && idStr !== '' && idStr.indexOf('-') === -1);
         });
 
         libraryPresets.forEach(function(preset, index) {
@@ -340,8 +383,11 @@ TEXTORO.Panels.Motion = (function() {
             btn.addEventListener('dblclick', function(e) {
                 e.stopPropagation();
                 var presetIndex = parseInt(this.getAttribute('data-preset'), 10);
-                presetState.selectedIn = presetIndex;
-                presetState.selectedOut = null;
+                if (presetState.activeTab === 'out') {
+                    presetState.selectedOut = presetIndex;
+                } else {
+                    presetState.selectedIn = presetIndex;
+                }
                 updatePresetGridUI();
                 updatePresetSummaryUI();
                 applySelectedPresets();
@@ -356,46 +402,58 @@ TEXTORO.Panels.Motion = (function() {
      */
     function initLinkButtons() {
         var linkConfigs = [
-            { btn: 'motionPosLink', rows: ['motionPosOutRow1', 'motionPosOutRow2'] },
-            { btn: 'motionScaleLink', rows: ['motionScaleOutRow'] },
-            { btn: 'motionRotLink', rows: ['motionRotOutRow'] },
-            { btn: 'motionOpacityLink', rows: ['motionOpacityOutRow'] }
+            { prop: 'Pos', btn: 'motionPosLink', rows: ['motionPosOutRow1', 'motionPosOutRow2'], allowContinue: true },
+            { prop: 'Scale', btn: 'motionScaleLink', rows: ['motionScaleOutRow'], allowContinue: true },
+            { prop: 'Rot', btn: 'motionRotLink', rows: ['motionRotOutRow'], allowContinue: true },
+            { prop: 'Opacity', btn: 'motionOpacityLink', rows: ['motionOpacityOutRow'], allowContinue: false }
         ];
         
         linkConfigs.forEach(function(config) {
             var btn = document.getElementById(config.btn);
             if (btn) {
                 btn.addEventListener('click', function() {
-                    toggleLink(this, config.rows);
+                    toggleLink(this, config.rows, config.allowContinue);
                 });
             }
         });
     }
+
+    var SPRING_PRESETS = {
+        ios: { stiffness: 280, damping: 26, mass: 1.0, boost: 0 },
+        bouncy: { stiffness: 190, damping: 11, mass: 0.9, boost: 0 },
+        heavy: { stiffness: 340, damping: 19, mass: 2.6, boost: 50 },
+        jelly: { stiffness: 110, damping: 7, mass: 0.8, boost: 0 },
+        magnetic: { stiffness: 480, damping: 34, mass: 1.1, boost: 0 },
+        overdamped: { stiffness: 160, damping: 38, mass: 1.4, boost: 0 }
+    };
 
     function updatePhysicsDrawerVisibility() {
         var easingEl = document.getElementById('motionEasingType');
         var drawer = document.getElementById('motionPhysicsDrawer');
         if (!easingEl || !drawer) return;
         var val = parseInt(easingEl.value, 10);
-        if (val === 6 || val === 7) {
-            drawer.style.display = 'block';
-            if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-                if (typeof TEXTORO.UI.PhysicsVisualizer.resize === 'function') {
-                    TEXTORO.UI.PhysicsVisualizer.resize();
-                } else {
-                    TEXTORO.UI.PhysicsVisualizer.render();
-                }
+        var isPhys = (val === 6 || val === 7);
+        drawer.style.display = isPhys ? 'block' : 'none';
+    }
+
+    function applySpringPreset(presetKey) {
+        var preset = SPRING_PRESETS[presetKey];
+        if (!preset) return;
+        setValue('motionSpringStiffness', preset.stiffness);
+        setValue('motionSpringDamping', preset.damping);
+        setValue('motionSpringMass', preset.mass);
+        setValue('motionSpringVelocityBoost', preset.boost);
+        document.querySelectorAll('.physics-preset-pill').forEach(function(b) {
+            if (b.getAttribute('data-preset') === presetKey) {
+                b.classList.add('active');
+            } else {
+                b.classList.remove('active');
             }
-        } else {
-            drawer.style.display = 'none';
-            if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer && typeof TEXTORO.UI.PhysicsVisualizer.stop === 'function') {
-                TEXTORO.UI.PhysicsVisualizer.stop();
-            }
-        }
+        });
     }
 
     /**
-     * تهيئة محرك وضوابط الفيزياء والمعاينة الحية
+     * تهيئة ضوابط معاملات الفيزياء وأزرار القيم السريعة (Spring / Elastic)
      */
     function initPhysicsTuning() {
         var easingEl = document.getElementById('motionEasingType');
@@ -403,41 +461,67 @@ TEXTORO.Panels.Motion = (function() {
             easingEl.addEventListener('change', updatePhysicsDrawerVisibility);
             updatePhysicsDrawerVisibility();
         }
+
+        document.querySelectorAll('.physics-preset-pill').forEach(function(pill) {
+            pill.addEventListener('click', function(e) {
+                e.preventDefault();
+                applySpringPreset(this.getAttribute('data-preset'));
+            });
+        });
+
+        ['motionSpringStiffness', 'motionSpringDamping', 'motionSpringMass', 'motionSpringVelocityBoost'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function() {
+                document.querySelectorAll('.physics-preset-pill.active').forEach(function(b) {
+                    b.classList.remove('active');
+                });
+            });
+        });
     }
-    
-    /**
-     * تبديل حالة Link
-     */
-    function toggleLink(btn, rowIds) {
-        var isLinked = btn.classList.contains('linked');
-        
-        if (isLinked) {
-            btn.classList.remove('linked');
+
+    function _applyLinkButtonVisual(btn, rowIds, mode) {
+        var m = (mode === 2) ? 2 : (mode === 1 ? 1 : 0);
+        btn.setAttribute('data-link-mode', String(m));
+        btn.classList.remove('linked', 'unlinked', 'continue');
+        if (m === 1) {
             btn.classList.add('unlinked');
             btn.innerHTML = '<i class="ph-bold ph-link-break"></i>';
-            btn.title = 'Click to link OUT with IN (reverse)';
-            
-            rowIds.forEach(function(rowId) {
-                var row = document.getElementById(rowId);
-                if (row) row.style.display = '';
-            });
+            btn.title = 'OUT Link Mode: Custom (independent OUT values — click for Mirror)';
+        } else if (m === 2) {
+            btn.classList.add('continue');
+            btn.innerHTML = '<i class="ph-bold ph-flow-arrow"></i>';
+            btn.title = 'OUT Link Mode: Continue (auto-continue IN direction — click for Custom)';
         } else {
-            btn.classList.remove('unlinked');
             btn.classList.add('linked');
             btn.innerHTML = '<i class="ph-bold ph-link"></i>';
-            btn.title = 'Click to set independent OUT values';
-            
-            rowIds.forEach(function(rowId) {
-                var row = document.getElementById(rowId);
-                if (row) row.style.display = 'none';
-            });
+            btn.title = 'OUT Link Mode: Mirror (reverse IN — click to cycle)';
         }
+        rowIds.forEach(function(rowId) {
+            var row = document.getElementById(rowId);
+            if (row) row.style.display = (m === 1) ? '' : 'none';
+        });
     }
     
     /**
-     * ضبط حالة الربط لخاصية معينة (Pos, Scale, Rot, Opacity)
+     * تبديل حالة Link ثلاثياً: 0 (Mirror) -> 2 (Continue) -> 1 (Custom) -> 0
      */
-    function setLinkState(property, unlinked) {
+    function toggleLink(btn, rowIds, allowContinue) {
+        var cur = parseInt(btn.getAttribute('data-link-mode'), 10);
+        if (isNaN(cur)) cur = btn.classList.contains('unlinked') ? 1 : (btn.classList.contains('continue') ? 2 : 0);
+        var next;
+        if (allowContinue !== false) {
+            next = (cur === 0) ? 2 : (cur === 2 ? 1 : 0);
+        } else {
+            next = (cur === 0) ? 1 : 0;
+        }
+        _applyLinkButtonVisual(btn, rowIds, next);
+    }
+    
+    /**
+     * ضبط حالة الربط لخاصية معينة (Pos, Scale, Rot, Opacity): يدعم 0|1|2 أو boolean قديم
+     */
+    function setLinkState(property, modeOrUnlinked) {
         var linkConfigs = {
             'Pos': ['motionPosOutRow1', 'motionPosOutRow2'],
             'Scale': ['motionScaleOutRow'],
@@ -447,33 +531,25 @@ TEXTORO.Panels.Motion = (function() {
         var btn = document.getElementById('motion' + property + 'Link');
         if (!btn) return;
         var rows = linkConfigs[property] || [];
-        if (unlinked) {
-            btn.classList.remove('linked');
-            btn.classList.add('unlinked');
-            btn.innerHTML = '<i class="ph-bold ph-link-break"></i>';
-            btn.title = 'Click to link OUT with IN (reverse)';
-            rows.forEach(function(rowId) {
-                var row = document.getElementById(rowId);
-                if (row) row.style.display = '';
-            });
-        } else {
-            btn.classList.remove('unlinked');
-            btn.classList.add('linked');
-            btn.innerHTML = '<i class="ph-bold ph-link"></i>';
-            btn.title = 'Click to set independent OUT values';
-            rows.forEach(function(rowId) {
-                var row = document.getElementById(rowId);
-                if (row) row.style.display = 'none';
-            });
-        }
+        var mode = (typeof modeOrUnlinked === 'number') ? modeOrUnlinked : (modeOrUnlinked ? 1 : 0);
+        _applyLinkButtonVisual(btn, rows, mode);
+    }
+
+    function getLinkMode(property) {
+        var linkBtn = document.getElementById('motion' + property + 'Link');
+        if (!linkBtn) return 0;
+        var attr = parseInt(linkBtn.getAttribute('data-link-mode'), 10);
+        if (!isNaN(attr)) return attr;
+        if (linkBtn.classList.contains('continue')) return 2;
+        if (linkBtn.classList.contains('unlinked')) return 1;
+        return 0;
     }
     
     /**
      * التحقق من حالة Unlink
      */
     function isPropertyUnlinked(property) {
-        var linkBtn = document.getElementById('motion' + property + 'Link');
-        return linkBtn && linkBtn.classList.contains('unlinked');
+        return getLinkMode(property) === 1;
     }
     
     /**
@@ -552,59 +628,64 @@ TEXTORO.Panels.Motion = (function() {
             return;
         }
         
-        // إذا لم يتم اختيار IN، نستخدم قيم محايدة (لا حركة IN) حتى لا تتسرب إعدادات قديمة
-        if (inPreset === null && outPreset !== null) {
-            setChecked('motionPosEnable', false);
-            setValue('motionPosFromX', 0);
-            setValue('motionPosFromY', 0);
-            setValue('motionPosToX', 0);
-            setValue('motionPosToY', 0);
-            setChecked('motionScaleEnable', false);
-            setValue('motionScaleFrom', 100);
-            setValue('motionScaleTo', 100);
-            setChecked('motionRotEnable', false);
-            setValue('motionRotFrom', 0);
-            setValue('motionRotTo', 0);
-            setChecked('motionOpacityEnable', false);
-            setValue('motionOpacityFrom', 100);
-            setValue('motionOpacityTo', 100);
-        }
-        
-        if (inPreset !== null) {
-            fillUIFromPreset(inPreset, 'in');
-        }
-        
-        if (outPreset !== null) {
-            fillUIFromPreset(outPreset, 'out', inPreset === null);
-            unlinkAllProperties();
-            setChecked('motionOutEnable', true);
+        _isFillingPreset = true;
+        try {
+            // إذا لم يتم اختيار IN، نستخدم قيم محايدة (لا حركة IN) حتى لا تتسرب إعدادات قديمة
+            if (inPreset === null && outPreset !== null) {
+                setChecked('motionPosEnable', false);
+                setValue('motionPosFromX', 0);
+                setValue('motionPosFromY', 0);
+                setValue('motionPosToX', 0);
+                setValue('motionPosToY', 0);
+                setChecked('motionScaleEnable', false);
+                setValue('motionScaleFrom', 100);
+                setValue('motionScaleTo', 100);
+                setChecked('motionRotEnable', false);
+                setValue('motionRotFrom', 0);
+                setValue('motionRotTo', 0);
+                setChecked('motionOpacityEnable', false);
+                setValue('motionOpacityFrom', 100);
+                setValue('motionOpacityTo', 100);
+            }
             
-            var outP = getPresetByIndex(outPreset);
-            var outV = (outP && outP.values) ? outP.values : {};
-            var outStartEl = document.getElementById('motionOutStart');
-            var outEndEl = document.getElementById('motionOutEnd');
-            var defOutStart = (outV.outStart !== undefined && outV.outStart !== null && Number(outV.outStart) >= 0) ? String(outV.outStart) : '4';
-            var defOutEnd = (outV.outEnd !== undefined && outV.outEnd !== null && Number(outV.outEnd) >= 0) ? String(outV.outEnd) : '4.8';
-            if (outStartEl && (outStartEl.value === '' || parseFloat(outStartEl.value) < 0)) {
-                outStartEl.value = defOutStart;
+            if (inPreset !== null) {
+                fillUIFromPreset(inPreset, 'in');
             }
-            if (outEndEl && (outEndEl.value === '' || parseFloat(outEndEl.value) < 0)) {
-                outEndEl.value = defOutEnd;
+            
+            if (outPreset !== null) {
+                fillUIFromPreset(outPreset, 'out', inPreset === null);
+                unlinkAllProperties();
+                setChecked('motionOutEnable', true);
+                
+                var outP = getPresetByIndex(outPreset);
+                var outV = (outP && outP.values) ? outP.values : {};
+                var outStartEl = document.getElementById('motionOutStart');
+                var outEndEl = document.getElementById('motionOutEnd');
+                var defOutStart = (outV.outStart !== undefined && outV.outStart !== null && Number(outV.outStart) >= 0) ? String(outV.outStart) : '4';
+                var defOutEnd = (outV.outEnd !== undefined && outV.outEnd !== null && Number(outV.outEnd) >= 0) ? String(outV.outEnd) : '4.8';
+                if (outStartEl && (outStartEl.value === '' || parseFloat(outStartEl.value) < 0)) {
+                    outStartEl.value = defOutStart;
+                }
+                if (outEndEl && (outEndEl.value === '' || parseFloat(outEndEl.value) < 0)) {
+                    outEndEl.value = defOutEnd;
+                }
+            } else {
+                linkAllProperties();
+                setChecked('motionOutEnable', false);
             }
-        } else {
-            linkAllProperties();
-            setChecked('motionOutEnable', false);
-        }
 
-        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
-            TEXTORO.UI.SubBar.syncMotion();
+            if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
+                TEXTORO.UI.SubBar.syncMotion();
+            }
+            updateMotionTimingInputsState();
+        } finally {
+            _isFillingPreset = false;
         }
-        updateMotionTimingInputsState();
         
+        var appliedInName = inPreset !== null ? getPresetName(inPreset) : '-';
+        var appliedOutName = outPreset !== null ? getPresetName(outPreset) : '-';
         applyFromUI(function() {
-            TEXTORO.UI.StatusBar.success('Motion applied! IN: ' + 
-                (inPreset !== null ? getPresetName(inPreset) : '-') + 
-                ', OUT: ' + (outPreset !== null ? getPresetName(outPreset) : '-'));
+            TEXTORO.UI.StatusBar.success('Motion applied! IN: ' + appliedInName + ', OUT: ' + appliedOutName);
         });
     }
 
@@ -658,9 +739,6 @@ TEXTORO.Panels.Motion = (function() {
                 TEXTORO.UI.CustomSelect.sync(easingEl);
             }
             updatePhysicsDrawerVisibility();
-            if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-                TEXTORO.UI.PhysicsVisualizer.render();
-            }
         } else {
             // Timing
             if (v.outStart !== undefined) setValue('motionOutStart', v.outStart);
@@ -697,9 +775,6 @@ TEXTORO.Panels.Motion = (function() {
                     TEXTORO.UI.CustomSelect.sync(outEasingEl);
                 }
                 updatePhysicsDrawerVisibility();
-                if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-                    TEXTORO.UI.PhysicsVisualizer.render();
-                }
             }
         }
 
@@ -844,6 +919,10 @@ TEXTORO.Panels.Motion = (function() {
             if (outEnable) {
                 outStart = getNumOrDefault('motionOutStart', 4);
                 outEnd = getNumOrDefault('motionOutEnd', 4.8);
+            } else {
+                // Explicit OUT disable sentinel (-2) so shared/timing.js suppresses Text OUT_START/OUT_END
+                outStart = -2;
+                outEnd = -2;
             }
         }
         
@@ -859,7 +938,7 @@ TEXTORO.Panels.Motion = (function() {
             posFromY: getNumOrDefault('motionPosFromY', 0),
             posToX: getNumOrDefault('motionPosToX', 0),
             posToY: getNumOrDefault('motionPosToY', 0),
-            posLinkMode: isPropertyUnlinked('Pos') ? 1 : 0,
+            posLinkMode: getLinkMode('Pos'),
             posOutFromX: getNumOrDefault('motionPosOutFromX', 0),
             posOutFromY: getNumOrDefault('motionPosOutFromY', 0),
             posOutToX: getNumOrDefault('motionPosOutToX', 0),
@@ -868,21 +947,21 @@ TEXTORO.Panels.Motion = (function() {
             animateScale: getChecked('motionScaleEnable'),
             scaleFrom: getNumOrDefault('motionScaleFrom', 100),
             scaleTo: getNumOrDefault('motionScaleTo', 100),
-            scaleLinkMode: isPropertyUnlinked('Scale') ? 1 : 0,
+            scaleLinkMode: getLinkMode('Scale'),
             scaleOutFrom: getNumOrDefault('motionScaleOutFrom', 100),
             scaleOutTo: getNumOrDefault('motionScaleOutTo', 100),
             
             animateRotation: getChecked('motionRotEnable'),
             rotFrom: getNumOrDefault('motionRotFrom', 0),
             rotTo: getNumOrDefault('motionRotTo', 0),
-            rotLinkMode: isPropertyUnlinked('Rot') ? 1 : 0,
+            rotLinkMode: getLinkMode('Rot'),
             rotOutFrom: getNumOrDefault('motionRotOutFrom', 0),
             rotOutTo: getNumOrDefault('motionRotOutTo', 0),
             
             animateOpacity: getChecked('motionOpacityEnable'),
             opacityFrom: getNumOrDefault('motionOpacityFrom', 0),
             opacityTo: getNumOrDefault('motionOpacityTo', 100),
-            opacityLinkMode: isPropertyUnlinked('Opacity') ? 1 : 0,
+            opacityLinkMode: getLinkMode('Opacity'),
             opacityOutFrom: getNumOrDefault('motionOpacityOutFrom', 100),
             opacityOutTo: getNumOrDefault('motionOpacityOutTo', 0),
             
@@ -979,7 +1058,7 @@ TEXTORO.Panels.Motion = (function() {
             posFromY: getVal('motionPosFromY', 0),
             posToX: getVal('motionPosToX', 0),
             posToY: getVal('motionPosToY', 0),
-            posLinkMode: isPropertyUnlinked('Pos') ? 1 : 0,
+            posLinkMode: getLinkMode('Pos'),
             posOutFromX: getVal('motionPosOutFromX', 0),
             posOutFromY: getVal('motionPosOutFromY', 0),
             posOutToX: getVal('motionPosOutToX', 0),
@@ -987,19 +1066,19 @@ TEXTORO.Panels.Motion = (function() {
             animateScale: getChk('motionScaleEnable'),
             scaleFrom: getVal('motionScaleFrom', 100),
             scaleTo: getVal('motionScaleTo', 100),
-            scaleLinkMode: isPropertyUnlinked('Scale') ? 1 : 0,
+            scaleLinkMode: getLinkMode('Scale'),
             scaleOutFrom: getVal('motionScaleOutFrom', 100),
             scaleOutTo: getVal('motionScaleOutTo', 100),
             animateRotation: getChk('motionRotEnable'),
             rotFrom: getVal('motionRotFrom', 0),
             rotTo: getVal('motionRotTo', 0),
-            rotLinkMode: isPropertyUnlinked('Rot') ? 1 : 0,
+            rotLinkMode: getLinkMode('Rot'),
             rotOutFrom: getVal('motionRotOutFrom', 0),
             rotOutTo: getVal('motionRotOutTo', 0),
             animateOpacity: getChk('motionOpacityEnable'),
             opacityFrom: getVal('motionOpacityFrom', 0),
             opacityTo: getVal('motionOpacityTo', 100),
-            opacityLinkMode: isPropertyUnlinked('Opacity') ? 1 : 0,
+            opacityLinkMode: getLinkMode('Opacity'),
             opacityOutFrom: getVal('motionOpacityOutFrom', 100),
             opacityOutTo: getVal('motionOpacityOutTo', 0),
             easingType: (function() {
@@ -1092,9 +1171,6 @@ TEXTORO.Panels.Motion = (function() {
         }
         updatePhysicsDrawerVisibility();
         updateMotionTimingInputsState();
-        if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
-            TEXTORO.UI.PhysicsVisualizer.render();
-        }
         if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
             TEXTORO.UI.SubBar.syncMotion();
         }

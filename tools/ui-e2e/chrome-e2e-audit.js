@@ -730,6 +730,78 @@ async function main() {
     assert(zdUiCheck.tabsAriaOk,
       'A11Y-01 Tabs: All 8 studio tabs link aria-controls to matching role="tabpanel" elements');
 
+    // 10. Markers & Motion Remediation DOM Regressions (MM-01..MM-14)
+    const mmUiCheck = await cdp.eval(`(async () => {
+      // MM-01 / BUG-08: motionOutStart keeps uiMin=0 while inspMotionOutStart allows -2
+      var motOutMin = document.getElementById('motionOutStart') ? document.getElementById('motionOutStart').getAttribute('min') : null;
+      var inspOutMin = document.getElementById('inspMotionOutStart') ? document.getElementById('inspMotionOutStart').getAttribute('min') : null;
+
+      // MM-12 / MM-13: Markers Ripple toggle + CTI button + Repair button present & within 280px
+      document.querySelector('.studio-tab-btn[data-tab="markers"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      var ripBtn = document.getElementById('btnMarkersRipple');
+      var ctiBtn = document.getElementById('btnMarkersCaptureCti');
+      var repBtn = document.getElementById('subMarkersRepairCues');
+      var ripBefore = TEXTORO.Panels.Markers.isRippleEnabled();
+      ripBtn.click();
+      var ripAfter = TEXTORO.Panels.Markers.isRippleEnabled() && ripBtn.classList.contains('active');
+      ripBtn.click(); // reset
+
+      // MM-14: Motion 3-State Link Mode (0 -> 2 Continue -> 1 Custom -> 0) + Visualizer 0..7 + Overdamped FREQ=0.0Hz + Fit to Settle
+      document.querySelector('.studio-tab-btn[data-tab="motion"]').click();
+      await new Promise(r => setTimeout(r, 60));
+      var posLink = document.getElementById('motionPosLink');
+      var posOutRow = document.getElementById('motionPosOutRow1');
+      var m0 = posLink.getAttribute('data-link-mode');
+      posLink.click();
+      var m2 = posLink.getAttribute('data-link-mode');
+      var m2Class = posLink.classList.contains('continue') && posOutRow.style.display === 'none';
+      posLink.click();
+      var m1 = posLink.getAttribute('data-link-mode');
+      var m1Class = posLink.classList.contains('unlinked') && posOutRow.style.display !== 'none';
+      posLink.click();
+      var mBack0 = posLink.getAttribute('data-link-mode');
+
+      // Simulation widget cleanly removed; Spring parameter drawer hidden on Ease Out (eT=1) and visible on Spring (eT=6)
+      var simRemoved = !document.getElementById('physicsCurveCanvas') && !document.getElementById('btnPhysicsTestSim') && !document.getElementById('btnPhysicsFitSettle');
+      var easeSel = document.getElementById('motionEasingType');
+      var drawer = document.getElementById('motionPhysicsDrawer');
+      easeSel.value = '1';
+      easeSel.dispatchEvent(new Event('change', { bubbles: true }));
+      var hiddenOnEaseOut = (drawer.style.display === 'none');
+      easeSel.value = '6';
+      easeSel.dispatchEvent(new Event('change', { bubbles: true }));
+      var visibleOnSpring = (drawer.style.display === 'block');
+
+      // Spring quick preset pills populate real AE Spring parameters directly
+      var heavyPill = document.querySelector('.physics-preset-pill[data-preset="heavy"]');
+      if (heavyPill) heavyPill.click();
+      var heavyStiff = parseFloat(document.getElementById('motionSpringStiffness').value) || 0;
+      var heavyMass = parseFloat(document.getElementById('motionSpringMass').value) || 0;
+      var heavyBoost = parseFloat(document.getElementById('motionSpringVelocityBoost').value) || 0;
+
+      // Inspector 3-State Link Mode button present & cycles MIRROR -> CONT -> CUSTOM
+      var inspLinkBtn = document.getElementById('inspPosLinkBtn');
+      var inspLinkOk = !!inspLinkBtn;
+
+      return {
+        motOutMin, inspOutMin,
+        markersBtnsOk: !!(ripBtn && ctiBtn && repBtn),
+        ripBefore, ripAfter,
+        linkCycleOk: (m0 === '0' && m2 === '2' && m2Class && m1 === '1' && m1Class && mBack0 === '0'),
+        simRemoved, hiddenOnEaseOut, visibleOnSpring, heavyStiff, heavyMass, heavyBoost, inspLinkOk
+      };
+    })()`);
+
+    assert(mmUiCheck.motOutMin === '0' && mmUiCheck.inspOutMin === '-2',
+      `MM-01 UI: #motionOutStart min="${mmUiCheck.motOutMin}" & #inspMotionOutStart min="${mmUiCheck.inspOutMin}"`);
+    assert(mmUiCheck.markersBtnsOk && !mmUiCheck.ripBefore && mmUiCheck.ripAfter,
+      'MM-12/13 UI: Markers Ripple toggle, CTI capture, and Repair Cues buttons mounted and active');
+    assert(mmUiCheck.linkCycleOk && mmUiCheck.inspLinkOk,
+      'MM-14 UI: 3-State Link Mode cycles Mirror (0) -> Continue (2) -> Custom (1) -> Mirror (0) cleanly');
+    assert(mmUiCheck.simRemoved && mmUiCheck.hiddenOnEaseOut && mmUiCheck.visibleOnSpring && mmUiCheck.heavyStiff === 340 && mmUiCheck.heavyMass === 2.6 && mmUiCheck.heavyBoost === 50,
+      `MM-14 UI: Simulation widget removed, Spring drawer isolated to Spring/Elastic, Heavy preset sets k=${mmUiCheck.heavyStiff}/m=${mmUiCheck.heavyMass}/v0=${mmUiCheck.heavyBoost}`);
+
     assert(consoleErrors.length === 0, `Zero console errors (${consoleErrors.length}: ${consoleErrors.join(' | ')})`);
     assert(runtimeExceptions.length === 0, `Zero uncaught JS exceptions (${runtimeExceptions.length}: ${runtimeExceptions.join(' | ')})`);
 

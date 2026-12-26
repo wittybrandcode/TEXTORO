@@ -14,7 +14,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 
 | Path | Ownership & Responsibility | Hard Rules |
 | :--- | :--- | :--- |
-| `index.html` | CEP Studio UI shell (8 tabs) | Keep `DEBUG: false`; load canonical `host/expressions/shared/easing.js` before `PhysicsVisualizer.js`. |
+| `index.html` | CEP Studio UI shell (8 tabs) | Keep `DEBUG: false`; load canonical `host/expressions/shared/easing.js` before `js/panels/PresetsPanel.js`. |
 | `CSXS/manifest.xml` | CEP 9.0 manifest | Version MUST match `package-release.js` / `Config.js` / `Config.jsx` / `host/index.jsx`. |
 | `assets/` | Extension icons (4 manifest PNGs) | Never reference unbundled/dead icons. |
 | `config/controllers/` | **Single Source of Truth** for all AE Effect Controls | Every control in Host MUST be registered in `{box,typewriter,motion}.json` matching discriminated `_schema.json` + `_registry.json`. |
@@ -62,7 +62,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 
 ### Law 5 — Single Canonical Physics Kernel
 - `host/expressions/shared/easing.js` is the **ONLY** spring/easing solver.
-- It MUST remain bit-for-bit synced with `ControllerManager.getEaseValCode()`, `MotionManager.EASE_VAL_CODE`, and `js/ui/PhysicsVisualizer.js`.
+- It MUST remain bit-for-bit synced with `ControllerManager.getEaseValCode()`, `MotionManager.EASE_VAL_CODE`, and consumed directly by `js/panels/PresetsPanel.js`.
 - **NEVER** recreate `host/expressions/physics/spring.js` or introduce cosmetic fades that destroy continuous `c = 0` oscillation (`tSettle = Infinity`).
 
 ### Law 6 — Exact Integer-Frame Time Engine & Marker Lattice

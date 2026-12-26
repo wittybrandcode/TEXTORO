@@ -45,6 +45,18 @@ TEXTORO.Panels.Markers = (function() {
     // حفظ التحديد للاستعادة بعد التحديث
     var savedSelection = null;
     var _loadSeq = 0;
+    var _lastClickedRowIdx = null;
+    var _rippleMode = false;
+    var _compMeta = {
+        compId: null,
+        cti: 0,
+        duration: 0,
+        frameDuration: 1 / 25,
+        fps: 25,
+        displayStartTime: 0,
+        dropFrame: false,
+        selectedLayerCount: 0
+    };
     
     function loadSavedFilters() {
         try {
@@ -131,8 +143,194 @@ TEXTORO.Panels.Markers = (function() {
         
         // ربط أزرار العمليات
         bindOperationButtons();
+
+        // ربط Ripple و CTI و Repair واختصارات لوحة المفاتيح
+        bindStudioMarkerControls();
         
         TEXTORO.log('MarkersPanel initialized');
+    }
+
+    function isRippleEnabled() {
+        return _rippleMode;
+    }
+
+    function setRippleEnabled(val) {
+        _rippleMode = !!val;
+        var btn = document.getElementById('btnMarkersRipple');
+        if (btn) {
+            btn.classList.toggle('active', _rippleMode);
+            btn.setAttribute('aria-pressed', _rippleMode ? 'true' : 'false');
+        }
+    }
+
+    function bindStudioMarkerControls() {
+        var btnRipple = document.getElementById('btnMarkersRipple');
+        if (btnRipple && !btnRipple._txBound) {
+            btnRipple._txBound = true;
+            btnRipple.addEventListener('click', function() {
+                setRippleEnabled(!_rippleMode);
+                TEXTORO.UI.StatusBar.info(_rippleMode ? 'Ripple Mode ON — shifts follow downstream cues' : 'Ripple Mode OFF');
+            });
+        }
+
+        var btnCti = document.getElementById('btnMarkersCaptureCti');
+        if (btnCti && !btnCti._txBound) {
+            btnCti._txBound = true;
+            btnCti.addEventListener('click', function(e) {
+                var alignDirectly = !!(e && e.altKey);
+                TEXTORO.HostBridge.run('getWorkspaceSnapshot', null, function(res) {
+                    if (!res || !res.success || !res.data || !res.data.comp) {
+                        TEXTORO.UI.StatusBar.error('Open a composition first');
+                        return;
+                    }
+                    var cti = Number(res.data.comp.time) || 0;
+                    _compMeta.cti = cti;
+                    if (res.data.comp.frameDuration > 0 && TEXTORO.Time && TEXTORO.Time.setCompTiming) {
+                        TEXTORO.Time.setCompTiming({ frameDuration: res.data.comp.frameDuration, fps: res.data.comp.fps });
+                    }
+                    var alignInp = document.getElementById('markersAlignTime');
+                    if (alignInp) {
+                        alignInp.value = (_compMeta.dropFrame && TEXTORO.Time.isDropFrameSupported())
+                            ? TEXTORO.Time.fromSecondsDropFrame(cti)
+                            : TEXTORO.Time.fromSeconds(cti);
+                    }
+                    if (alignDirectly && TEXTORO.Ops && TEXTORO.Ops.Markers && typeof TEXTORO.Ops.Markers.align === 'function') {
+                        TEXTORO.Ops.Markers.align();
+                    } else {
+                        TEXTORO.UI.StatusBar.info('Captured CTI: ' + (alignInp ? alignInp.value : TEXTORO.Time.fromSeconds(cti)));
+                    }
+                });
+            });
+        }
+
+        var btnRepair = document.getElementById('subMarkersRepairCues');
+        if (btnRepair && !btnRepair._txBound) {
+            btnRepair._txBound = true;
+            btnRepair.addEventListener('click', function() {
+                if (TEXTORO.Ops && TEXTORO.Ops.Markers && typeof TEXTORO.Ops.Markers.repair === 'function') {
+                    TEXTORO.Ops.Markers.repair();
+                }
+            });
+        }
+
+        var panel = document.getElementById('panel-markers');
+        if (panel && !panel._txKeysBound) {
+            panel._txKeysBound = true;
+            document.addEventListener('keydown', function(e) {
+                if (!panel.classList.contains('active')) return;
+                var ae = document.activeElement;
+                if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    if (getSelected().length > 0 && TEXTORO.Ops && TEXTORO.Ops.Markers) {
+                        e.preventDefault();
+                        TEXTORO.Ops.Markers.delete();
+                    }
+                } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                    if (getSelected().length > 0 && TEXTORO.Ops && TEXTORO.Ops.Markers && typeof TEXTORO.Ops.Markers.nudgeFrames === 'function') {
+                        e.preventDefault();
+                        var stepF = (e.shiftKey ? 10 : 1) * (e.key === 'ArrowRight' ? 1 : -1);
+                        TEXTORO.Ops.Markers.nudgeFrames(stepF);
+                    }
+                } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
+                    e.preventDefault();
+                    selectAll();
+                }
+            });
+        }
+    }
+
+    function renderPhaseBar() {
+        var bar = document.getElementById('markersPhaseBar');
+        if (!bar) return;
+        bar.textContent = '';
+
+        // Pick active AE selected layer first, otherwise first layer present in data
+        var targetLayerIdx = null;
+        for (var i = 0; i < data.length; i++) {
+            if (data[i].isLayerSelected) { targetLayerIdx = data[i].layerIndex; break; }
+        }
+        if (targetLayerIdx === null && data.length > 0) targetLayerIdx = data[0].layerIndex;
+        if (targetLayerIdx === null) {
+            bar.style.display = 'none';
+            return;
+        }
+
+        var byType = {};
+        for (var j = 0; j < data.length; j++) {
+            if (data[j].layerIndex === targetLayerIdx) byType[data[j].type] = data[j].time;
+        }
+        var pfx = (byType.IN_START !== undefined || byType.IN_END !== undefined || byType.OUT_START !== undefined) ? '' : 'M_';
+        var inS = byType[pfx + 'IN_START'];
+        var inE = byType[pfx + 'IN_END'];
+        var outS = byType[pfx + 'OUT_START'];
+        var outE = byType[pfx + 'OUT_END'];
+        if (inS === undefined && inE === undefined && outS === undefined && outE === undefined) {
+            bar.style.display = 'none';
+            return;
+        }
+
+        bar.style.display = '';
+        var warnings = [];
+        if (inS !== undefined && inE === undefined) warnings.push('Missing ' + pfx + 'IN_END');
+        if (inS !== undefined && inE !== undefined && inE <= inS) warnings.push('Inverted IN');
+        if (outS !== undefined && outE === undefined) warnings.push('Missing ' + pfx + 'OUT_END');
+        if (outS !== undefined && outE !== undefined && outE <= outS) warnings.push('Inverted OUT');
+        if (inE !== undefined && outS !== undefined && outS < inE) warnings.push('OUT < IN');
+        if (_compMeta.duration > 0) {
+            var allT = [inS, inE, outS, outE].filter(function(v) { return v !== undefined; });
+            if (allT.some(function(v) { return v < -0.001 || v > _compMeta.duration + 0.001; })) {
+                warnings.push('Out of comp');
+            }
+        }
+
+        var inDur = (inS !== undefined && inE !== undefined && inE > inS) ? (inE - inS) : 0;
+        var holdDur = (inE !== undefined && outS !== undefined && outS > inE) ? (outS - inE) : 0;
+        var outDur = (outS !== undefined && outE !== undefined && outE > outS) ? (outE - outS) : 0;
+        var total = Math.max(0.001, inDur + holdDur + outDur);
+
+        var track = document.createElement('div');
+        track.className = 'markers-phase-track';
+        if (inDur > 0) {
+            var sIn = document.createElement('div');
+            sIn.className = 'markers-phase-seg seg-in';
+            sIn.style.width = ((inDur / total) * 100).toFixed(1) + '%';
+            track.appendChild(sIn);
+        }
+        if (holdDur > 0) {
+            var sHold = document.createElement('div');
+            sHold.className = 'markers-phase-seg seg-hold';
+            sHold.style.width = ((holdDur / total) * 100).toFixed(1) + '%';
+            track.appendChild(sHold);
+        }
+        if (outDur > 0) {
+            var sOut = document.createElement('div');
+            sOut.className = 'markers-phase-seg seg-out';
+            sOut.style.width = ((outDur / total) * 100).toFixed(1) + '%';
+            track.appendChild(sOut);
+        }
+        bar.appendChild(track);
+
+        var meta = document.createElement('div');
+        meta.className = 'markers-phase-meta';
+        var addTag = function(cls, txt) {
+            var sp = document.createElement('span');
+            sp.className = 'markers-phase-tag ' + cls;
+            sp.textContent = txt;
+            meta.appendChild(sp);
+        };
+        if (inDur > 0) addTag('tag-in', 'IN ' + TEXTORO.Time.fromSeconds(inDur));
+        if (holdDur > 0) addTag('tag-hold', 'HOLD ' + TEXTORO.Time.fromSeconds(holdDur));
+        if (outDur > 0) addTag('tag-out', 'OUT ' + TEXTORO.Time.fromSeconds(outDur));
+        if (warnings.length > 0) {
+            var wSp = document.createElement('span');
+            wSp.className = 'markers-phase-tag tag-warn';
+            var wIco = document.createElement('i');
+            wIco.className = 'ph-bold ph-warning';
+            wSp.appendChild(wIco);
+            wSp.appendChild(document.createTextNode(' ' + warnings[0]));
+            meta.appendChild(wSp);
+        }
+        bar.appendChild(meta);
     }
     
     /**
@@ -234,11 +432,23 @@ TEXTORO.Panels.Markers = (function() {
             if (mySeq !== _loadSeq) return;
             if (res.success && res.data) {
                 data = res.data.markers || [];
+                _compMeta.compId = (res.data.compId !== undefined && res.data.compId !== null && Number(res.data.compId) > 0) ? Number(res.data.compId) : null;
+                _compMeta.cti = (typeof res.data.cti === 'number') ? res.data.cti : 0;
+                _compMeta.duration = (typeof res.data.duration === 'number') ? res.data.duration : 0;
+                _compMeta.frameDuration = (typeof res.data.frameDuration === 'number' && res.data.frameDuration > 0) ? res.data.frameDuration : (1 / 25);
+                _compMeta.fps = (typeof res.data.fps === 'number' && res.data.fps > 0) ? res.data.fps : 25;
+                _compMeta.displayStartTime = (typeof res.data.displayStartTime === 'number') ? res.data.displayStartTime : 0;
+                _compMeta.dropFrame = !!res.data.dropFrame;
+                _compMeta.selectedLayerCount = (typeof res.data.selectedLayerCount === 'number') ? res.data.selectedLayerCount : 0;
+                if (TEXTORO.Time && typeof TEXTORO.Time.setCompTiming === 'function' && res.data.frameDuration > 0) {
+                    TEXTORO.Time.setCompTiming({ frameDuration: res.data.frameDuration, fps: res.data.fps });
+                }
                 render();
                 // استعادة التحديد بشكل متزامن مباشرة بعد الرسم
                 restoreSelection();
             } else {
                 data = [];
+                _compMeta.compId = null;
                 var loadError = (res && res.error) ? res.error : 'Failed to load markers';
                 renderEmpty(loadError);
                 TEXTORO.UI.StatusBar.error(loadError);
@@ -307,8 +517,9 @@ TEXTORO.Panels.Markers = (function() {
                 
                 var layerIdx = parseInt(cb.dataset.layer, 10);
                 var markerIdx = parseInt(cb.dataset.marker, 10);
+                var markerType = cb.dataset.type || '';
                 
-                if (sel.layerIndex === layerIdx && sel.markerIndex === markerIdx) {
+                if (sel.layerIndex === layerIdx && sel.markerIndex === markerIdx && (!sel.type || sel.type === markerType)) {
                     cb.checked = true;
                     tr.classList.add('selected');
                     usedRows[rowIndex] = true;
@@ -362,6 +573,9 @@ TEXTORO.Panels.Markers = (function() {
             return filters[m.type] === true;
         });
         
+        // تحديث شريط المراحل للطبقة النشطة
+        renderPhaseBar();
+
         // تحديث العداد
         updateCount(filtered.length);
         
@@ -371,6 +585,7 @@ TEXTORO.Panels.Markers = (function() {
         }
         
         elements.tbody.innerHTML = '';
+        _lastClickedRowIdx = null;
         
         filtered.forEach(function(marker, idx) {
             var tr = createRow(marker, idx);
@@ -444,6 +659,7 @@ TEXTORO.Panels.Markers = (function() {
 
         var timeTd = document.createElement('td');
         timeTd.className = 'time-cell';
+        timeTd.title = 'Double-click to edit time directly (s:ff)';
         timeTd.textContent = String(timeStr || '');
 
         tr.appendChild(cbTd);
@@ -451,14 +667,75 @@ TEXTORO.Panels.Markers = (function() {
         tr.appendChild(typeTd);
         tr.appendChild(timeTd);
         
-        // حدث النقر
+        // حدث النقر (يدعم Shift+Click لتحديد نطاق)
         tr.addEventListener('click', function(e) {
+            if (e.target && e.target.classList && e.target.classList.contains('markers-inline-time')) return;
             var cb = tr.querySelector('input[type="checkbox"]');
-            if (e.target !== cb) {
-                cb.checked = !cb.checked;
+            if (e.shiftKey && _lastClickedRowIdx !== null && elements.tbody) {
+                var rows = Array.prototype.slice.call(elements.tbody.querySelectorAll('tr'));
+                var lo = Math.min(_lastClickedRowIdx, idx);
+                var hi = Math.max(_lastClickedRowIdx, idx);
+                for (var ri = lo; ri <= hi; ri++) {
+                    var rTr = rows[ri];
+                    var rCb = rTr && rTr.querySelector('input[type="checkbox"]');
+                    if (rCb) {
+                        rCb.checked = true;
+                        rTr.classList.add('selected');
+                    }
+                }
+            } else {
+                if (e.target !== cb) {
+                    cb.checked = !cb.checked;
+                }
+                tr.classList.toggle('selected', cb.checked);
             }
-            tr.classList.toggle('selected', cb.checked);
+            _lastClickedRowIdx = idx;
             updateSelectedCount();
+        });
+
+        // النقر المزدوج على خانة الوقت يفتح تعديلاً مباشراً
+        timeTd.addEventListener('dblclick', function(e) {
+            e.stopPropagation();
+            if (timeTd.querySelector('input')) return;
+            var origText = timeTd.textContent;
+            var inp = document.createElement('input');
+            inp.type = 'text';
+            inp.className = 'markers-inline-time';
+            inp.value = origText;
+            timeTd.textContent = '';
+            timeTd.appendChild(inp);
+            inp.focus();
+            inp.select();
+
+            var committed = false;
+            function cancelEdit() {
+                if (committed) return;
+                committed = true;
+                timeTd.textContent = origText;
+            }
+            function commitEdit() {
+                if (committed) return;
+                committed = true;
+                var newSec = TEXTORO.Time.toSeconds(inp.value);
+                timeTd.textContent = TEXTORO.Time.fromSeconds(newSec);
+                if (Math.abs(newSec - marker.time) < 1e-6) return;
+                if (TEXTORO.Ops && TEXTORO.Ops.Markers && typeof TEXTORO.Ops.Markers.setTime === 'function') {
+                    TEXTORO.Ops.Markers.setTime(marker, newSec);
+                }
+            }
+            inp.addEventListener('keydown', function(ke) {
+                if (ke.key === 'Enter') { ke.preventDefault(); commitEdit(); }
+                else if (ke.key === 'Escape') { ke.preventDefault(); cancelEdit(); }
+            });
+            inp.addEventListener('blur', commitEdit);
+        });
+
+        // النقر المزدوج على الصف يقفز بـ CTI في After Effects مباشرة إلى زمن الماركر
+        tr.addEventListener('dblclick', function(e) {
+            if (e.target && (e.target === timeTd || (e.target.closest && e.target.closest('.time-cell')))) return;
+            if (TEXTORO.Ops && TEXTORO.Ops.Markers && typeof TEXTORO.Ops.Markers.jumpTo === 'function') {
+                TEXTORO.Ops.Markers.jumpTo(marker);
+            }
         });
         
         return tr;
@@ -607,6 +884,8 @@ TEXTORO.Panels.Markers = (function() {
             
             // تحديث البيانات
             data = res.data.markers || [];
+            if (res.data.compId !== undefined && Number(res.data.compId) > 0) _compMeta.compId = Number(res.data.compId);
+            if (typeof res.data.selectedLayerCount === 'number') _compMeta.selectedLayerCount = res.data.selectedLayerCount;
             
             // إعادة رسم الجدول
             render();
@@ -629,6 +908,8 @@ TEXTORO.Panels.Markers = (function() {
             
             if (selectedCount > 0) {
                 TEXTORO.UI.StatusBar.success('Selected ' + selectedCount + ' markers from AE layers');
+            } else if (_compMeta.selectedLayerCount > 0) {
+                TEXTORO.UI.StatusBar.info('No visible markers on selected layer(s) — check active filters');
             } else {
                 TEXTORO.UI.StatusBar.info('No layers selected in AE');
             }
@@ -659,9 +940,38 @@ TEXTORO.Panels.Markers = (function() {
      */
     function setFilter(type, enabled) {
         if (filters.hasOwnProperty(type)) {
-            filters[type] = enabled;
+            filters[type] = !!enabled;
             persistFilters();
+            applyFiltersToUI();
+            saveSelection();
             render();
+            restoreSelection();
+            if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMarkers === 'function') {
+                TEXTORO.UI.SubBar.syncMarkers();
+            }
+        }
+    }
+
+    function setFiltersBatch(updates) {
+        if (!updates || typeof updates !== 'object') return;
+        var changed = false;
+        for (var type in updates) {
+            if (updates.hasOwnProperty(type) && filters.hasOwnProperty(type)) {
+                var nextVal = !!updates[type];
+                if (filters[type] !== nextVal) {
+                    filters[type] = nextVal;
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) return;
+        persistFilters();
+        applyFiltersToUI();
+        saveSelection();
+        render();
+        restoreSelection();
+        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMarkers === 'function') {
+            TEXTORO.UI.SubBar.syncMarkers();
         }
     }
     
@@ -670,6 +980,14 @@ TEXTORO.Panels.Markers = (function() {
      */
     function getFilters() {
         return Object.assign({}, filters);
+    }
+
+    function getCompId() {
+        return _compMeta.compId;
+    }
+
+    function getMeta() {
+        return Object.assign({}, _compMeta);
     }
     
     function resetState() {
@@ -684,6 +1002,9 @@ TEXTORO.Panels.Markers = (function() {
         savedSelection = null;
         applyFiltersToUI();
         render();
+        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMarkers === 'function') {
+            TEXTORO.UI.SubBar.syncMarkers();
+        }
     }
 
     // Public API
@@ -694,12 +1015,17 @@ TEXTORO.Panels.Markers = (function() {
         render: render,
         resetState: resetState,
         getSelected: getSelected,
+        getCompId: getCompId,
+        getMeta: getMeta,
+        isRippleEnabled: isRippleEnabled,
+        setRippleEnabled: setRippleEnabled,
         selectAll: selectAll,
         selectNone: selectNone,
         selectInvert: selectInvert,
         selectByLayer: selectByLayer,
         setSavedSelection: setSavedSelection,
         setFilter: setFilter,
+        setFiltersBatch: setFiltersBatch,
         getFilters: getFilters
     };
 })();

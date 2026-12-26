@@ -36,16 +36,20 @@ if (anim == 0) {
     var sF = effect("Scale From")(1).value;
     var sT = effect("Scale To")(1).value;
     
-    // Read Link Mode (0=Linked, 1=Independent)
+    // Read Link Mode (0=Mirror/Linked, 1=Custom/Independent, 2=Continue)
     var linkMode = 0;
-    try { linkMode = effect("Scale Link Mode")(1).value; } catch(e) {}
+    try { linkMode = Math.round(effect("Scale Link Mode")(1).value); } catch(e) {}
     
     // Calculate OUT values based on link mode
     var outF = sT, outT = sF;
-    if (linkMode != 0) {
+    if (linkMode == 2) {
+        outF = sT;
+        outT = Math.max(0, 2 * sT - sF);
+    } else if (linkMode != 0) {
         try { outF = effect("Scale Out From")(1).value; } catch(e) {}
         try { outT = effect("Scale Out To")(1).value; } catch(e) {}
     }
+    var isContHandover = (linkMode == 0 || linkMode == 2 || Math.abs(outF - sT) < 1e-3);
     
     // Calculate current scale
     var sv = sT;
@@ -71,7 +75,11 @@ if (anim == 0) {
             } else if (hasOut && t >= outS && t <= outE) {
                 var dOutL = outE - outS;
                 var pOutL = (dOutL <= 0) ? 1 : Math.max(0, Math.min(1, (t - outS) / dOutL));
-                sv = outF + (outT - outF) * pOutL;
+                var lOutF = outF;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    lOutF = sF + (sT - sF) * Math.max(0, Math.min(1, (outS - inS) / (inE - inS)));
+                }
+                sv = lOutF + (outT - lOutF) * pOutL;
             } else if (hasOut && t > outE) {
                 sv = outT;
             } else if (t <= inE) {
@@ -85,11 +93,15 @@ if (anim == 0) {
             var tSettle = solveSettlingTime(k, c, m, v0);
             if (hasOut && t >= outS) {
                 var sOutF = outF;
-                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
+                if (isContHandover && outS >= inS && (outS - inS) < tSettle) {
                     sOutF = sF + (sT - sF) * solveSpring(outS - inS, k, c, m, v0);
                 }
                 var tauOut = t - outS;
-                if (tauOut < tSettle) {
+                // Broadcast zero-exit guard: prevent underdamped recoil ghost-flash after hitting 0%
+                var zeroExitStop = (outT <= 0 && sOutF > 0 && c > 1e-7) ? solveSpringFirstCross(k, c, m, v0) : Infinity;
+                if (tauOut >= zeroExitStop) {
+                    sv = outT;
+                } else if (tauOut < tSettle) {
                     var pOut = solveSpring(tauOut, k, c, m, v0);
                     sv = sOutF + (outT - sOutF) * pOut;
                 } else {
@@ -108,7 +120,6 @@ if (anim == 0) {
     } else {
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
-        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) {
             sv = sF;
         } else if (hasOut && t >= outS && t <= outE) {
@@ -116,10 +127,13 @@ if (anim == 0) {
             if (d <= 0) {
                 sv = outT;
             } else {
+                var eOutF = outF;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    eOutF = sF + (sT - sF) * applyEaseStrength((outS - inS) / (inE - inS), eT, eStr);
+                }
                 var rawP = (t - outS) / d;
-                var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * effStr;
-                sv = outF + (outT - outF) * p;
+                var p = applyEaseStrength(rawP, eT, eStr);
+                sv = eOutF + (outT - eOutF) * p;
             }
         } else if (hasOut && t > outE) {
             sv = outT;
@@ -129,8 +143,7 @@ if (anim == 0) {
                 sv = sT;
             } else {
                 var rawP = (t - inS) / d;
-                var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * effStr;
+                var p = applyEaseStrength(rawP, eT, eStr);
                 sv = sF + (sT - sF) * p;
             }
         }

@@ -109,7 +109,7 @@ TEXTORO.Panels.Mogrt = (function() {
         var el = document.getElementById(id);
         if (!el) return;
         var n = Number(val);
-        el.value = isFinite(n) ? Number(n.toFixed(2)) : 0;
+        el.value = isFinite(n) ? Number(n.toFixed(4)) : 0;
     }
 
     function getNumVal(id, fallback) {

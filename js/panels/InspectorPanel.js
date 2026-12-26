@@ -104,6 +104,7 @@ TEXTORO.Panels.Inspector = (function() {
         rot: 0,
         opacity: 0
     };
+    var _dirtyLinkModes = {};
     
     /**
      * Initialize Inspector Panel
@@ -183,37 +184,60 @@ TEXTORO.Panels.Inspector = (function() {
                     // Validate frame-gap on explicit commit/blur, not mid-keystroke
                 }
                 _forceChangedIds[id] = true;
-                // Mirror linked IN edits into OUT inputs immediately so OUT tab stays in sync
+                // Mirror or Continue linked IN edits into OUT inputs immediately so OUT tab stays in sync
                 if (motionLinkModes.pos === 0) {
                     if (id === 'inspMotionPosFromX') setValue('inspMotionPosOutToX', el.value);
                     else if (id === 'inspMotionPosFromY') setValue('inspMotionPosOutToY', el.value);
                     else if (id === 'inspMotionPosToX') setValue('inspMotionPosOutFromX', el.value);
                     else if (id === 'inspMotionPosToY') setValue('inspMotionPosOutFromY', el.value);
+                } else if (motionLinkModes.pos === 2 && id.indexOf('inspMotionPos') === 0 && id.indexOf('Out') === -1) {
+                    var pfx = parseFloat(getDom('inspMotionPosFromX') ? getDom('inspMotionPosFromX').value : 0) || 0;
+                    var pfy = parseFloat(getDom('inspMotionPosFromY') ? getDom('inspMotionPosFromY').value : 0) || 0;
+                    var ptx = parseFloat(getDom('inspMotionPosToX') ? getDom('inspMotionPosToX').value : 0) || 0;
+                    var pty = parseFloat(getDom('inspMotionPosToY') ? getDom('inspMotionPosToY').value : 0) || 0;
+                    setValue('inspMotionPosOutFromX', ptx); setValue('inspMotionPosOutFromY', pty);
+                    setValue('inspMotionPosOutToX', 2 * ptx - pfx); setValue('inspMotionPosOutToY', 2 * pty - pfy);
                 }
                 if (motionLinkModes.scale === 0) {
                     if (id === 'inspMotionScaleFrom') setValue('inspMotionScaleOutTo', el.value);
                     else if (id === 'inspMotionScaleTo') setValue('inspMotionScaleOutFrom', el.value);
+                } else if (motionLinkModes.scale === 2 && (id === 'inspMotionScaleFrom' || id === 'inspMotionScaleTo')) {
+                    var sf2 = parseFloat(getDom('inspMotionScaleFrom') ? getDom('inspMotionScaleFrom').value : 100) || 0;
+                    var st2 = parseFloat(getDom('inspMotionScaleTo') ? getDom('inspMotionScaleTo').value : 100) || 0;
+                    setValue('inspMotionScaleOutFrom', st2); setValue('inspMotionScaleOutTo', Math.max(0, 2 * st2 - sf2));
                 }
                 if (motionLinkModes.rot === 0) {
                     if (id === 'inspMotionRotFrom') setValue('inspMotionRotOutTo', el.value);
                     else if (id === 'inspMotionRotTo') setValue('inspMotionRotOutFrom', el.value);
+                } else if (motionLinkModes.rot === 2 && (id === 'inspMotionRotFrom' || id === 'inspMotionRotTo')) {
+                    var rf2 = parseFloat(getDom('inspMotionRotFrom') ? getDom('inspMotionRotFrom').value : 0) || 0;
+                    var rt2 = parseFloat(getDom('inspMotionRotTo') ? getDom('inspMotionRotTo').value : 0) || 0;
+                    setValue('inspMotionRotOutFrom', rt2); setValue('inspMotionRotOutTo', 2 * rt2 - rf2);
                 }
-                if (motionLinkModes.opacity === 0) {
+                if (motionLinkModes.opacity === 0 || motionLinkModes.opacity === 2) {
                     if (id === 'inspMotionOpacityFrom') setValue('inspMotionOpacityOutTo', el.value);
                     else if (id === 'inspMotionOpacityTo') setValue('inspMotionOpacityOutFrom', el.value);
                 }
-                // فك الربط تلقائياً عند تعديل أي حقل Motion OUT على طبقة مرتبطة (LinkMode == 0)
-                if (id.indexOf('inspMotionPosOut') === 0 && motionLinkModes.pos === 0) {
+                // فك الربط تلقائياً عند تعديل أي حقل Motion OUT على طبقة مرتبطة (LinkMode == 0 أو 2)
+                if (id.indexOf('inspMotionPosOut') === 0 && motionLinkModes.pos !== 1) {
                     motionLinkModes.pos = 1;
+                    _dirtyLinkModes.pos = true;
+                    syncInspectorLinkButtons();
                     ['inspMotionPosOutFromX', 'inspMotionPosOutFromY', 'inspMotionPosOutToX', 'inspMotionPosOutToY'].forEach(function(k) { _forceChangedIds[k] = true; });
-                } else if (id.indexOf('inspMotionScaleOut') === 0 && motionLinkModes.scale === 0) {
+                } else if (id.indexOf('inspMotionScaleOut') === 0 && motionLinkModes.scale !== 1) {
                     motionLinkModes.scale = 1;
+                    _dirtyLinkModes.scale = true;
+                    syncInspectorLinkButtons();
                     ['inspMotionScaleOutFrom', 'inspMotionScaleOutTo'].forEach(function(k) { _forceChangedIds[k] = true; });
-                } else if (id.indexOf('inspMotionRotOut') === 0 && motionLinkModes.rot === 0) {
+                } else if (id.indexOf('inspMotionRotOut') === 0 && motionLinkModes.rot !== 1) {
                     motionLinkModes.rot = 1;
+                    _dirtyLinkModes.rot = true;
+                    syncInspectorLinkButtons();
                     ['inspMotionRotOutFrom', 'inspMotionRotOutTo'].forEach(function(k) { _forceChangedIds[k] = true; });
-                } else if (id.indexOf('inspMotionOpacityOut') === 0 && motionLinkModes.opacity === 0) {
+                } else if (id.indexOf('inspMotionOpacityOut') === 0 && motionLinkModes.opacity !== 1) {
                     motionLinkModes.opacity = 1;
+                    _dirtyLinkModes.opacity = true;
+                    syncInspectorLinkButtons();
                     ['inspMotionOpacityOutFrom', 'inspMotionOpacityOutTo'].forEach(function(k) { _forceChangedIds[k] = true; });
                 }
                 if (debounceTimer) clearTimeout(debounceTimer);
@@ -363,7 +387,7 @@ TEXTORO.Panels.Inspector = (function() {
                     currentMotionSyncMode = sm;
                     updateMotionTimingLockUI(sm);
                     _forceChangedIds['inspMotionSyncMode'] = true;
-                    if (sm === 0 || sm === 2) {
+                    if (multiCount <= 1 && (sm === 0 || sm === 2)) {
                         ['inspMotionInStart', 'inspMotionInEnd', 'inspMotionOutStart', 'inspMotionOutEnd'].forEach(function(fid) {
                             _forceChangedIds[fid] = true;
                         });
@@ -443,6 +467,78 @@ TEXTORO.Panels.Inspector = (function() {
         if (btnSave) {
             btnSave.addEventListener('click', saveMotionPreset);
         }
+
+        // Inspector 3-State OUT Link Mode buttons
+        var linkBtnMap = [
+            { id: 'inspPosLinkBtn', ch: 'pos', allowCont: true },
+            { id: 'inspScaleLinkBtn', ch: 'scale', allowCont: true },
+            { id: 'inspRotLinkBtn', ch: 'rot', allowCont: true },
+            { id: 'inspOpacityLinkBtn', ch: 'opacity', allowCont: false }
+        ];
+        linkBtnMap.forEach(function(cfg) {
+            var b = getDom(cfg.id);
+            if (!b || b._txLinkBound) return;
+            b._txLinkBound = true;
+            b.addEventListener('click', function() {
+                var cur = motionLinkModes[cfg.ch] || 0;
+                var next = cfg.allowCont ? (cur === 0 ? 2 : (cur === 2 ? 1 : 0)) : (cur === 0 ? 1 : 0);
+                motionLinkModes[cfg.ch] = next;
+                _dirtyLinkModes[cfg.ch] = true;
+                syncInspectorLinkButtons();
+                // Preview updated computed OUT values when switching to Mirror (0) or Continue (2)
+                if (cfg.ch === 'pos' && next !== 1) {
+                    var fx = parseFloat(getDom('inspMotionPosFromX') ? getDom('inspMotionPosFromX').value : 0) || 0;
+                    var fy = parseFloat(getDom('inspMotionPosFromY') ? getDom('inspMotionPosFromY').value : 0) || 0;
+                    var tx = parseFloat(getDom('inspMotionPosToX') ? getDom('inspMotionPosToX').value : 0) || 0;
+                    var ty = parseFloat(getDom('inspMotionPosToY') ? getDom('inspMotionPosToY').value : 0) || 0;
+                    setValue('inspMotionPosOutFromX', tx); setValue('inspMotionPosOutFromY', ty);
+                    setValue('inspMotionPosOutToX', next === 2 ? (2 * tx - fx) : fx);
+                    setValue('inspMotionPosOutToY', next === 2 ? (2 * ty - fy) : fy);
+                } else if (cfg.ch === 'scale' && next !== 1) {
+                    var sf = parseFloat(getDom('inspMotionScaleFrom') ? getDom('inspMotionScaleFrom').value : 100) || 0;
+                    var st = parseFloat(getDom('inspMotionScaleTo') ? getDom('inspMotionScaleTo').value : 100) || 0;
+                    setValue('inspMotionScaleOutFrom', st);
+                    setValue('inspMotionScaleOutTo', next === 2 ? Math.max(0, 2 * st - sf) : sf);
+                } else if (cfg.ch === 'rot' && next !== 1) {
+                    var rf = parseFloat(getDom('inspMotionRotFrom') ? getDom('inspMotionRotFrom').value : 0) || 0;
+                    var rt = parseFloat(getDom('inspMotionRotTo') ? getDom('inspMotionRotTo').value : 0) || 0;
+                    setValue('inspMotionRotOutFrom', rt);
+                    setValue('inspMotionRotOutTo', next === 2 ? (2 * rt - rf) : rf);
+                } else if (cfg.ch === 'opacity' && next !== 1) {
+                    var of = parseFloat(getDom('inspMotionOpacityFrom') ? getDom('inspMotionOpacityFrom').value : 0) || 0;
+                    var ot = parseFloat(getDom('inspMotionOpacityTo') ? getDom('inspMotionOpacityTo').value : 100) || 0;
+                    setValue('inspMotionOpacityOutFrom', ot);
+                    setValue('inspMotionOpacityOutTo', of);
+                }
+                applyChanges();
+            });
+        });
+    }
+
+    function syncInspectorLinkButtons() {
+        var defs = [
+            { id: 'inspPosLinkBtn', ch: 'pos' },
+            { id: 'inspScaleLinkBtn', ch: 'scale' },
+            { id: 'inspRotLinkBtn', ch: 'rot' },
+            { id: 'inspOpacityLinkBtn', ch: 'opacity' }
+        ];
+        defs.forEach(function(d) {
+            var b = getDom(d.id);
+            if (!b) return;
+            var m = Math.round(motionLinkModes[d.ch] || 0);
+            b.setAttribute('data-mode', String(m));
+            b.classList.remove('mode-mirror', 'mode-continue', 'mode-custom');
+            if (m === 2) {
+                b.classList.add('mode-continue');
+                b.textContent = 'CONT';
+            } else if (m === 1) {
+                b.classList.add('mode-custom');
+                b.textContent = 'CUSTOM';
+            } else {
+                b.classList.add('mode-mirror');
+                b.textContent = 'MIRROR';
+            }
+        });
     }
     
     /**
@@ -510,6 +606,7 @@ TEXTORO.Panels.Inspector = (function() {
             
             _isPopulating = true;
             _forceChangedIds = {};
+            _dirtyLinkModes = {};
             try {
                 if (showQuickTC) {
                     setColor('inspStandaloneTextColor', data.textLayerColor || [1, 1, 1]);
@@ -565,6 +662,7 @@ TEXTORO.Panels.Inspector = (function() {
 
         _isPopulating = true;
         _forceChangedIds = {};
+        _dirtyLinkModes = {};
         try {
             populateTypewriter(TEXTORO.Defaults.typewriter);
             populateBox(TEXTORO.Defaults.box);
@@ -589,6 +687,7 @@ TEXTORO.Panels.Inspector = (function() {
         _targetCompId = null;
         _targetLayerIndex = null;
         _targetLayerName = null;
+        _dirtyLinkModes = {};
         var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
         var layerTypeEl = getDom('inspLayerType');
         var elEmpty = getDom('inspEmpty') || getDom('sogaEmpty');
@@ -807,10 +906,14 @@ TEXTORO.Panels.Inspector = (function() {
      * Populate Motion controls
      */
     function populateMotion(mt) {
-        setValue('inspMotionInStart', mt.inStart != null ? mt.inStart : 0);
-        setValue('inspMotionInEnd', mt.inEnd != null ? mt.inEnd : 0.8);
-        setValue('inspMotionOutStart', mt.outStart != null ? mt.outStart : -1);
-        setValue('inspMotionOutEnd', mt.outEnd != null ? mt.outEnd : -1);
+        var fmtSec = function(v, fb) {
+            if (v === null || v === undefined || !isFinite(Number(v))) return fb;
+            return Number(Number(v).toFixed(4));
+        };
+        setValue('inspMotionInStart', fmtSec(mt.inStart, 0));
+        setValue('inspMotionInEnd', fmtSec(mt.inEnd, 0.8));
+        setValue('inspMotionOutStart', fmtSec(mt.outStart, -1));
+        setValue('inspMotionOutEnd', fmtSec(mt.outEnd, -1));
         currentMotionSyncMode = (mt.syncMode != null) ? mt.syncMode : 1;
         setValue('inspMotionSyncMode', currentMotionSyncMode);
         updateMotionTimingLockUI(currentMotionSyncMode);
@@ -823,12 +926,12 @@ TEXTORO.Panels.Inspector = (function() {
         setValue('inspMotionPosToY', mt.posToY || 0);
         
         // Position OUT
-        motionLinkModes.pos = (mt.posLinkMode != null) ? mt.posLinkMode : 0;
+        motionLinkModes.pos = (mt.posLinkMode != null) ? Math.round(mt.posLinkMode) : 0;
         var posLinkMode = motionLinkModes.pos;
-        setValue('inspMotionPosOutFromX', posLinkMode === 0 ? (mt.posToX || 0) : (mt.posOutFromX || 0));
-        setValue('inspMotionPosOutFromY', posLinkMode === 0 ? (mt.posToY || 0) : (mt.posOutFromY || 0));
-        setValue('inspMotionPosOutToX', posLinkMode === 0 ? (mt.posFromX || 0) : (mt.posOutToX || 0));
-        setValue('inspMotionPosOutToY', posLinkMode === 0 ? (mt.posFromY || 0) : (mt.posOutToY || 0));
+        setValue('inspMotionPosOutFromX', posLinkMode === 1 ? (mt.posOutFromX || 0) : (mt.posToX || 0));
+        setValue('inspMotionPosOutFromY', posLinkMode === 1 ? (mt.posOutFromY || 0) : (mt.posToY || 0));
+        setValue('inspMotionPosOutToX', posLinkMode === 1 ? (mt.posOutToX || 0) : (posLinkMode === 2 ? (2 * (mt.posToX || 0) - (mt.posFromX || 0)) : (mt.posFromX || 0)));
+        setValue('inspMotionPosOutToY', posLinkMode === 1 ? (mt.posOutToY || 0) : (posLinkMode === 2 ? (2 * (mt.posToY || 0) - (mt.posFromY || 0)) : (mt.posFromY || 0)));
         
         // Scale IN
         setChecked('inspMotionScaleEnable', mt.animateScale || false);
@@ -836,10 +939,12 @@ TEXTORO.Panels.Inspector = (function() {
         setValue('inspMotionScaleTo', mt.scaleTo != null ? mt.scaleTo : 100);
         
         // Scale OUT
-        motionLinkModes.scale = (mt.scaleLinkMode != null) ? mt.scaleLinkMode : 0;
+        motionLinkModes.scale = (mt.scaleLinkMode != null) ? Math.round(mt.scaleLinkMode) : 0;
         var scaleLinkMode = motionLinkModes.scale;
-        setValue('inspMotionScaleOutFrom', scaleLinkMode === 0 ? (mt.scaleTo != null ? mt.scaleTo : 100) : (mt.scaleOutFrom != null ? mt.scaleOutFrom : 100));
-        setValue('inspMotionScaleOutTo', scaleLinkMode === 0 ? (mt.scaleFrom != null ? mt.scaleFrom : 100) : (mt.scaleOutTo != null ? mt.scaleOutTo : 100));
+        var sFVal = (mt.scaleFrom != null) ? mt.scaleFrom : 100;
+        var sTVal = (mt.scaleTo != null) ? mt.scaleTo : 100;
+        setValue('inspMotionScaleOutFrom', scaleLinkMode === 1 ? (mt.scaleOutFrom != null ? mt.scaleOutFrom : 100) : sTVal);
+        setValue('inspMotionScaleOutTo', scaleLinkMode === 1 ? (mt.scaleOutTo != null ? mt.scaleOutTo : 100) : (scaleLinkMode === 2 ? Math.max(0, 2 * sTVal - sFVal) : sFVal));
         
         // Rotation IN
         setChecked('inspMotionRotEnable', mt.animateRotation || false);
@@ -847,10 +952,10 @@ TEXTORO.Panels.Inspector = (function() {
         setValue('inspMotionRotTo', mt.rotTo || 0);
         
         // Rotation OUT
-        motionLinkModes.rot = (mt.rotLinkMode != null) ? mt.rotLinkMode : 0;
+        motionLinkModes.rot = (mt.rotLinkMode != null) ? Math.round(mt.rotLinkMode) : 0;
         var rotLinkMode = motionLinkModes.rot;
-        setValue('inspMotionRotOutFrom', rotLinkMode === 0 ? (mt.rotTo || 0) : (mt.rotOutFrom || 0));
-        setValue('inspMotionRotOutTo', rotLinkMode === 0 ? (mt.rotFrom || 0) : (mt.rotOutTo || 0));
+        setValue('inspMotionRotOutFrom', rotLinkMode === 1 ? (mt.rotOutFrom || 0) : (mt.rotTo || 0));
+        setValue('inspMotionRotOutTo', rotLinkMode === 1 ? (mt.rotOutTo || 0) : (rotLinkMode === 2 ? (2 * (mt.rotTo || 0) - (mt.rotFrom || 0)) : (mt.rotFrom || 0)));
         
         // Opacity IN
         setChecked('inspMotionOpacityEnable', mt.animateOpacity || false);
@@ -858,10 +963,11 @@ TEXTORO.Panels.Inspector = (function() {
         setValue('inspMotionOpacityTo', mt.opacityTo != null ? mt.opacityTo : 100);
         
         // Opacity OUT
-        motionLinkModes.opacity = (mt.opacityLinkMode != null) ? mt.opacityLinkMode : 0;
+        motionLinkModes.opacity = (mt.opacityLinkMode != null) ? Math.round(mt.opacityLinkMode) : 0;
         var opacityLinkMode = motionLinkModes.opacity;
-        setValue('inspMotionOpacityOutFrom', opacityLinkMode === 0 ? (mt.opacityTo != null ? mt.opacityTo : 100) : (mt.opacityOutFrom != null ? mt.opacityOutFrom : 100));
-        setValue('inspMotionOpacityOutTo', opacityLinkMode === 0 ? (mt.opacityFrom != null ? mt.opacityFrom : 0) : (mt.opacityOutTo != null ? mt.opacityOutTo : 0));
+        setValue('inspMotionOpacityOutFrom', opacityLinkMode === 1 ? (mt.opacityOutFrom != null ? mt.opacityOutFrom : 100) : (mt.opacityTo != null ? mt.opacityTo : 100));
+        setValue('inspMotionOpacityOutTo', opacityLinkMode === 1 ? (mt.opacityOutTo != null ? mt.opacityOutTo : 0) : (mt.opacityFrom != null ? mt.opacityFrom : 0));
+        syncInspectorLinkButtons();
         
         // Easing & Physics
         var eType = mt.easingType != null ? mt.easingType : 1;
@@ -943,12 +1049,18 @@ TEXTORO.Panels.Inspector = (function() {
                 var id = ids[key];
                 if (id && !fieldChanged(id)) delete opts[section][key];
             });
+            if (section === 'motion') {
+                if (!_dirtyLinkModes.pos) delete opts.motion.posLinkMode;
+                if (!_dirtyLinkModes.scale) delete opts.motion.scaleLinkMode;
+                if (!_dirtyLinkModes.rot) delete opts.motion.rotLinkMode;
+                if (!_dirtyLinkModes.opacity) delete opts.motion.opacityLinkMode;
+            }
         });
 
         ['typewriter', 'box', 'motion'].forEach(function(section) {
             if (!opts[section]) return;
             var metaKeys = (section === 'motion')
-                ? ['posLinkMode', 'scaleLinkMode', 'rotLinkMode', 'opacityLinkMode', 'usePhysics', 'outEnable']
+                ? ['usePhysics', 'outEnable']
                 : ['use4Corners'];
             var real = Object.keys(opts[section]).filter(function(k) {
                 return metaKeys.indexOf(k) === -1 && opts[section][k] !== null && opts[section][k] !== undefined;
@@ -1082,7 +1194,9 @@ TEXTORO.Panels.Inspector = (function() {
         var stFsSentEl = getDom('inspStandaloneFontSize');
         var sentStandaloneFs = stFsSentEl ? (parseFloat(stFsSentEl.value) || 0) : null;
         var sentForced = _forceChangedIds;
+        var sentDirtyLinks = _dirtyLinkModes;
         _forceChangedIds = {};
+        _dirtyLinkModes = {};
         if (!opts.typewriter && !opts.box && !opts.motion) {
             TEXTORO.log('No changed fields to apply');
             return;
@@ -1139,6 +1253,11 @@ TEXTORO.Panels.Inspector = (function() {
                 for (var fk in sentForced) {
                     if (Object.prototype.hasOwnProperty.call(sentForced, fk)) {
                         _forceChangedIds[fk] = sentForced[fk];
+                    }
+                }
+                for (var dlk in sentDirtyLinks) {
+                    if (Object.prototype.hasOwnProperty.call(sentDirtyLinks, dlk)) {
+                        _dirtyLinkModes[dlk] = sentDirtyLinks[dlk];
                     }
                 }
                 TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
@@ -1237,6 +1356,8 @@ TEXTORO.Panels.Inspector = (function() {
                 var presetData = {
                     category: 'motion',
                     name: name,
+                    faIcon: 'ph-bold ph-wave-sine',
+                    inLibrary: true,
                     values: values
                 };
                 

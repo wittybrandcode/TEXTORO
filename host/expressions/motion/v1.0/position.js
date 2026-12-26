@@ -38,18 +38,22 @@ if (anim == 0) {
     var tX = effect("Pos To X")(1).value;
     var tY = effect("Pos To Y")(1).value;
     
-    // Read Link Mode (0=Linked, 1=Independent)
+    // Read Link Mode (0=Mirror/Linked, 1=Custom/Independent, 2=Continue)
     var linkMode = 0;
-    try { linkMode = effect("Pos Link Mode")(1).value; } catch(e) {}
+    try { linkMode = Math.round(effect("Pos Link Mode")(1).value); } catch(e) {}
     
     // Calculate OUT values based on link mode
     var outFX = tX, outFY = tY, outTX = fX, outTY = fY;
-    if (linkMode != 0) {
+    if (linkMode == 2) {
+        outFX = tX; outFY = tY;
+        outTX = 2 * tX - fX; outTY = 2 * tY - fY;
+    } else if (linkMode != 0) {
         try { outFX = effect("Pos Out From X")(1).value; } catch(e) {}
         try { outFY = effect("Pos Out From Y")(1).value; } catch(e) {}
         try { outTX = effect("Pos Out To X")(1).value; } catch(e) {}
         try { outTY = effect("Pos Out To Y")(1).value; } catch(e) {}
     }
+    var isContHandover = (linkMode == 0 || linkMode == 2 || (Math.abs(outFX - tX) < 1e-3 && Math.abs(outFY - tY) < 1e-3));
     
     // Calculate current offset
     var oX = tX, oY = tY;
@@ -75,8 +79,13 @@ if (anim == 0) {
             } else if (hasOut && t >= outS && t <= outE) {
                 var dOutL = outE - outS;
                 var pOutL = (dOutL <= 0) ? 1 : Math.max(0, Math.min(1, (t - outS) / dOutL));
-                oX = outFX + (outTX - outFX) * pOutL;
-                oY = outFY + (outTY - outFY) * pOutL;
+                var lOutFX = outFX, lOutFY = outFY;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    var pLH = Math.max(0, Math.min(1, (outS - inS) / (inE - inS)));
+                    lOutFX = fX + (tX - fX) * pLH; lOutFY = fY + (tY - fY) * pLH;
+                }
+                oX = lOutFX + (outTX - lOutFX) * pOutL;
+                oY = lOutFY + (outTY - lOutFY) * pOutL;
             } else if (hasOut && t > outE) {
                 oX = outTX; oY = outTY;
             } else if (t <= inE) {
@@ -93,7 +102,7 @@ if (anim == 0) {
             // OUT animation takes precedence if active
             if (hasOut && t >= outS) {
                 var sOutFX = outFX, sOutFY = outFY;
-                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
+                if (isContHandover && outS >= inS && (outS - inS) < tSettle) {
                     var pH = solveSpring(outS - inS, k, c, m, v0);
                     sOutFX = fX + (tX - fX) * pH;
                     sOutFY = fY + (tY - fY) * pH;
@@ -122,10 +131,9 @@ if (anim == 0) {
             }
         }
     } else {
-        // Standard legacy easing (eT 0-5) with Motion Easing Strength blend
+        // Standard easing (eT 0-5) with monotonic power-scaled Easing Strength
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
-        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) {
             oX = fX;
             oY = fY;
@@ -135,11 +143,15 @@ if (anim == 0) {
                 oX = outTX;
                 oY = outTY;
             } else {
+                var eOutFX = outFX, eOutFY = outFY;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    var pEH = applyEaseStrength((outS - inS) / (inE - inS), eT, eStr);
+                    eOutFX = fX + (tX - fX) * pEH; eOutFY = fY + (tY - fY) * pEH;
+                }
                 var rawP = (t - outS) / d;
-                var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * effStr;
-                oX = outFX + (outTX - outFX) * p;
-                oY = outFY + (outTY - outFY) * p;
+                var p = applyEaseStrength(rawP, eT, eStr);
+                oX = eOutFX + (outTX - eOutFX) * p;
+                oY = eOutFY + (outTY - eOutFY) * p;
             }
         } else if (hasOut && t > outE) {
             oX = outTX;
@@ -151,8 +163,7 @@ if (anim == 0) {
                 oY = tY;
             } else {
                 var rawP = (t - inS) / d;
-                var eased = easeVal(rawP, eT);
-                var p = rawP + (eased - rawP) * effStr;
+                var p = applyEaseStrength(rawP, eT, eStr);
                 oX = fX + (tX - fX) * p;
                 oY = fY + (tY - fY) * p;
             }

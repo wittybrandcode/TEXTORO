@@ -168,12 +168,13 @@
     "Motion Out Start": {
       "type": "slider",
       "default": -1,
-      "min": -1,
+      "min": -2,
+      "uiMin": 0,
       "max": 3600,
       "unit": "seconds",
       "group": "timing",
-      "description": "بداية حركة الخروج (-1 = معطل)",
-      "descriptionEn": "Motion out start time (-1 = disabled)",
+      "description": "بداية حركة الخروج (-1 = معطل، -2 = تعطيل صريح مع مزامنة النص)",
+      "descriptionEn": "Motion out start time (-1 = disabled, -2 = explicit OUT disable in Text Sync)",
       "expressionRef": "effect(\"Motion Out Start\")(\"Slider\").value",
       "usedInExpressions": [
         "motion/position",
@@ -188,7 +189,8 @@
     "Motion Out End": {
       "type": "slider",
       "default": -1,
-      "min": -1,
+      "min": -2,
+      "uiMin": 0,
       "max": 3600,
       "unit": "seconds",
       "group": "timing",
@@ -306,11 +308,13 @@
       "default": 0,
       "values": [
         0,
-        1
+        1,
+        2
       ],
       "valueLabels": {
-        "0": "Linked (عكس IN)",
-        "1": "Independent (مستقل)"
+        "0": "Mirror (عكس IN)",
+        "1": "Custom (مستقل)",
+        "2": "Continue (استمرار الاتجاه)"
       },
       "group": "positionOut",
       "description": "وضع ربط الخروج",
@@ -320,7 +324,7 @@
         "motion/position"
       ],
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "Pos Out From X": {
       "type": "slider",
@@ -420,11 +424,13 @@
       "default": 0,
       "values": [
         0,
-        1
+        1,
+        2
       ],
       "valueLabels": {
-        "0": "Linked",
-        "1": "Independent"
+        "0": "Mirror",
+        "1": "Custom",
+        "2": "Continue"
       },
       "group": "scaleOut",
       "expressionRef": "effect(\"Scale Link Mode\")(\"Slider\").value",
@@ -432,7 +438,7 @@
         "motion/scale"
       ],
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "Scale Out From": {
       "type": "slider",
@@ -504,11 +510,13 @@
       "default": 0,
       "values": [
         0,
-        1
+        1,
+        2
       ],
       "valueLabels": {
-        "0": "Linked",
-        "1": "Independent"
+        "0": "Mirror",
+        "1": "Custom",
+        "2": "Continue"
       },
       "group": "rotationOut",
       "expressionRef": "effect(\"Rot Link Mode\")(\"Slider\").value",
@@ -516,7 +524,7 @@
         "motion/rotation"
       ],
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "Rot Out From": {
       "type": "slider",
@@ -588,11 +596,13 @@
       "default": 0,
       "values": [
         0,
-        1
+        1,
+        2
       ],
       "valueLabels": {
-        "0": "Linked",
-        "1": "Independent"
+        "0": "Mirror",
+        "1": "Custom",
+        "2": "Continue"
       },
       "group": "opacityOut",
       "expressionRef": "effect(\"Opacity Link Mode\")(\"Slider\").value",
@@ -600,7 +610,7 @@
         "motion/opacity"
       ],
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "Opacity Out From": {
       "type": "slider",
@@ -753,13 +763,13 @@
   "sharedCode": {
     "easing": {
       "currentConstant": "EASE_VAL_CODE",
-      "description": "دالة easeVal - 8 أنواع تسهيل وفيزياء",
-      "code": "function easeVal(p,eT){if(eT==0)return p;if(eT==1)return 1-Math.pow(1-p,2);if(eT==2)return Math.pow(p,2);if(eT==3)return p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;if(eT==4){var n=7.5625,d=2.75;if(p<1/d)return n*p*p;if(p<2/d)return n*(p-=1.5/d)*p+0.75;if(p<2.5/d)return n*(p-=2.25/d)*p+0.9375;return n*(p-=2.625/d)*p+0.984375;}if(eT==5)return p<=0?0:p>=1?1:Math.pow(2,-10*p)*Math.sin((p*10-0.75)*2.094)+1;if(eT==6)return p<=0?0:p>=1?1:1-Math.exp(-6.91*p)*(Math.cos(9.213*p)+0.75*Math.sin(9.213*p));if(eT==7)return p<=0?0:p>=1?1:1-Math.exp(-4.5*p)*(Math.cos(14.5*p)+0.4*Math.sin(14.5*p));return p;}"
+      "sourceFile": "host/expressions/shared/easing.js",
+      "description": "Canonical easing & analytical spring ODE kernel (easeVal, applyEaseStrength, solveSpring, solveSettlingTime, solveSpringFirstCross)"
     },
     "timing": {
       "currentConstant": "TIMING_SYNC_CODE",
-      "description": "كود قراءة التوقيت من Controllers و Markers (يدعم IN/OUT و M_*)",
-      "code": "var inS=effect(\"Motion In Start\")(1).value;var inE=effect(\"Motion In End\")(1).value;var outS=effect(\"Motion Out Start\")(1).value;var outE=effect(\"Motion Out End\")(1).value;var syncMode=0;try{syncMode=Math.round(effect(\"Motion Sync Mode\")(1).value);}catch(e){}if((syncMode==1||syncMode==2)&&thisLayer.marker.numKeys>0){var m=thisLayer.marker,hasInM=false,hasOutM=false;for(var i=1;i<=m.numKeys;i++){var c=m.key(i).comment,mt=m.key(i).time-inPoint;if(syncMode==2){if(c==\"M_IN_START\"){inS=mt;hasInM=true;}else if(c==\"M_IN_END\"){inE=mt;hasInM=true;}else if(c==\"M_OUT_START\"){outS=mt;hasOutM=true;}else if(c==\"M_OUT_END\"){outE=mt;hasOutM=true;}}else{if(c==\"IN_START\"){inS=mt;hasInM=true;}else if(c==\"IN_END\"){inE=mt;hasInM=true;}else if(c==\"OUT_START\"){outS=mt;hasOutM=true;}else if(c==\"OUT_END\"){outE=mt;hasOutM=true;}}}if(hasInM&&!hasOutM){outS=-1;outE=-1;}}var eT=effect(\"Motion Easing Type\")(1).value;var t=time-inPoint;"
+      "sourceFile": "host/expressions/shared/timing.js",
+      "description": "Authoritative timing & marker sync code (supports IN/OUT, M_*, explicitOutDisabled <= -2, and OUT-only markers)"
     }
   },
   "transformProperties": {

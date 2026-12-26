@@ -551,3 +551,113 @@
     }
 }
 
+/* Markers Phase Bar (IN | HOLD | OUT visual timeline summary for active layer) */
+.markers-phase-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    padding: 5px 7px !important;
+    margin-bottom: 6px !important;
+    background: #12121a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-sizing: border-box !important;
+}
+
+.markers-phase-track {
+    display: flex !important;
+    width: 100% !important;
+    height: 5px !important;
+    background: #1c1c28 !important;
+    overflow: hidden !important;
+    gap: 1px !important;
+}
+
+.markers-phase-seg {
+    height: 100% !important;
+    min-width: 2px !important;
+}
+
+.markers-phase-seg.seg-in { background: #10b981 !important; }
+.markers-phase-seg.seg-hold { background: #475569 !important; }
+.markers-phase-seg.seg-out { background: #ef4444 !important; }
+
+.markers-phase-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    font-size: 9px !important;
+    font-family: monospace !important;
+    color: #94a3b8 !important;
+    flex-wrap: wrap !important;
+}
+
+.markers-phase-tag {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    font-weight: 700 !important;
+}
+
+.markers-phase-tag.tag-in { color: #10b981 !important; }
+.markers-phase-tag.tag-hold { color: #cbd5e1 !important; }
+.markers-phase-tag.tag-out { color: #f87171 !important; }
+.markers-phase-tag.tag-warn { color: #f59e0b !important; }
+
+/* Markers List Footer Actions (FIX + RIPPLE) */
+.markers-list-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+/* Ripple Mode Toggle Pill */
+.markers-ripple-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    height: 22px !important;
+    padding: 0 7px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0 !important;
+    color: #94a3b8 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.markers-ripple-toggle i {
+    font-size: 12px !important;
+    line-height: 1 !important;
+}
+
+.markers-ripple-toggle:hover {
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #e2e8f0 !important;
+}
+
+.markers-ripple-toggle.active {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+/* Inline Time Cell Editor */
+.markers-inline-time {
+    width: 58px !important;
+    height: 18px !important;
+    padding: 0 3px !important;
+    background: #0d0d14 !important;
+    border: 1px solid #10b981 !important;
+    border-radius: 0 !important;
+    color: #ffffff !important;
+    font-family: monospace !important;
+    font-size: 10px !important;
+    text-align: right !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+}
+

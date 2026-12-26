@@ -388,8 +388,11 @@ function applyTypewriterMulti(optsJSON) {
             
             if (hasBlinkStart) {
                 layerOpts.blinkStart = baseBlinkStart + (appliedTwCount * stagger);
-            } else if (layerOpts.inStart < 1.04) {
-                layerOpts.blinkStart = Math.max(0, layerOpts.inStart - 0.25);
+            } else {
+                var fStepMl = (typeof txGetCompFrameStep === "function") ? txGetCompFrameStep(comp) : (comp.frameDuration || (1 / 25));
+                if (layerOpts.inStart < 1 + fStepMl) {
+                    layerOpts.blinkStart = Math.max(0, layerOpts.inStart - Math.max(fStepMl, 0.25));
+                }
             }
             if (hasBlinkEnd) layerOpts.blinkEnd = baseBlinkEnd + (appliedTwCount * stagger);
             

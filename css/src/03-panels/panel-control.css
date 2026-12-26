@@ -229,3 +229,41 @@
     flex-direction: column;
     gap: 6px;
 }
+
+/* Inspector 3-State OUT Link Mode Badge Button */
+.insp-link-mode-btn {
+    height: 17px !important;
+    padding: 0 6px !important;
+    background: #161622 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 0 !important;
+    color: #94a3b8 !important;
+    font-size: 8px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    cursor: pointer !important;
+    line-height: 1 !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.insp-link-mode-btn.mode-mirror {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    color: #34d399 !important;
+    background: rgba(16, 185, 129, 0.1) !important;
+}
+
+.insp-link-mode-btn.mode-continue {
+    border-color: rgba(139, 92, 246, 0.55) !important;
+    color: #c4b5fd !important;
+    background: rgba(139, 92, 246, 0.14) !important;
+}
+
+.insp-link-mode-btn.mode-custom {
+    border-color: rgba(245, 158, 11, 0.55) !important;
+    color: #fbbf24 !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+}
+
+.insp-link-mode-btn:hover {
+    filter: brightness(1.15) !important;
+}

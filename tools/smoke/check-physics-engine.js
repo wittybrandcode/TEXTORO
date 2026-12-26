@@ -121,7 +121,7 @@ assert(!isNaN(solveSpring(0.5, -50, -10, -2, 0)), 'Negative params guard prevent
     }
 })();
 
-// Test 6c: Independent RK4 Integrator + Step-Size Convergence (dt = 1e-3, 1e-4, 1e-5) + Critical Continuity + Zero Teleport + PhysicsVisualizer Parity
+// Test 6c: Independent RK4 Integrator + Step-Size Convergence (dt = 1e-3, 1e-4, 1e-5) + Critical Continuity + Zero Teleport + Canonical Kernel Parity
 (function testRK4AndContinuityAndVisualizer() {
     function rk4Spring(tTarget, k, c, m, v0, dt) {
         let y = 0, v = v0;
@@ -179,26 +179,11 @@ assert(!isNaN(solveSpring(0.5, -50, -10, -2, 0)), 'Negative params guard prevent
     const expectedExt = 1 - Math.exp(-0.001); // exact slow root r1 ~ -k/c = -0.001
     assert(Math.abs(yExt - expectedExt) < 1e-8, `High-zeta (5000) rationalized root avoids cancellation (err=${Math.abs(yExt - expectedExt).toExponential(2)})`);
 
-    // PhysicsVisualizer.js exact parity with shared/easing.js across Strength != 100% and c = 0
-    const pvSrc = fs.readFileSync(path.join(ROOT, 'js', 'ui', 'PhysicsVisualizer.js'), 'utf8');
-    const pvWin = {};
-    const pvSb = { window: pvWin, document: { getElementById: () => null, querySelectorAll: () => [] }, TEXTORO: { UI: {} } };
-    vm.runInNewContext(easingCode, pvWin);
-    pvSb.window = pvWin;
-    vm.runInNewContext(pvSrc, pvSb);
-    const PV = pvSb.TEXTORO.UI.PhysicsVisualizer;
-    for (const [k, c, m, boost, str, t] of [
-        [180, 18, 1, 50, 100, 0.25],
-        [180, 18, 1, 50, 160, 0.25],
-        [180, 18, 1, 50, 50, 0.25],
-        [180, 0, 1, 0, 120, 0.4],
-        [0.1, 100, 0.001, 0, 100, 1.0]
-    ]) {
-        const s = str / 100;
-        const ref = solveSpring(t, k * s * s, c * s, m, (boost / 100) * s);
-        const got = PV.solveSpring(t, k, c, m, boost, str);
-        assert(Math.abs(got - ref) < 1e-9, `PhysicsVisualizer matches AE runtime kernel (str=${str}%, c=${c}, err=${Math.abs(got - ref).toExponential(2)})`);
-    }
+    // Verify PresetsPanel consumes canonical shared/easing.js directly and retired duplicate files are absent
+    const presetsSrc = fs.readFileSync(path.join(ROOT, 'js', 'panels', 'PresetsPanel.js'), 'utf8');
+    assert(presetsSrc.includes('window.solveSpring') && presetsSrc.includes('window.solveSettlingTime'),
+        'PresetsPanel delegates spring evaluation directly to canonical shared/easing.js');
+    assert(!fs.existsSync(path.join(ROOT, 'js', 'ui', 'PhysicsVisualizer.js')), 'Retired simulation-only js/ui/PhysicsVisualizer.js removed');
     assert(!fs.existsSync(path.join(ROOT, 'host', 'expressions', 'physics', 'spring.js')), 'Dead duplicate host/expressions/physics/spring.js retired');
 })();
 

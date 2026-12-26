@@ -1464,12 +1464,37 @@ function txGetMarkerSafeStep(layer) {
 }
 
 /**
+ * استنساخ خصائص MarkerValue المخصّصة (label / duration / chapter / url / frameTarget / cuePointName / protectedRegion)
+ * حتى لا تضيع بيانات المستخدم عند تحديث توقيت الماركر
+ */
+function txCloneOrCreateMarkerValue(existingVal, comment, defaultLabel) {
+    var mv = new MarkerValue(comment);
+    if (existingVal) {
+        try { if (existingVal.duration !== undefined) mv.duration = existingVal.duration; } catch (_eD) {}
+        try { if (existingVal.chapter !== undefined) mv.chapter = existingVal.chapter; } catch (_eCh) {}
+        try { if (existingVal.url !== undefined) mv.url = existingVal.url; } catch (_eU) {}
+        try { if (existingVal.frameTarget !== undefined) mv.frameTarget = existingVal.frameTarget; } catch (_eFt) {}
+        try { if (existingVal.cuePointName !== undefined) mv.cuePointName = existingVal.cuePointName; } catch (_eCp) {}
+        try { if (existingVal.protectedRegion !== undefined) mv.protectedRegion = existingVal.protectedRegion; } catch (_ePr) {}
+        try {
+            if (existingVal.label !== undefined && existingVal.label !== null) mv.label = existingVal.label;
+            else if (defaultLabel !== undefined) mv.label = defaultLabel;
+        } catch (_eLb) {
+            if (defaultLabel !== undefined) { try { mv.label = defaultLabel; } catch (_eLb2) {} }
+        }
+    } else if (defaultLabel !== undefined) {
+        try { mv.label = defaultLabel; } catch (_eLb3) {}
+    }
+    return mv;
+}
+
+/**
  * كتابة Marker بأمان تمنع استبداله أو تراكبه داخل نفس الفريم (tol = 0.5 * comp.frameDuration)
  */
 function txSetMarkerSafe(markers, absTime, markerVal, layerRef) {
     if (!markers || !markerVal) return;
     var hasRealFd = false;
-    var step = 1 / 24;
+    var step = 1 / 25;
     try {
         if (layerRef && layerRef.containingComp && layerRef.containingComp.frameDuration) {
             var rfd = Number(layerRef.containingComp.frameDuration);
@@ -1483,7 +1508,7 @@ function txSetMarkerSafe(markers, absTime, markerVal, layerRef) {
         t = k * step;
     }
     var tol = step * 0.5;
-    for (var attempt = 0; attempt < 120; attempt++) {
+    for (var attempt = 0; attempt < 500; attempt++) {
         var collision = false;
         for (var i = 1; i <= markers.numKeys; i++) {
             if (Math.abs(markers.keyTime(i) - t) < tol) {
@@ -1504,15 +1529,16 @@ function txSetMarkerSafe(markers, absTime, markerVal, layerRef) {
 }
 
 /**
- * كتابة موحّدة وآمنة للماركرز مع عزل نطاق كل نظام (Text vs Blink vs Motion)
+ * كتابة موحّدة وآمنة للماركرز مع عزل نطاق كل نظام (Text vs Blink vs Motion) وحفظ MarkerValue
  * @param {Layer} layer
  * @param {Object} opts - { timing, prefix, includeBlink, clearBlink }
+ * @returns {Object|null} الأزمنة النسبية الفعلية بعد حل التصادمات
  */
 function txWriteLayerMarkers(layer, opts) {
-    if (!layer) return;
+    if (!layer) return null;
     opts = opts || {};
     var markers = layer.property("ADBE Marker");
-    if (!markers) return;
+    if (!markers) return null;
 
     var pfx = opts.prefix || "";
     var isMotionScope = (pfx === "M_");
@@ -1523,41 +1549,53 @@ function txWriteLayerMarkers(layer, opts) {
     if (!isMotionScope && (opts.includeBlink || opts.clearBlink)) {
         clearList.push("BLINK_START", "BLINK_END");
     }
+
+    // حفظ خصائص MarkerValue الموجودة قبل الإزالة
+    var preserved = {};
+    for (var pi = 1; pi <= markers.numKeys; pi++) {
+        try {
+            var pVal = markers.keyValue(pi);
+            if (pVal && pVal.comment) preserved[pVal.comment] = pVal;
+        } catch (_ePres) {}
+    }
+
     removeMarkers(markers, clearList);
 
     var inLabel = isMotionScope ? 10 : 3;
     var outLabel = isMotionScope ? 11 : 1;
     var blinkLabel = 9;
+    var placed = { inStart: null, inEnd: null, outStart: null, outEnd: null, blinkStart: null, blinkEnd: null };
 
     if (!isMotionScope && opts.includeBlink) {
-        var mBlinkS = new MarkerValue("BLINK_START");
-        mBlinkS.label = blinkLabel;
-        txSetMarkerSafe(markers, inPt + t.blinkStart, mBlinkS, layer);
+        var mBlinkS = txCloneOrCreateMarkerValue(preserved["BLINK_START"], "BLINK_START", blinkLabel);
+        var absBS = txSetMarkerSafe(markers, inPt + t.blinkStart, mBlinkS, layer);
+        if (absBS !== undefined) placed.blinkStart = absBS - inPt;
     }
 
-    var mInS = new MarkerValue(pfx + "IN_START");
-    mInS.label = inLabel;
-    txSetMarkerSafe(markers, inPt + t.inStart, mInS, layer);
+    var mInS = txCloneOrCreateMarkerValue(preserved[pfx + "IN_START"], pfx + "IN_START", inLabel);
+    var absIS = txSetMarkerSafe(markers, inPt + t.inStart, mInS, layer);
+    if (absIS !== undefined) placed.inStart = absIS - inPt;
 
-    var mInE = new MarkerValue(pfx + "IN_END");
-    mInE.label = inLabel;
-    txSetMarkerSafe(markers, inPt + t.inEnd, mInE, layer);
+    var mInE = txCloneOrCreateMarkerValue(preserved[pfx + "IN_END"], pfx + "IN_END", inLabel);
+    var absIE = txSetMarkerSafe(markers, inPt + t.inEnd, mInE, layer);
+    if (absIE !== undefined) placed.inEnd = absIE - inPt;
 
     if (!t.noOut && t.outStart >= 0 && t.outEnd >= 0) {
-        var mOutS = new MarkerValue(pfx + "OUT_START");
-        mOutS.label = outLabel;
-        txSetMarkerSafe(markers, inPt + t.outStart, mOutS, layer);
+        var mOutS = txCloneOrCreateMarkerValue(preserved[pfx + "OUT_START"], pfx + "OUT_START", outLabel);
+        var absOS = txSetMarkerSafe(markers, inPt + t.outStart, mOutS, layer);
+        if (absOS !== undefined) placed.outStart = absOS - inPt;
 
-        var mOutE = new MarkerValue(pfx + "OUT_END");
-        mOutE.label = outLabel;
-        txSetMarkerSafe(markers, inPt + t.outEnd, mOutE, layer);
+        var mOutE = txCloneOrCreateMarkerValue(preserved[pfx + "OUT_END"], pfx + "OUT_END", outLabel);
+        var absOE = txSetMarkerSafe(markers, inPt + t.outEnd, mOutE, layer);
+        if (absOE !== undefined) placed.outEnd = absOE - inPt;
     }
 
     if (!isMotionScope && opts.includeBlink) {
-        var mBlinkE = new MarkerValue("BLINK_END");
-        mBlinkE.label = blinkLabel;
-        txSetMarkerSafe(markers, inPt + t.blinkEnd, mBlinkE, layer);
+        var mBlinkE = txCloneOrCreateMarkerValue(preserved["BLINK_END"], "BLINK_END", blinkLabel);
+        var absBE = txSetMarkerSafe(markers, inPt + t.blinkEnd, mBlinkE, layer);
+        if (absBE !== undefined) placed.blinkEnd = absBE - inPt;
     }
+    return placed;
 }
 
 /**

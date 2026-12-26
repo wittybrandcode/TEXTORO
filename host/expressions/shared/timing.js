@@ -64,8 +64,14 @@ if (syncMode == 1 || syncMode == 2) {
     if (!hasInS && !hasInE && !hasOutSM && !hasOutEM) {
         inS = 1e9; inE = 1e9; outS = -1; outE = -1; hasOut = false;
     } else {
-        if (hasInS && !hasInE) inE = inS + 2;
-        else if (!hasInS && hasInE) inS = Math.max(0, inE - 2);
+        if (!hasInS && !hasInE) {
+            // OUT-only markers exist: do NOT resurrect stale IN slider values
+            inS = -1e9; inE = -1e9;
+        } else if (hasInS && !hasInE) {
+            inE = inS + 2;
+        } else if (!hasInS && hasInE) {
+            inS = inE - 2;
+        }
         if (explicitOutDisabled) {
             outS = -1; outE = -1; hasOut = false;
         } else if (hasOutSM && hasOutEM) {

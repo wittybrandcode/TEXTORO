@@ -42,9 +42,6 @@ TEXTORO.UI.TabManager = (function() {
         if (canonicalTab !== 'presets' && TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.stopAnimations === 'function') {
             TEXTORO.Panels.Presets.stopAnimations();
         }
-        if (canonicalTab !== 'motion' && TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer && typeof TEXTORO.UI.PhysicsVisualizer.stop === 'function') {
-            TEXTORO.UI.PhysicsVisualizer.stop();
-        }
 
         // إخفاء كل التبويبات
         document.querySelectorAll('.tab').forEach(function(t) {

@@ -60,6 +60,7 @@ TEXTORO.HostBridge = (function() {
         'getLayerEffectValues':1, 'setLayerEffectValues':1, 'setLayerEffectValuesMulti':1,
         'getMultiSelectionInfo':1, 'getSelectionInfo':1, 'getCompInfo':1, 'getWorkspaceSnapshot':1,
         'collectTextoroMarkers':1, 'offsetTextoroMarkers':1, 'staggerTextoroMarkers':1, 'alignTextoroMarkers':1, 'deleteTextoroMarkers':1,
+        'jumpToMarkerTime':1, 'setTextoroMarkerTime':1, 'repairTextoroMarkers':1,
         'offsetSelectedLayers':1, 'staggerSelectedLayers':1, 'alignSelectedLayers':1,
         'splitTextToLayers':1, 'splitAndApply':1, 'applyTypewriterMulti':1, 'createBoxMulti':1,
         'getMotionSelectionCount':1, 'getMotionValuesForPreset':1, 'getToroValuesForPreset':1, 'getLayerValuesForPreset':1, 'inspectLayerForPreset':1,

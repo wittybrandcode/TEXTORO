@@ -201,7 +201,8 @@ const easeMidOverStr = runMotionExpr(posExpr, {
         'Motion Easing Strength': 120
     }
 });
-assert(Math.abs(easeMidOverStr[0] - 80) < 1e-6, 'Ease Out midpoint at 120% strength amplifies to 80 (' + easeMidOverStr[0] + ')');
+var expected120Mid = 100 * (1 - Math.pow(0.5, 2.2));
+assert(Math.abs(easeMidOverStr[0] - expected120Mid) < 1e-6, 'Ease Out midpoint at 120% strength scales monotonically via power 2.2 to ' + expected120Mid.toFixed(3) + ' (' + easeMidOverStr[0] + ')');
 
 // Verify all 4 motion expressions + fallback V2 expressions include Motion Easing Strength in non-physics branch
 assert(scaleExpr.includes('Motion Easing Strength') && rotExpr.includes('Motion Easing Strength') && opExpr.includes('Motion Easing Strength'),

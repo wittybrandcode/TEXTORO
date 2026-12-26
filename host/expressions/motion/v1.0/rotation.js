@@ -30,13 +30,17 @@ if (anim == 0) {
     var rT = effect("Rot To")(1).value;
     
     var linkMode = 0;
-    try { linkMode = effect("Rot Link Mode")(1).value; } catch(e) {}
+    try { linkMode = Math.round(effect("Rot Link Mode")(1).value); } catch(e) {}
     
     var outF = rT, outT = rF;
-    if (linkMode != 0) {
+    if (linkMode == 2) {
+        outF = rT;
+        outT = 2 * rT - rF;
+    } else if (linkMode != 0) {
         try { outF = effect("Rot Out From")(1).value; } catch(e) {}
         try { outT = effect("Rot Out To")(1).value; } catch(e) {}
     }
+    var isContHandover = (linkMode == 0 || linkMode == 2 || Math.abs(outF - rT) < 1e-3);
     
     var rv = rT;
     
@@ -57,7 +61,11 @@ if (anim == 0) {
             else if (hasOut && t >= outS && t <= outE) {
                 var dOutL = outE - outS;
                 var pOutL = (dOutL <= 0) ? 1 : Math.max(0, Math.min(1, (t - outS) / dOutL));
-                rv = outF + (outT - outF) * pOutL;
+                var lOutF = outF;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    lOutF = rF + (rT - rF) * Math.max(0, Math.min(1, (outS - inS) / (inE - inS)));
+                }
+                rv = lOutF + (outT - lOutF) * pOutL;
             } else if (hasOut && t > outE) { rv = outT; }
             else if (t <= inE) {
                 var dInL = inE - inS;
@@ -70,7 +78,7 @@ if (anim == 0) {
             var tSettle = solveSettlingTime(k, c, m, v0);
             if (hasOut && t >= outS) {
                 var sOutF = outF;
-                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
+                if (isContHandover && outS >= inS && (outS - inS) < tSettle) {
                     sOutF = rF + (rT - rF) * solveSpring(outS - inS, k, c, m, v0);
                 }
                 var tauOut = t - outS;
@@ -93,21 +101,24 @@ if (anim == 0) {
     } else {
         var eStr = 1;
         try { eStr = effect("Motion Easing Strength")(1).value / 100; } catch(e) {}
-        var effStr = (eT == 4) ? Math.max(0, Math.min(1, eStr)) : eStr;
         if (t < inS) { rv = rF; }
         else if (hasOut && t >= outS && t <= outE) {
             var d = outE - outS;
             if (d <= 0) { rv = outT; }
             else {
-                var rawP = (t - outS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * effStr;
-                rv = outF + (outT - outF) * p;
+                var eOutF = outF;
+                if (isContHandover && outS >= inS && outS < inE && (inE - inS) > 0) {
+                    eOutF = rF + (rT - rF) * applyEaseStrength((outS - inS) / (inE - inS), eT, eStr);
+                }
+                var p = applyEaseStrength((t - outS) / d, eT, eStr);
+                rv = eOutF + (outT - eOutF) * p;
             }
         } else if (hasOut && t > outE) { rv = outT; }
         else if (t <= inE) {
             var d = inE - inS;
             if (d <= 0) { rv = rT; }
             else {
-                var rawP = (t - inS) / d, eased = easeVal(rawP, eT), p = rawP + (eased - rawP) * effStr;
+                var p = applyEaseStrength((t - inS) / d, eT, eStr);
                 rv = rF + (rT - rF) * p;
             }
         }

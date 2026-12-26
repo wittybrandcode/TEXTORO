@@ -158,6 +158,7 @@ function generateSource() {
             const c = spec.controllers[name];
             const entry = { type: c.type, default: c.default };
             if (typeof c.min === 'number') entry.min = c.min;
+            if (typeof c.uiMin === 'number') entry.uiMin = c.uiMin;
             if (typeof c.max === 'number') entry.max = c.max;
             if (typeof c.unit === 'string') entry.unit = c.unit;
             outCat[name] = entry;
@@ -203,7 +204,8 @@ function generateSource() {
         '            var pair = INPUT_BINDINGS[id];',
         '            var spec = getSpec(pair[0], pair[1]);',
         '            if (!spec) continue;',
-        "            if (typeof spec.min === 'number') el.min = String(spec.min);",
+        "            var effectiveMin = (typeof spec.uiMin === 'number' && id.indexOf('insp') !== 0) ? spec.uiMin : spec.min;",
+        "            if (typeof effectiveMin === 'number') el.min = String(effectiveMin);",
         "            if (typeof spec.max === 'number') el.max = String(spec.max);",
         '            applied++;',
         '        }',

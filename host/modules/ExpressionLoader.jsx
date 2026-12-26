@@ -618,8 +618,9 @@ function _getEmbeddedExpression(category, name) {
 'function applyEasing(t, type) { t = clamp(t, 0, 1); if (type == 0) return t; if (type == 1) return 1 - (1 - t) * (1 - t); if (type == 2) return t * t; return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }\n' +
 'var effInStart = hasInStart ? inStart : 0;\n' +
 'var inDuration = (hasInEnd && inEnd > effInStart) ? (inEnd - effInStart) : 2;\n' +
-'var effInEnd = hasInEnd ? inEnd : (effInStart + inDuration);\n' +
+'var effInEnd = (hasInEnd && inEnd > effInStart) ? inEnd : (effInStart + inDuration);\n' +
 'var outDuration = (hasOutStart && hasOutEnd && outEnd > outStart) ? (outEnd - outStart) : 2;\n' +
+'var effOutEnd = hasOutStart ? ((hasOutEnd && outEnd > outStart) ? outEnd : (outStart + outDuration)) : -1;\n' +
 'var p = 0; var currentTime = time - inPoint;\n' +
 'if (auto == 1) {\n' +
 '    if (currentTime < effInStart) p = 0;\n' +
@@ -631,7 +632,7 @@ function _getEmbeddedExpression(category, name) {
 '        if (randomSpeed > 0 && finalP > 0 && finalP < 1) { var phase = (index % 7) * 0.9; var kWave = 6 * Math.PI; var amp = Math.min(0.85, randomSpeed * 0.75); finalP = finalP + (amp / kWave) * (Math.sin(finalP * kWave + phase) - Math.sin(phase)); }\n' +
 '        p = clamp(finalP * 100, 0, 100);\n' +
 '    } else if (!hasOutStart || currentTime < outStart) p = 100;\n' +
-'    else if (!hasOutEnd || currentTime < outEnd) {\n' +
+'    else if (currentTime < effOutEnd) {\n' +
 '        var elapsedOut = currentTime - outStart;\n' +
 '        var linearP = clamp(elapsedOut / Math.max(0.001, outDuration), 0, 1);\n' +
 '        var easedP = applyEasing(linearP, easingType);\n' +
@@ -752,7 +753,7 @@ function _getEmbeddedExpression(category, name) {
 '        } else if (blinkInHold == 1 && inHoldPhase) shouldBlink = true;\n' +
 '    }\n' +
 '    if (!shouldBlink) 0;\n' +
-'    else { var halfPeriod = 0.5 / blinkSpeed; var phaseIdx = Math.floor(Math.max(0, currentTime) / halfPeriod); (phaseIdx % 2 == 0) ? 100 : 0; }\n' +
+'    else { var halfPeriod = 0.5 / blinkSpeed; var phaseIdx = Math.floor(currentTime / halfPeriod); (((phaseIdx % 2) + 2) % 2 == 0) ? 100 : 0; }\n' +
 '}';
     }
 

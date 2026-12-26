@@ -414,7 +414,7 @@ TEXTORO.UI.SubBar = (function() {
      * 4. Markers Subbar
      */
     function bindMarkersSubbar() {
-        function bindMarkerFilter(btnId, chk1Id, chk2Id) {
+        function bindMarkerFilter(btnId, chk1Id, chk2Id, type1, type2) {
             var btn = document.getElementById(btnId);
             var chk1 = document.getElementById(chk1Id);
             var chk2 = document.getElementById(chk2Id);
@@ -422,31 +422,45 @@ TEXTORO.UI.SubBar = (function() {
 
             btn.addEventListener('click', function() {
                 var nextState = !(chk1.checked || chk2.checked);
-                chk1.checked = nextState;
-                chk2.checked = nextState;
+                if (TEXTORO.Panels && TEXTORO.Panels.Markers && typeof TEXTORO.Panels.Markers.setFiltersBatch === 'function') {
+                    var batch = {};
+                    batch[type1] = nextState;
+                    batch[type2] = nextState;
+                    TEXTORO.Panels.Markers.setFiltersBatch(batch);
+                } else {
+                    chk1.checked = nextState;
+                    chk2.checked = nextState;
+                    chk1.dispatchEvent(new Event('change', { bubbles: true }));
+                    chk2.dispatchEvent(new Event('change', { bubbles: true }));
+                }
                 btn.classList.toggle('active', nextState);
-                chk1.dispatchEvent(new Event('change', { bubbles: true }));
-                chk2.dispatchEvent(new Event('change', { bubbles: true }));
             });
 
             chk1.addEventListener('change', syncMarkers);
             chk2.addEventListener('change', syncMarkers);
         }
 
-        bindMarkerFilter('subMarkersFilterIn', 'filterInStart', 'filterInEnd');
-        bindMarkerFilter('subMarkersFilterOut', 'filterOutStart', 'filterOutEnd');
-        bindMarkerFilter('subMarkersFilterBlink', 'filterBlinkStart', 'filterBlinkEnd');
+        bindMarkerFilter('subMarkersFilterIn', 'filterInStart', 'filterInEnd', 'IN_START', 'IN_END');
+        bindMarkerFilter('subMarkersFilterOut', 'filterOutStart', 'filterOutEnd', 'OUT_START', 'OUT_END');
+        bindMarkerFilter('subMarkersFilterBlink', 'filterBlinkStart', 'filterBlinkEnd', 'BLINK_START', 'BLINK_END');
 
         var btnMotionF = document.getElementById('subMarkersFilterMotion');
         var mFilterIds = ['filterMInStart', 'filterMInEnd', 'filterMOutStart', 'filterMOutEnd'];
+        var mFilterTypes = ['M_IN_START', 'M_IN_END', 'M_OUT_START', 'M_OUT_END'];
         var mChks = mFilterIds.map(function(id) { return document.getElementById(id); }).filter(Boolean);
         if (btnMotionF && mChks.length) {
             btnMotionF.addEventListener('click', function() {
                 var nextState = !mChks.some(function(c) { return c.checked; });
-                mChks.forEach(function(c) {
-                    c.checked = nextState;
-                    c.dispatchEvent(new Event('change', { bubbles: true }));
-                });
+                if (TEXTORO.Panels && TEXTORO.Panels.Markers && typeof TEXTORO.Panels.Markers.setFiltersBatch === 'function') {
+                    var mBatch = {};
+                    for (var mi = 0; mi < mFilterTypes.length; mi++) mBatch[mFilterTypes[mi]] = nextState;
+                    TEXTORO.Panels.Markers.setFiltersBatch(mBatch);
+                } else {
+                    mChks.forEach(function(c) {
+                        c.checked = nextState;
+                        c.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                }
                 btnMotionF.classList.toggle('active', nextState);
             });
             mChks.forEach(function(c) {

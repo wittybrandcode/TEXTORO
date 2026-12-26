@@ -1411,7 +1411,10 @@
         <!-- OUT Tab Content -->
         <div class="inspector-motion-content" id="inspMotionOutContent" style="display:none">
             <!-- Position OUT -->
-            <div class="studio-sub-header">POSITION OUT</div>
+            <div class="studio-sub-header studio-row-split">
+                <span>POSITION OUT</span>
+                <button type="button" class="insp-link-mode-btn" id="inspPosLinkBtn" data-channel="pos" data-mode="0" title="OUT Link Mode: Click to cycle Mirror → Continue → Custom">MIRROR</button>
+            </div>
             <div class="metrics-grid-4 mb-6">
                 <div class="precision-input-box" title="Position OUT From X (px)">
                     <span class="p-label" title="Position OUT From X (px)"><i class="ph-bold ph-play"></i><small>X</small></span>
@@ -1448,7 +1451,10 @@
             </div>
 
             <!-- Scale OUT -->
-            <div class="studio-sub-header">SCALE OUT</div>
+            <div class="studio-sub-header studio-row-split">
+                <span>SCALE OUT</span>
+                <button type="button" class="insp-link-mode-btn" id="inspScaleLinkBtn" data-channel="scale" data-mode="0" title="OUT Link Mode: Click to cycle Mirror → Continue → Custom">MIRROR</button>
+            </div>
             <div class="metrics-grid-2 mb-6">
                 <div class="precision-input-box" title="Scale OUT Start (%)">
                     <span class="p-label" title="Scale OUT Start (%)"><i class="ph-bold ph-play"></i></span>
@@ -1471,7 +1477,10 @@
             </div>
 
             <!-- Rotation OUT -->
-            <div class="studio-sub-header">ROTATION OUT</div>
+            <div class="studio-sub-header studio-row-split">
+                <span>ROTATION OUT</span>
+                <button type="button" class="insp-link-mode-btn" id="inspRotLinkBtn" data-channel="rot" data-mode="0" title="OUT Link Mode: Click to cycle Mirror → Continue → Custom">MIRROR</button>
+            </div>
             <div class="metrics-grid-2 mb-6">
                 <div class="precision-input-box" title="Rotation OUT Start (°)">
                     <span class="p-label" title="Rotation OUT Start (°)"><i class="ph-bold ph-play"></i></span>
@@ -1494,7 +1503,10 @@
             </div>
 
             <!-- Opacity OUT -->
-            <div class="studio-sub-header">OPACITY OUT</div>
+            <div class="studio-sub-header studio-row-split">
+                <span>OPACITY OUT</span>
+                <button type="button" class="insp-link-mode-btn" id="inspOpacityLinkBtn" data-channel="opacity" data-mode="0" title="OUT Link Mode: Click to toggle Mirror / Custom">MIRROR</button>
+            </div>
             <div class="metrics-grid-2 mb-6">
                 <div class="precision-input-box" title="Opacity OUT Start (%)">
                     <span class="p-label" title="Opacity OUT Start (%)"><i class="ph-bold ph-play"></i></span>
@@ -1738,6 +1750,7 @@
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
     <div id="markers-list-content" class="collapsible-content">
+        <div class="markers-phase-bar" id="markersPhaseBar" style="display:none;" title="Active layer timeline phase breakdown (IN | HOLD | OUT)"></div>
         <div class="markers-table-wrap" id="markersTableWrap">
             <table class="markers-table" id="markersTable">
                 <thead>
@@ -1755,6 +1768,10 @@
         <div class="studio-row-split mt-6">
             <div class="markers-selection-badge">
                 <span class="selection-pill">Selected: <strong id="markersSelectedCount">0</strong></span>
+            </div>
+            <div class="markers-list-actions">
+                <button type="button" class="markers-ripple-toggle" id="subMarkersRepairCues" title="Repair inverted or missing marker pairs on selected layer(s)" aria-label="Repair Cues"><i class="ph-bold ph-wrench"></i><span>FIX</span></button>
+                <button type="button" class="markers-ripple-toggle" id="btnMarkersRipple" aria-pressed="false" title="Ripple Mode — shifting a marker also shifts all downstream markers on the same layer"><i class="ph-bold ph-flow-arrow"></i><span>RIPPLE</span></button>
             </div>
         </div>
     </div>
@@ -1829,6 +1846,7 @@
                 </div>
             </div>
             <div class="tg studio-btn-group" style="flex: 0 0 auto;">
+                <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersCaptureCti" title="Capture Playhead (CTI) time — Alt+Click to align selected markers directly to CTI" aria-label="Capture CTI"><i class="ph-bold ph-crosshair-simple"></i></button>
                 <button type="button" class="btn-op btn-markers icon-only-btn" id="btnMarkersAlign" title="Align selected markers to target time (M)" aria-label="Align Markers"><i class="ph-bold ph-align-left"></i><span class="btn-badge-sub">M</span></button>
                 <button type="button" class="btn-op btn-layer icon-only-btn" id="btnLayersAlign" title="Align selected layers to target time (L)" aria-label="Align Layers"><i class="ph-bold ph-align-left"></i><span class="btn-badge-sub">L</span></button>
             </div>
@@ -1920,7 +1938,7 @@
                     <span class="chip-label"><i class="ph-bold ph-power"></i></span>
                 </span>
             </label>
-            <button type="button" class="square-icon-btn link-btn linked" id="motionPosLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionPosLink" data-link-mode="0" title="OUT Link Mode: Mirror (click to cycle Mirror → Continue → Custom)"><i class="ph-bold ph-link"></i></button>
         </div>
     </div>
     <div id="motion-pos-content" class="collapsible-content">
@@ -2020,7 +2038,7 @@
                     <span class="chip-label"><i class="ph-bold ph-power"></i></span>
                 </span>
             </label>
-            <button type="button" class="square-icon-btn link-btn linked" id="motionScaleLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionScaleLink" data-link-mode="0" title="OUT Link Mode: Mirror (click to cycle Mirror → Continue → Custom)"><i class="ph-bold ph-link"></i></button>
         </div>
     </div>
     <div id="motion-scale-content" class="collapsible-content">
@@ -2082,7 +2100,7 @@
                     <span class="chip-label"><i class="ph-bold ph-power"></i></span>
                 </span>
             </label>
-            <button type="button" class="square-icon-btn link-btn linked" id="motionRotLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionRotLink" data-link-mode="0" title="OUT Link Mode: Mirror (click to cycle Mirror → Continue → Custom)"><i class="ph-bold ph-link"></i></button>
         </div>
     </div>
     <div id="motion-rot-content" class="collapsible-content">
@@ -2144,7 +2162,7 @@
                     <span class="chip-label"><i class="ph-bold ph-power"></i></span>
                 </span>
             </label>
-            <button type="button" class="square-icon-btn link-btn linked" id="motionOpacityLink" title="Link/Unlink OUT values"><i class="ph-bold ph-link"></i></button>
+            <button type="button" class="square-icon-btn link-btn linked" id="motionOpacityLink" data-link-mode="0" title="OUT Link Mode: Mirror (click to toggle Mirror / Custom)"><i class="ph-bold ph-link"></i></button>
         </div>
     </div>
     <div id="motion-opacity-content" class="collapsible-content">
@@ -2226,42 +2244,10 @@
 </div>
     </div>
 
-    <!-- Physics & Spring Dynamics Drawer -->
-    <div id="motionPhysicsDrawer" class="physics-dynamics-drawer">
-        <div class="physics-drawer-header">
-            <span class="physics-badge">
-                <i class="ph-bold ph-wave-sine" style="margin-right:4px;"></i>
-                SPRING DYNAMICS HARMONIC TUNER
-            </span>
-            <button type="button" id="btnPhysicsTestSim" class="physics-sim-btn" title="Simulate kinetic bounce"><i class="ph-bold ph-play"></i> SIMULATE IMPULSE</button>
-        </div>
-
-        <!-- Real-Time High-DPI Canvas & Kinetic Test Box -->
-        <div class="physics-canvas-container">
-            <canvas id="physicsCurveCanvas" height="80"></canvas>
-            <div class="physics-test-stage">
-                <div id="physicsTestBox" class="physics-test-box">TEXTORO</div>
-            </div>
-        </div>
-
-        <!-- Kinetic Telemetry Badges -->
-        <div class="physics-telemetry-row">
-            <div class="telemetry-item" title="Settling Time (99.9% decay)">
-                <span class="telemetry-lbl">SETTLE</span>
-                <span id="physicsTelemetrySettle" class="telemetry-val">0.77s</span>
-            </div>
-            <div class="telemetry-item" title="Maximum Peak Overshoot">
-                <span class="telemetry-lbl">PEAK</span>
-                <span id="physicsTelemetryOvershoot" class="telemetry-val">+5.8%</span>
-            </div>
-            <div class="telemetry-item" title="Natural Oscillation Frequency">
-                <span class="telemetry-lbl">FREQ</span>
-                <span id="physicsTelemetryFreq" class="telemetry-val">2.1Hz</span>
-            </div>
-        </div>
-
+    <!-- Spring Physics Parameters Drawer (Visible only for Spring / Elastic) -->
+    <div id="motionPhysicsDrawer" class="physics-dynamics-drawer" style="display:none">
         <!-- Physics Sliders Matrix -->
-        <div class="metrics-grid-2" style="margin-top: 6px;">
+        <div class="metrics-grid-2">
             <div class="precision-input-box" title="Spring Stiffness / Tension (k)">
                 <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-wave-sawtooth"></i></span>
                 <input type="number" id="motionSpringStiffness" class="ni" value="180" step="10" min="10" max="800">
@@ -2801,7 +2787,6 @@
 <script src="js/ui/Tooltip.js?v=1.1.0"></script>
 <script src="js/ui/CustomSelect.js?v=1.1.0"></script>
 <script src="host/expressions/shared/easing.js?v=1.1.0"></script>
-<script src="js/ui/PhysicsVisualizer.js?v=1.1.0"></script>
 <script src="js/ui/SubBar.js?v=1.1.0"></script>
 
 <!-- Operations Modules -->

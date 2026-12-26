@@ -4202,6 +4202,44 @@ button.copied {
     gap: 6px;
 }
 
+/* Inspector 3-State OUT Link Mode Badge Button */
+.insp-link-mode-btn {
+    height: 17px !important;
+    padding: 0 6px !important;
+    background: #161622 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 0 !important;
+    color: #94a3b8 !important;
+    font-size: 8px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    cursor: pointer !important;
+    line-height: 1 !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.insp-link-mode-btn.mode-mirror {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    color: #34d399 !important;
+    background: rgba(16, 185, 129, 0.1) !important;
+}
+
+.insp-link-mode-btn.mode-continue {
+    border-color: rgba(139, 92, 246, 0.55) !important;
+    color: #c4b5fd !important;
+    background: rgba(139, 92, 246, 0.14) !important;
+}
+
+.insp-link-mode-btn.mode-custom {
+    border-color: rgba(245, 158, 11, 0.55) !important;
+    color: #fbbf24 !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+}
+
+.insp-link-mode-btn:hover {
+    filter: brightness(1.15) !important;
+}
+
 
 /* >>> MODULE: 03-panels/panel-markers.css <<< */
 
@@ -4756,6 +4794,116 @@ button.copied {
         flex: 1 1 140px !important;
         min-width: 110px !important;
     }
+}
+
+/* Markers Phase Bar (IN | HOLD | OUT visual timeline summary for active layer) */
+.markers-phase-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    padding: 5px 7px !important;
+    margin-bottom: 6px !important;
+    background: #12121a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-sizing: border-box !important;
+}
+
+.markers-phase-track {
+    display: flex !important;
+    width: 100% !important;
+    height: 5px !important;
+    background: #1c1c28 !important;
+    overflow: hidden !important;
+    gap: 1px !important;
+}
+
+.markers-phase-seg {
+    height: 100% !important;
+    min-width: 2px !important;
+}
+
+.markers-phase-seg.seg-in { background: #10b981 !important; }
+.markers-phase-seg.seg-hold { background: #475569 !important; }
+.markers-phase-seg.seg-out { background: #ef4444 !important; }
+
+.markers-phase-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    font-size: 9px !important;
+    font-family: monospace !important;
+    color: #94a3b8 !important;
+    flex-wrap: wrap !important;
+}
+
+.markers-phase-tag {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    font-weight: 700 !important;
+}
+
+.markers-phase-tag.tag-in { color: #10b981 !important; }
+.markers-phase-tag.tag-hold { color: #cbd5e1 !important; }
+.markers-phase-tag.tag-out { color: #f87171 !important; }
+.markers-phase-tag.tag-warn { color: #f59e0b !important; }
+
+/* Markers List Footer Actions (FIX + RIPPLE) */
+.markers-list-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+/* Ripple Mode Toggle Pill */
+.markers-ripple-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    height: 22px !important;
+    padding: 0 7px !important;
+    background: #14141c !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0 !important;
+    color: #94a3b8 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+.markers-ripple-toggle i {
+    font-size: 12px !important;
+    line-height: 1 !important;
+}
+
+.markers-ripple-toggle:hover {
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #e2e8f0 !important;
+}
+
+.markers-ripple-toggle.active {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+/* Inline Time Cell Editor */
+.markers-inline-time {
+    width: 58px !important;
+    height: 18px !important;
+    padding: 0 3px !important;
+    background: #0d0d14 !important;
+    border: 1px solid #10b981 !important;
+    border-radius: 0 !important;
+    color: #ffffff !important;
+    font-family: monospace !important;
+    font-size: 10px !important;
+    text-align: right !important;
+    outline: none !important;
+    box-sizing: border-box !important;
 }
 
 
@@ -5319,11 +5467,23 @@ button.copied {
     color: #10b981 !important;
 }
 
+/* 3-State Link Mode Continue State (LinkMode == 2) */
+.link-btn.continue {
+    background: rgba(139, 92, 246, 0.18) !important;
+    border-color: #8b5cf6 !important;
+    color: #c4b5fd !important;
+}
+
+.link-btn.continue:hover {
+    background: rgba(139, 92, 246, 0.28) !important;
+    color: #ede9fe !important;
+}
+
 
 /* >>> MODULE: 03-panels/panel-physics.css <<< */
 
 /* ============================================================
-   TEXTORO PANEL: PHYSICS (Spring Dynamics & 60fps Canvas Simulator)
+   TEXTORO PANEL: PHYSICS (Spring Parameters & Quick Presets)
    ============================================================ */
 
 .physics-dynamics-drawer {
@@ -5333,124 +5493,6 @@ button.copied {
     padding: 7px 8px !important;
     margin-top: 6px !important;
     box-sizing: border-box !important;
-}
-
-.physics-drawer-header {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    margin-bottom: 5px !important;
-    padding-bottom: 4px !important;
-    border-bottom: 1px solid #1a202c !important;
-}
-
-.physics-badge {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    font-size: 8.5px !important;
-    font-weight: 700 !important;
-    color: #10b981 !important;
-    letter-spacing: 0.5px !important;
-    text-transform: uppercase !important;
-}
-
-.physics-badge i {
-    font-size: var(--icon-xs, 13px) !important;
-    line-height: 1 !important;
-}
-
-.physics-sim-btn {
-    background: #16221f !important;
-    border: 1px solid #10b981 !important;
-    border-radius: 0 !important;
-    color: #10b981 !important;
-    font-size: 8.5px !important;
-    font-weight: 700 !important;
-    padding: 2px 7px !important;
-    cursor: pointer !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 3px !important;
-    transition: all 0.15s ease !important;
-}
-
-.physics-sim-btn i {
-    font-size: 12px !important;
-    line-height: 1 !important;
-}
-
-.physics-sim-btn:hover {
-    background: #10b981 !important;
-    color: #0b0f14 !important;
-}
-
-.physics-canvas-container {
-    position: relative !important;
-    width: 100% !important;
-    height: 80px !important;
-    background: #0b0e14 !important;
-    border: 1px solid #1a202c !important;
-    border-radius: 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-}
-
-#physicsCurveCanvas {
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-}
-
-.physics-test-stage {
-    position: absolute !important;
-    top: 5px !important;
-    right: 6px !important;
-    pointer-events: none !important;
-}
-
-.physics-test-box {
-    background: rgba(16, 185, 129, 0.18) !important;
-    border: 1px solid #10b981 !important;
-    border-radius: 0 !important;
-    color: #34d399 !important;
-    font-size: 8.5px !important;
-    font-weight: 700 !important;
-    padding: 2px 5px !important;
-    letter-spacing: 0.4px !important;
-    will-change: transform !important;
-    transform-origin: center !important;
-}
-
-.physics-telemetry-row {
-    display: flex !important;
-    gap: 4px !important;
-    margin-top: 5px !important;
-}
-
-.telemetry-item {
-    flex: 1 !important;
-    background: #0c0f15 !important;
-    border: 1px solid #1a202c !important;
-    border-radius: 0 !important;
-    padding: 3px 5px !important;
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    box-sizing: border-box !important;
-}
-
-.telemetry-lbl {
-    font-size: 8px !important;
-    color: #64748b !important;
-    font-weight: 600 !important;
-}
-
-.telemetry-val {
-    font-size: 9px !important;
-    font-family: monospace !important;
-    font-weight: 700 !important;
-    color: #e2e8f0 !important;
 }
 
 .physics-presets-row {

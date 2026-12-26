@@ -949,15 +949,16 @@ TEXTORO.Panels.Typewriter = (function() {
                 setNum('numEasingStrength', tw.easingStrength);
 
                 if (tw.timing) {
-                    setNum('numInStart', tw.timing.inStart);
-                    setNum('numInEnd', tw.timing.inEnd);
+                    var fmtT = function(v) { return (v !== undefined && v !== null && isFinite(Number(v))) ? Number(Number(v).toFixed(4)) : v; };
+                    setNum('numInStart', fmtT(tw.timing.inStart));
+                    setNum('numInEnd', fmtT(tw.timing.inEnd));
                     setChk('chkNoOut', tw.timing.noOut);
                     if (!tw.timing.noOut) {
-                        setNum('numOutStart', tw.timing.outStart);
-                        setNum('numOutEnd', tw.timing.outEnd);
+                        setNum('numOutStart', fmtT(tw.timing.outStart));
+                        setNum('numOutEnd', fmtT(tw.timing.outEnd));
                     }
-                    setNum('numBlinkStart', tw.timing.blinkStart);
-                    setNum('numBlinkEnd', tw.timing.blinkEnd);
+                    setNum('numBlinkStart', fmtT(tw.timing.blinkStart));
+                    setNum('numBlinkEnd', fmtT(tw.timing.blinkEnd));
                 }
 
                 if (TEXTORO.UI && TEXTORO.UI.SubBar && TEXTORO.UI.SubBar.syncTypewriter) {

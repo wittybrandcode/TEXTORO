@@ -60,6 +60,8 @@ var EASE_VAL_CODE = (typeof getEaseValCode === "function") ? getEaseValCode() :
         'if(eT==6)return p<=0?0:p>=1?1:1-Math.exp(-6.91*p)*(Math.cos(9.213*p)+0.75*Math.sin(9.213*p));' +
         'if(eT==7)return p<=0?0:p>=1?1:1-Math.exp(-4.5*p)*(Math.cos(14.5*p)+0.4*Math.sin(14.5*p));' +
         'return p;}' +
+        'function applyEaseStrength(rp,eT,eS){var p=rp<=0?0:(rp>=1?1:rp),s=(typeof eS==="number"&&isFinite(eS))?eS:1;if(s<=0||eT==0)return p;if(eT==1)return 1-Math.pow(1-p,1+s);if(eT==2)return Math.pow(p,1+s);if(eT==3)return p<0.5?Math.pow(2*p,1+s)/2:1-Math.pow(2-2*p,1+s)/2;var ez=easeVal(p,eT),ef=(eT==4)?Math.max(0,Math.min(1,s)):Math.max(0,Math.min(2,s));return p+(ez-p)*ef;}' +
+        'function solveSpringFirstCross(k,c,m,v){var sm=(typeof m!=="undefined"&&m!==null&&isFinite(m))?Math.max(0.001,Number(m)):1,sk=(typeof k!=="undefined"&&k!==null&&isFinite(k))?Math.max(0.01,Number(k)):180,sc=(typeof c!=="undefined"&&c!==null&&isFinite(c))?Math.max(0,Number(c)):18,v0=(typeof v!=="undefined"&&v!==null&&isFinite(v))?Number(v):0;var w0=Math.sqrt(sk/sm),a=sc/(2*sm),zeta=a/w0;if(zeta<1-1e-10){var wd=w0*Math.sqrt(1-zeta*zeta);return Math.atan2(wd,v0-a)/wd;}if(Math.abs(zeta-1)<=1e-10)return(v0>w0)?(1/(v0-w0)):Infinity;var wh=w0*Math.sqrt(zeta*zeta-1);if(v0>a+wh){var rt=(v0-a+wh)/(v0-a-wh);return(rt>1)?(Math.log(rt)/(2*wh)):Infinity;}return Infinity;}' +
         'function solveSpring(t,k,c,m,v){if(typeof t!=="number"||!isFinite(t)||t<=0)return 0;var sm=(typeof m!=="undefined"&&m!==null&&isFinite(m))?Math.max(0.001,Number(m)):1,sk=(typeof k!=="undefined"&&k!==null&&isFinite(k))?Math.max(0.01,Number(k)):180,sc=(typeof c!=="undefined"&&c!==null&&isFinite(c))?Math.max(0,Number(c)):18,v0=(typeof v!=="undefined"&&v!==null&&isFinite(v))?Number(v):0;var w0=Math.sqrt(sk/sm),a=sc/(2*sm),zeta=a/w0;if(Math.abs(zeta-1)<1e-10)return 1-Math.exp(-w0*t)*(1+(w0-v0)*t);if(zeta<1){var wd=w0*Math.sqrt(1-zeta*zeta),wdt=wd*t,sinc=(wdt<1e-2)?(t*(1-(wdt*wdt)/6+(wdt*wdt*wdt*wdt)/120)):(Math.sin(wdt)/wd);return 1-Math.exp(-a*t)*(Math.cos(wdt)+(a-v0)*sinc);}var wh=w0*Math.sqrt(zeta*zeta-1),wht=wh*t;if(wht<1e-2){var wht2=wht*wht;return 1-Math.exp(-a*t)*(1+wht2/2+(wht2*wht2)/24+(a-v0)*t*(1+wht2/6+(wht2*wht2)/120));}var r1=-(w0*w0)/(a+wh),r2=-(a+wh);return 1-(1/(2*wh))*((wh+a-v0)*Math.exp(r1*t)+(wh-a+v0)*Math.exp(r2*t));}' +
         'function solveSettlingTime(k,c,m,v){var sm=(typeof m!=="undefined"&&m!==null&&isFinite(m))?Math.max(0.001,Number(m)):1,sk=(typeof k!=="undefined"&&k!==null&&isFinite(k))?Math.max(0.01,Number(k)):180,sc=(typeof c!=="undefined"&&c!==null&&isFinite(c))?Math.max(0,Number(c)):18,v0=(typeof v!=="undefined"&&v!==null&&isFinite(v))?Number(v):0;if(sc<=1e-7)return Infinity;var L=6.907755278982137,w0=Math.sqrt(sk/sm),a=sc/(2*sm),zeta=a/w0;if(Math.abs(zeta-1)<1e-3){var A=Math.abs(w0-v0),ts=(L+Math.log(1+Math.max(1,(A/w0)*L)))/w0;for(var it=0;it<4;it++){var ewt=Math.exp(-w0*ts),fv=(1+A*ts)*ewt-0.001,df=(A-w0*(1+A*ts))*ewt;if(Math.abs(df)<1e-12)break;ts=Math.max(0.001,ts-fv/df);}return ts;}if(zeta<1){var wd=w0*Math.sqrt(1-zeta*zeta),amp=Math.sqrt(1+((a-v0)/wd)*((a-v0)/wd));return (L+Math.log(Math.max(1,amp)))/a;}var wh=w0*Math.sqrt(zeta*zeta-1),r1=(w0*w0)/(a+wh),c1=Math.abs((wh+a-v0)/(2*wh));return (L+Math.log(Math.max(1,c1)))/r1;}';
 
@@ -92,7 +94,7 @@ var TIMING_SYNC_CODE = (typeof getTimingSyncCode === "function") ? getTimingSync
             '}' +
         '}}' +
         'if(!hasInS&&!hasInE&&!hasOutSM&&!hasOutEM){inS=1e9;inE=1e9;outS=-1;outE=-1;hasOut=false;}' +
-        'else{if(hasInS&&!hasInE)inE=inS+2;else if(!hasInS&&hasInE)inS=Math.max(0,inE-2);' +
+        'else{if(!hasInS&&!hasInE){inS=-1e9;inE=-1e9;}else if(hasInS&&!hasInE)inE=inS+2;else if(!hasInS&&hasInE)inS=inE-2;' +
         'if(explicitOutDisabled){outS=-1;outE=-1;hasOut=false;}' +
         'else if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}' +
         'else if(hasOutSM){outE=outS+2;hasOut=true;}' +
@@ -434,19 +436,31 @@ function removeMotion() {
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
         
-        var layer = getSelectedTextLayer(comp);
-        if (!layer) return error("Select a text layer");
-        if (layer.locked) return error("Selected text layer is locked");
+        var layers = (typeof getSelectedTextLayers === "function") ? getSelectedTextLayers(comp) : [];
+        if (layers.length === 0) {
+            var single = getSelectedTextLayer(comp);
+            if (single) layers = [single];
+        }
+        if (layers.length === 0) return error("Select a text layer");
         
         app.beginUndoGroup("TEXTORO - Remove Motion");
         undoStarted = true;
         
-        _removeMotion(layer);
-        _updateMotionFlag(layer, false);
+        var removedCount = 0;
+        var skippedLocked = 0;
+        for (var i = 0; i < layers.length; i++) {
+            if (!layers[i]) continue;
+            if (layers[i].locked) { skippedLocked++; continue; }
+            _removeMotion(layers[i]);
+            _updateMotionFlag(layers[i], false);
+            removedCount++;
+        }
         
         app.endUndoGroup();
         undoStarted = false;
-        return success("Motion removed successfully!");
+        if (removedCount === 0 && skippedLocked > 0) return error("Selected text layer(s) are locked");
+        var msg = (removedCount > 1) ? ("Motion removed from " + removedCount + " layers!") : "Motion removed successfully!";
+        return success(msg, { count: removedCount, skippedLocked: skippedLocked });
         
     } catch(e) {
         if (undoStarted) {
@@ -555,15 +569,13 @@ function _getMotionPositionExprV2() {
         'var anim=0;try{anim=effect("Animate Position")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
         TIMING_SYNC_CODE +
-        'var fX=effect("Pos From X")(1).value;' +
-        'var fY=effect("Pos From Y")(1).value;' +
-        'var tX=effect("Pos To X")(1).value;' +
-        'var tY=effect("Pos To Y")(1).value;' +
-        'var linkMode=0;try{linkMode=effect("Pos Link Mode")(1).value;}catch(e){}' +
+        'var fX=effect("Pos From X")(1).value,fY=effect("Pos From Y")(1).value,tX=effect("Pos To X")(1).value,tY=effect("Pos To Y")(1).value;' +
+        'var linkMode=0;try{linkMode=Math.round(effect("Pos Link Mode")(1).value);}catch(e){}' +
         'var outFX=tX,outFY=tY,outTX=fX,outTY=fY;' +
-        'if(linkMode!=0){try{outFX=effect("Pos Out From X")(1).value;}catch(e){}try{outFY=effect("Pos Out From Y")(1).value;}catch(e){}try{outTX=effect("Pos Out To X")(1).value;}catch(e){}try{outTY=effect("Pos Out To Y")(1).value;}catch(e){}}' +
-        'var oX=tX,oY=tY;' +
-        'var isPhys=(eT==6||eT==7);' +
+        'if(linkMode==2){outTX=2*tX-fX;outTY=2*tY-fY;}' +
+        'else if(linkMode!=0){try{outFX=effect("Pos Out From X")(1).value;}catch(e){}try{outFY=effect("Pos Out From Y")(1).value;}catch(e){}try{outTX=effect("Pos Out To X")(1).value;}catch(e){}try{outTY=effect("Pos Out To Y")(1).value;}catch(e){}}' +
+        'var isCont=(linkMode==0||linkMode==2||(Math.abs(outFX-tX)<1e-3&&Math.abs(outFY-tY)<1e-3));' +
+        'var oX=tX,oY=tY,isPhys=(eT==6||eT==7);' +
         'if(isPhys){' +
             'var k=180,c=18,m=1.0,v0=0,str=1;' +
             'try{k=effect("Spring Stiffness")(1).value;}catch(e){}' +
@@ -574,31 +586,21 @@ function _getMotionPositionExprV2() {
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){oX=fX;oY=fY;}' +
-                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL));oX=outFX+(outTX-outFX)*pOutL;oY=outFY+(outTY-outFY)*pOutL;}' +
+                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL)),lFX=outFX,lFY=outFY;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){var pLH=Math.max(0,Math.min(1,(outS-inS)/(inE-inS)));lFX=fX+(tX-fX)*pLH;lFY=fY+(tY-fY)*pLH;}oX=lFX+(outTX-lFX)*pOutL;oY=lFY+(outTY-lFY)*pOutL;}' +
                 'else if(hasOut&&t>outE){oX=outTX;oY=outTY;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));oX=fX+(tX-fX)*pInL;oY=fY+(tY-fY)*pInL;}' +
             '}else{' +
                 'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){oX=fX;oY=fY;}' +
-                'else if(hasOut&&t>=outS){' +
-                    'var sOutFX=outFX,sOutFY=outFY;' +
-                    'if(linkMode==0&&outS>=inS&&(outS-inS)<tSettle){var pH=solveSpring(outS-inS,k,c,m,v0);sOutFX=fX+(tX-fX)*pH;sOutFY=fY+(tY-fY)*pH;}' +
-                    'var tauOut=t-outS;' +
-                    'if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);oX=sOutFX+(outTX-sOutFX)*pOut;oY=sOutFY+(outTY-sOutFY)*pOut;}' +
-                    'else{oX=outTX;oY=outTY;}' +
-                '}else{' +
-                    'var tauIn=t-inS;' +
-                    'if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);oX=fX+(tX-fX)*pIn;oY=fY+(tY-fY)*pIn;}' +
-                    'else{oX=tX;oY=tY;}' +
-                '}' +
+                'else if(hasOut&&t>=outS){var sOutFX=outFX,sOutFY=outFY;if(isCont&&outS>=inS&&(outS-inS)<tSettle){var pH=solveSpring(outS-inS,k,c,m,v0);sOutFX=fX+(tX-fX)*pH;sOutFY=fY+(tY-fY)*pH;}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);oX=sOutFX+(outTX-sOutFX)*pOut;oY=sOutFY+(outTY-sOutFY)*pOut;}else{oX=outTX;oY=outTY;}}' +
+                'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);oX=fX+(tX-fX)*pIn;oY=fY+(tY-fY)*pIn;}else{oX=tX;oY=tY;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
-            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){oX=fX;oY=fY;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){oX=outTX;oY=outTY;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;oX=outFX+(outTX-outFX)*p;oY=outFY+(outTY-outFY)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){oX=outTX;oY=outTY;}else{var eFX=outFX,eFY=outFY;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){var pEH=applyEaseStrength((outS-inS)/(inE-inS),eT,eStr);eFX=fX+(tX-fX)*pEH;eFY=fY+(tY-fY)*pEH;}var p=applyEaseStrength((t-outS)/d,eT,eStr);oX=eFX+(outTX-eFX)*p;oY=eFY+(outTY-eFY)*p;}}' +
             'else if(hasOut&&t>outE){oX=outTX;oY=outTY;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){oX=tX;oY=tY;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;oX=fX+(tX-fX)*p;oY=fY+(tY-fY)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){oX=tX;oY=tY;}else{var p=applyEaseStrength((t-inS)/d,eT,eStr);oX=fX+(tX-fX)*p;oY=fY+(tY-fY)*p;}}' +
         '}' +
         'value.length>2?[value[0]+oX,value[1]+oY,value[2]]:value+[oX,oY];}';
 }
@@ -608,13 +610,13 @@ function _getMotionScaleExprV2() {
         'var anim=0;try{anim=effect("Animate Scale")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
         TIMING_SYNC_CODE +
-        'var sF=effect("Scale From")(1).value;' +
-        'var sT=effect("Scale To")(1).value;' +
-        'var linkMode=0;try{linkMode=effect("Scale Link Mode")(1).value;}catch(e){}' +
+        'var sF=effect("Scale From")(1).value,sT=effect("Scale To")(1).value;' +
+        'var linkMode=0;try{linkMode=Math.round(effect("Scale Link Mode")(1).value);}catch(e){}' +
         'var outF=sT,outT=sF;' +
-        'if(linkMode!=0){try{outF=effect("Scale Out From")(1).value;}catch(e){}try{outT=effect("Scale Out To")(1).value;}catch(e){}}' +
-        'var sv=sT;' +
-        'var isPhys=(eT==6||eT==7);' +
+        'if(linkMode==2){outT=Math.max(0,2*sT-sF);}' +
+        'else if(linkMode!=0){try{outF=effect("Scale Out From")(1).value;}catch(e){}try{outT=effect("Scale Out To")(1).value;}catch(e){}}' +
+        'var isCont=(linkMode==0||linkMode==2||Math.abs(outF-sT)<1e-3);' +
+        'var sv=sT,isPhys=(eT==6||eT==7);' +
         'if(isPhys){' +
             'var k=180,c=18,m=1.0,v0=0,str=1;' +
             'try{k=effect("Spring Stiffness")(1).value;}catch(e){}' +
@@ -625,22 +627,21 @@ function _getMotionScaleExprV2() {
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){sv=sF;}' +
-                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL));sv=outF+(outT-outF)*pOutL;}' +
+                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL)),lF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){lF=sF+(sT-sF)*Math.max(0,Math.min(1,(outS-inS)/(inE-inS)));}sv=lF+(outT-lF)*pOutL;}' +
                 'else if(hasOut&&t>outE){sv=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));sv=sF+(sT-sF)*pInL;}' +
             '}else{' +
                 'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){sv=sF;}' +
-                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>=inS&&(outS-inS)<tSettle){sOutF=sF+(sT-sF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);sv=sOutF+(outT-sOutF)*pOut;}else{sv=outT;}}' +
-                'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);sv=sF+(sT-sF)*pIn;}else{sv=sT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(isCont&&outS>=inS&&(outS-inS)<tSettle){sOutF=sF+(sT-sF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;var zStop=(outT<=0&&sOutF>0&&c>1e-7)?solveSpringFirstCross(k,c,m,v0):Infinity;if(tauOut>=zStop){sv=outT;}else if(tauOut<tSettle){sv=sOutF+(outT-sOutF)*solveSpring(tauOut,k,c,m,v0);}else{sv=outT;}}' +
+                'else{var tauIn=t-inS;if(tauIn<tSettle){sv=sF+(sT-sF)*solveSpring(tauIn,k,c,m,v0);}else{sv=sT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
-            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){sv=sF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){sv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;sv=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){sv=outT;}else{var eF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){eF=sF+(sT-sF)*applyEaseStrength((outS-inS)/(inE-inS),eT,eStr);}sv=eF+(outT-eF)*applyEaseStrength((t-outS)/d,eT,eStr);}}' +
             'else if(hasOut&&t>outE){sv=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){sv=sT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;sv=sF+(sT-sF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){sv=sT;}else{sv=sF+(sT-sF)*applyEaseStrength((t-inS)/d,eT,eStr);}}' +
         '}' +
         'if((hasOut&&t>=outS)?(outF>=0&&outT>=0):(sF>=0&&sT>=0)){sv=Math.max(0,sv);}' +
         'value*(sv/100);}';
@@ -651,13 +652,13 @@ function _getMotionRotationExprV2() {
         'var anim=0;try{anim=effect("Animate Rotation")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
         TIMING_SYNC_CODE +
-        'var rF=effect("Rot From")(1).value;' +
-        'var rT=effect("Rot To")(1).value;' +
-        'var linkMode=0;try{linkMode=effect("Rot Link Mode")(1).value;}catch(e){}' +
+        'var rF=effect("Rot From")(1).value,rT=effect("Rot To")(1).value;' +
+        'var linkMode=0;try{linkMode=Math.round(effect("Rot Link Mode")(1).value);}catch(e){}' +
         'var outF=rT,outT=rF;' +
-        'if(linkMode!=0){try{outF=effect("Rot Out From")(1).value;}catch(e){}try{outT=effect("Rot Out To")(1).value;}catch(e){}}' +
-        'var rv=rT;' +
-        'var isPhys=(eT==6||eT==7);' +
+        'if(linkMode==2){outT=2*rT-rF;}' +
+        'else if(linkMode!=0){try{outF=effect("Rot Out From")(1).value;}catch(e){}try{outT=effect("Rot Out To")(1).value;}catch(e){}}' +
+        'var isCont=(linkMode==0||linkMode==2||Math.abs(outF-rT)<1e-3);' +
+        'var rv=rT,isPhys=(eT==6||eT==7);' +
         'if(isPhys){' +
             'var k=180,c=18,m=1.0,v0=0,str=1;' +
             'try{k=effect("Spring Stiffness")(1).value;}catch(e){}' +
@@ -668,22 +669,21 @@ function _getMotionRotationExprV2() {
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
             'if(str<=0){' +
                 'if(t<inS){rv=rF;}' +
-                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL));rv=outF+(outT-outF)*pOutL;}' +
+                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL)),lF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){lF=rF+(rT-rF)*Math.max(0,Math.min(1,(outS-inS)/(inE-inS)));}rv=lF+(outT-lF)*pOutL;}' +
                 'else if(hasOut&&t>outE){rv=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));rv=rF+(rT-rF)*pInL;}' +
             '}else{' +
                 'var tSettle=solveSettlingTime(k,c,m,v0);' +
                 'if(t<inS){rv=rF;}' +
-                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>=inS&&(outS-inS)<tSettle){sOutF=rF+(rT-rF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);rv=sOutF+(outT-sOutF)*pOut;}else{rv=outT;}}' +
-                'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);rv=rF+(rT-rF)*pIn;}else{rv=rT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(isCont&&outS>=inS&&(outS-inS)<tSettle){sOutF=rF+(rT-rF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){rv=sOutF+(outT-sOutF)*solveSpring(tauOut,k,c,m,v0);}else{rv=outT;}}' +
+                'else{var tauIn=t-inS;if(tauIn<tSettle){rv=rF+(rT-rF)*solveSpring(tauIn,k,c,m,v0);}else{rv=rT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
-            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){rv=rF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){rv=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;rv=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){rv=outT;}else{var eF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){eF=rF+(rT-rF)*applyEaseStrength((outS-inS)/(inE-inS),eT,eStr);}rv=eF+(outT-eF)*applyEaseStrength((t-outS)/d,eT,eStr);}}' +
             'else if(hasOut&&t>outE){rv=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){rv=rT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;rv=rF+(rT-rF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){rv=rT;}else{rv=rF+(rT-rF)*applyEaseStrength((t-inS)/d,eT,eStr);}}' +
         '}' +
         'value+rv;}';
 }
@@ -693,13 +693,12 @@ function _getMotionOpacityExprV2() {
         'var anim=0;try{anim=effect("Animate Opacity")(1).value;}catch(e){}' +
         'if(anim==0){value;}else{' +
         TIMING_SYNC_CODE +
-        'var oF=effect("Opacity From")(1).value;' +
-        'var oT=effect("Opacity To")(1).value;' +
-        'var linkMode=0;try{linkMode=effect("Opacity Link Mode")(1).value;}catch(e){}' +
+        'var oF=effect("Opacity From")(1).value,oT=effect("Opacity To")(1).value;' +
+        'var linkMode=0;try{linkMode=Math.round(effect("Opacity Link Mode")(1).value);}catch(e){}' +
         'var outF=oT,outT=oF;' +
-        'if(linkMode!=0){try{outF=effect("Opacity Out From")(1).value;}catch(e){}try{outT=effect("Opacity Out To")(1).value;}catch(e){}}' +
-        'var ov=oT;' +
-        'var isPhys=(eT==6||eT==7);' +
+        'if(linkMode!=0&&linkMode!=2){try{outF=effect("Opacity Out From")(1).value;}catch(e){}try{outT=effect("Opacity Out To")(1).value;}catch(e){}}' +
+        'var isCont=(linkMode==0||linkMode==2||Math.abs(outF-oT)<1e-3);' +
+        'var ov=oT,isPhys=(eT==6||eT==7);' +
         'if(isPhys){' +
             'var k=180,c=18,m=1.0,v0=0,str=1;' +
             'try{k=effect("Spring Stiffness")(1).value;}catch(e){}' +
@@ -708,24 +707,24 @@ function _getMotionOpacityExprV2() {
             'try{v0=effect("Spring Velocity Boost")(1).value/100;}catch(e){}' +
             'if(eT==7){k*=1.5;c*=0.6;}' +
             'try{str=effect("Motion Easing Strength")(1).value/100;if(str>0&&str!=1){k*=str*str;c*=str;v0*=str;}}catch(e){}' +
+            'var skO=Math.max(0.01,k),smO=Math.max(0.001,m),cOp=(c>1e-7)?Math.max(c,2*Math.sqrt(skO*smO)):c,vOp=(c>1e-7)?Math.max(0,Math.min(Math.sqrt(skO/smO),v0)):v0;' +
             'if(str<=0){' +
                 'if(t<inS){ov=oF;}' +
-                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL));ov=outF+(outT-outF)*pOutL;}' +
+                'else if(hasOut&&t>=outS&&t<=outE){var dOutL=outE-outS,pOutL=(dOutL<=0)?1:Math.max(0,Math.min(1,(t-outS)/dOutL)),lF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){lF=oF+(oT-oF)*Math.max(0,Math.min(1,(outS-inS)/(inE-inS)));}ov=lF+(outT-lF)*pOutL;}' +
                 'else if(hasOut&&t>outE){ov=outT;}' +
                 'else if(t<=inE){var dInL=inE-inS,pInL=(dInL<=0)?1:Math.max(0,Math.min(1,(t-inS)/dInL));ov=oF+(oT-oF)*pInL;}' +
             '}else{' +
-                'var tSettle=solveSettlingTime(k,c,m,v0);' +
+                'var tSettle=solveSettlingTime(k,cOp,m,vOp);' +
                 'if(t<inS){ov=oF;}' +
-                'else if(hasOut&&t>=outS){var sOutF=outF;if(linkMode==0&&outS>=inS&&(outS-inS)<tSettle){sOutF=oF+(oT-oF)*solveSpring(outS-inS,k,c,m,v0);}var tauOut=t-outS;if(tauOut<tSettle){var pOut=solveSpring(tauOut,k,c,m,v0);ov=sOutF+(outT-sOutF)*pOut;}else{ov=outT;}}' +
-                'else{var tauIn=t-inS;if(tauIn<tSettle){var pIn=solveSpring(tauIn,k,c,m,v0);ov=oF+(oT-oF)*pIn;}else{ov=oT;}}' +
+                'else if(hasOut&&t>=outS){var sOutF=outF;if(isCont&&outS>=inS&&(outS-inS)<tSettle){sOutF=oF+(oT-oF)*solveSpring(outS-inS,k,cOp,m,vOp);}var tauOut=t-outS;if(tauOut<tSettle){ov=sOutF+(outT-sOutF)*solveSpring(tauOut,k,cOp,m,vOp);}else{ov=outT;}}' +
+                'else{var tauIn=t-inS;if(tauIn<tSettle){ov=oF+(oT-oF)*solveSpring(tauIn,k,cOp,m,vOp);}else{ov=oT;}}' +
             '}' +
         '}else{' +
             'var eStr=1;try{eStr=effect("Motion Easing Strength")(1).value/100;}catch(e){}' +
-            'var effStr=(eT==4)?Math.max(0,Math.min(1,eStr)):eStr;' +
             'if(t<inS){ov=oF;}' +
-            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){ov=outT;}else{var rawP=(t-outS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;ov=outF+(outT-outF)*p;}}' +
+            'else if(hasOut&&t>=outS&&t<=outE){var d=outE-outS;if(d<=0){ov=outT;}else{var eF=outF;if(isCont&&outS>=inS&&outS<inE&&(inE-inS)>0){eF=oF+(oT-oF)*applyEaseStrength((outS-inS)/(inE-inS),eT,eStr);}ov=eF+(outT-eF)*applyEaseStrength((t-outS)/d,eT,eStr);}}' +
             'else if(hasOut&&t>outE){ov=outT;}' +
-            'else if(t<=inE){var d=inE-inS;if(d<=0){ov=oT;}else{var rawP=(t-inS)/d,eased=easeVal(rawP,eT),p=rawP+(eased-rawP)*effStr;ov=oF+(oT-oF)*p;}}' +
+            'else if(t<=inE){var d=inE-inS;if(d<=0){ov=oT;}else{ov=oF+(oT-oF)*applyEaseStrength((t-inS)/d,eT,eStr);}}' +
         '}' +
         'ov=Math.max(0,Math.min(100,ov));' +
         'Math.max(0,Math.min(100,value*(ov/100)));}';
@@ -995,11 +994,15 @@ function applyMotionPreset(optsJSON) {
             var manInE = _toFiniteNumber(v.inEnd, manInS + manInD);
             var manOutE = (v.outEnd !== undefined && v.outEnd >= 0) ? _toFiniteNumber(v.outEnd, layerDur) : layerDur;
             var manOutS = (v.outStart !== undefined && v.outStart >= 0) ? _toFiniteNumber(v.outStart, Math.max(manInE + 0.1, manOutE - manInD)) : Math.max(manInE + 0.1, manOutE - manInD);
+            var manStep = (typeof txGetCompFrameStep === "function") ? txGetCompFrameStep(comp) : (comp.frameDuration || (1 / 25));
+            var safeInE = Math.max(manInS + manStep, manInE);
+            var safeOutS = Math.max(safeInE + manStep, Math.min(manOutE - manStep, manOutS));
+            var safeOutE = Math.max(safeOutS + manStep, manOutE);
             markerTiming = {
                 inStart: manInS,
-                inEnd: Math.max(manInS + 0.04, manInE),
-                outStart: (mode === 'out' || mode === 'both') ? Math.min(manOutE - 0.04, manOutS) : null,
-                outEnd: (mode === 'out' || mode === 'both') ? manOutE : null
+                inEnd: safeInE,
+                outStart: (mode === 'out' || mode === 'both') ? safeOutS : null,
+                outEnd: (mode === 'out' || mode === 'both') ? safeOutE : null
             };
         } else {
             markerTiming = _ensureLayerMarkers(layer, mode, timingHint, mkPrefix);

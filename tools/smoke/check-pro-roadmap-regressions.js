@@ -5,7 +5,7 @@
  * Non-vacuous behavioral & structural assertions verifying every upgrade across:
  *  - Phase 0: txSetMarkerSafe return value, _atomicWriteJsonFile string guard & catch rollback,
  *             PresetManager single-stringify & self-heal + index rebuild + snapshot/restore + CC2020 layer refs,
- *             BoxManager 4-Corners "Path", InspectorManager unified helpers, MogrtPanel/TabManager/PresetsPanel/Modals/PhysicsVisualizer fixes,
+ *             BoxManager 4-Corners "Path", InspectorManager unified helpers, MogrtPanel/TabManager/PresetsPanel/Modals/MotionPanel fixes,
  *             schema leak exclusion in dist/TEXTORO/
  *  - Phase 1: Expression short-circuits (cursor, motion, blurRange), Unicode Arabic Ext-A / Emoji Tag / ZWNJ,
  *             zero-throw box hasParent, string/regex-safe _minifyExpression
@@ -152,7 +152,7 @@ console.log('[SMOKE][pro-roadmap] Running Phases 0-5 behavioral & architectural 
     const tabSrc = readText('js/ui/TabManager.js');
     const presetsPanelSrc = readText('js/panels/PresetsPanel.js');
     const modalsSrc = readText('js/ui/Modals.js');
-    const physSrc = readText('js/ui/PhysicsVisualizer.js');
+    const motionPanelSrc = readText('js/panels/MotionPanel.js');
 
     assert(!/_atomicWriteJsonFile\s*\([^,]+,\s*JSON\.stringify\s*\(/.test(presetSrc),
         'P0-02: PresetManager.jsx never passes JSON.stringify(...) into _atomicWriteJsonFile');
@@ -174,8 +174,8 @@ console.log('[SMOKE][pro-roadmap] Running Phases 0-5 behavioral & architectural 
     assert(tabSrc.includes('var canonicalTab =') && presetsPanelSrc.includes('elements.container') &&
         modalsSrc.includes('btnConfirmCancel'),
         'P0-09: TabManager hoists canonicalTab, PresetsPanel.resyncVisibleBoxes uses elements.container, Modals defaults focus to Cancel');
-    assert(physSrc.includes('_suppressEvents') && physSrc.includes('setTransform'),
-        'P0-10: PhysicsVisualizer implements _suppressEvents and HiDPI setTransform');
+    assert(motionPanelSrc.includes('applySpringPreset') && !fs.existsSync(path.join(ROOT, 'js', 'ui', 'PhysicsVisualizer.js')),
+        'P0-10: MotionPanel handles Spring quick presets directly without retired simulation canvas');
 })();
 
 // ═══════════════════════════════════════════════════════════════════════════

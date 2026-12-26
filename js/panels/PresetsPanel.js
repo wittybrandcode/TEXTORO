@@ -1234,6 +1234,8 @@ TEXTORO.Panels.Presets = (function() {
                 p = (tNorm >= 1) ? 1 : window.solveSpring(elapsedSec, kEff, cEff, k.spM, vEff);
             } else if (isSpring && strRaw <= 0) {
                 p = tNorm;
+            } else if (typeof window !== 'undefined' && typeof window.applyEaseStrength === 'function') {
+                p = window.applyEaseStrength(tNorm, k.eType, strRaw);
             } else if (typeof window !== 'undefined' && typeof window.easeVal === 'function') {
                 var eased = window.easeVal(tNorm, k.eType);
                 var blend = (k.eType === 4) ? Math.max(0, Math.min(1, strRaw)) : strRaw;

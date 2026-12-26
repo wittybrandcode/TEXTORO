@@ -301,7 +301,7 @@ function _mogrtReadLayerMarkerBounds(layer, compDur) {
                     t = mk.keyTime(i);
                 } catch (_eM) { continue; }
                 if (c.indexOf("TW_TEXT:") === 0 || c.indexOf("CURSOR_CHAR:") === 0) continue;
-                if (compDur > 0 && t > compDur + 0.001) {
+                if (t < -0.001 || (compDur > 0 && t > compDur + 0.001)) {
                     res.markersOutOfBounds = true;
                 }
                 if (c === "IN_START" || c === "M_IN_START") {
@@ -1110,10 +1110,15 @@ function _mogrtApplyProtectedRegionsInternal(comp, regions) {
 
     var compDur = Number(comp.duration) || 10;
     var frameDur = Number(comp.frameDuration) || (1 / 25);
-    var introStart = toFiniteNumber(regions.introStart, 0);
-    var introEnd = toFiniteNumber(regions.introEnd, 0);
-    var outroStart = toFiniteNumber(regions.outroStart, 0);
-    var outroEnd = toFiniteNumber(regions.outroEnd, 0);
+    var snapPR = function(sec) {
+        if (typeof txSnapTimeToComp === "function") return txSnapTimeToComp(comp, sec);
+        var k = Math.floor((sec / frameDur) + 0.5 + 1e-12);
+        return k * frameDur;
+    };
+    var introStart = snapPR(toFiniteNumber(regions.introStart, 0));
+    var introEnd = snapPR(toFiniteNumber(regions.introEnd, 0));
+    var outroStart = snapPR(toFiniteNumber(regions.outroStart, 0));
+    var outroEnd = snapPR(toFiniteNumber(regions.outroEnd, 0));
 
     if (introStart < 0) introStart = 0;
     if (introEnd > compDur) introEnd = compDur;
@@ -1122,7 +1127,7 @@ function _mogrtApplyProtectedRegionsInternal(comp, regions) {
 
     // Prevent overlap between Intro and Outro protected regions
     if (introEnd > introStart && outroEnd > outroStart && introEnd > outroStart) {
-        var mid = (introEnd + outroStart) / 2;
+        var mid = snapPR((introEnd + outroStart) / 2);
         introEnd = Math.max(introStart, mid - frameDur);
         outroStart = Math.min(outroEnd, mid + frameDur);
     }
@@ -1410,7 +1415,8 @@ function inspectCompForMogrt(argsJson) {
                 hasInMarkers = true;
             }
             if (!isGuideOrHidden && bounds.hasOut) {
-                if (sugOutStart < 0 || bounds.outStart < sugOutStart) sugOutStart = bounds.outStart;
+                var safeOutStartB = Math.max(0, bounds.outStart);
+                if (!hasOutMarkers || safeOutStartB < sugOutStart) sugOutStart = safeOutStartB;
                 hasOutMarkers = true;
             }
 
