@@ -160,6 +160,10 @@
             "max": 500,
             "unit": "pixels"
         },
+        "Corner Full Round": {
+            "type": "checkbox",
+            "default": false
+        },
         "Corner Radius": {
             "type": "slider",
             "default": 15,

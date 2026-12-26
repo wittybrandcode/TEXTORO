@@ -13,12 +13,12 @@
   ],
 
   "statistics": {
-    "totalControllers": 95,
+    "totalControllers": 96,
     "totalExpressions": 16,
     "totalSharedCode": 2,
     "categories": {
       "typewriter": 22,
-      "box": 34,
+      "box": 35,
       "motion": 39
     },
     "integrationStatus": {
@@ -39,7 +39,7 @@
       "file": "box.json",
       "description": "متحكمات الصندوق",
       "sourceFile": "host/modules/BoxManager.jsx",
-      "controllersCount": 34
+      "controllersCount": 35
     },
     "motion": {
       "file": "motion.json",

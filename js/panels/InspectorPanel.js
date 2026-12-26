@@ -65,6 +65,7 @@ TEXTORO.Panels.Inspector = (function() {
         },
         box: {
             paddingLeft: 'inspPadL', paddingRight: 'inspPadR', paddingTop: 'inspPadT', paddingBottom: 'inspPadB',
+            cornerFullRound: 'chkInspCornerFullRound',
             cornerRadius: 'inspCorner',
             cornerTL: 'inspCornerTL', cornerTR: 'inspCornerTR', cornerBR: 'inspCornerBR', cornerBL: 'inspCornerBL',
             strokeWidth: 'inspStrokeW', strokeOpacity: 'inspStrokeOp', strokeColor: 'inspStrokeColor',
@@ -143,7 +144,7 @@ TEXTORO.Panels.Inspector = (function() {
             'inspTextColor', 'inspStandaloneTextColor', 'inspEasingType', 'inspEasingStrength', 'inspTypeBlur', 'inspBlurOut',
             // Box
             'inspPadL', 'inspPadR', 'inspPadT', 'inspPadB',
-            'inspCorner', 'inspCornerTL', 'inspCornerTR', 'inspCornerBL', 'inspCornerBR',
+            'chkInspCornerFullRound', 'inspCorner', 'inspCornerTL', 'inspCornerTR', 'inspCornerBL', 'inspCornerBR',
             'inspStrokeW', 'inspStrokeOp', 'inspStrokeColor',
             'inspStrokeTop', 'inspStrokeRight', 'inspStrokeBottom', 'inspStrokeLeft',
             'inspStrokeAlign', 'inspStrokeCap', 'inspStrokeJoin',
@@ -261,6 +262,76 @@ TEXTORO.Panels.Inspector = (function() {
         if (TEXTORO.Utils && typeof TEXTORO.Utils.bindSegmentedGroups === 'function') {
             TEXTORO.Utils.bindSegmentedGroups(document.getElementById('panel-inspector') || document);
         }
+
+        // Inspector Smart Full-Round (Pill) & Quick Radius Presets
+        function toggleInspFullRound(forceVal) {
+            var chk = getDom('chkInspCornerFullRound');
+            if (!chk) return;
+            var next = (typeof forceVal === 'boolean') ? forceVal : !chk.checked;
+            chk.checked = next;
+            _forceChangedIds['chkInspCornerFullRound'] = true;
+            syncInspCornerPresetsUI();
+            if (!_isPopulating) {
+                if (debounceTimer) clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(applyChanges, 50);
+            }
+        }
+
+        var btnInspFull = getDom('btnInspCornerFullRound');
+        if (btnInspFull) {
+            btnInspFull.addEventListener('click', function(e) {
+                e.preventDefault();
+                toggleInspFullRound();
+            });
+        }
+
+        var inspCornerBar = getDom('inspCornerPresets');
+        if (inspCornerBar) {
+            inspCornerBar.addEventListener('click', function(e) {
+                var btn = e.target && e.target.closest ? e.target.closest('.corner-preset-chip') : null;
+                if (!btn) return;
+                var raw = btn.getAttribute('data-radius');
+                if (raw === 'full') {
+                    toggleInspFullRound();
+                    return;
+                }
+                var val = parseFloat(raw);
+                if (isNaN(val)) return;
+                var chkFull = getDom('chkInspCornerFullRound');
+                if (chkFull && chkFull.checked) {
+                    chkFull.checked = false;
+                    _forceChangedIds['chkInspCornerFullRound'] = true;
+                }
+                if (boxUse4Corners) {
+                    ['inspCornerTL', 'inspCornerTR', 'inspCornerBL', 'inspCornerBR'].forEach(function(cid) {
+                        var cel = getDom(cid);
+                        if (cel) { cel.value = val; _forceChangedIds[cid] = true; }
+                    });
+                } else {
+                    var cEl = getDom('inspCorner');
+                    if (cEl) { cEl.value = val; _forceChangedIds['inspCorner'] = true; }
+                }
+                syncInspCornerPresetsUI();
+                if (!_isPopulating) {
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(applyChanges, 50);
+                }
+            });
+        }
+
+        ['inspCorner', 'inspCornerTL', 'inspCornerTR', 'inspCornerBL', 'inspCornerBR'].forEach(function(cid) {
+            var cel = getDom(cid);
+            if (!cel) return;
+            cel.addEventListener('input', function() {
+                if (_isPopulating) return;
+                var chkFull = getDom('chkInspCornerFullRound');
+                if (chkFull && chkFull.checked) {
+                    chkFull.checked = false;
+                    _forceChangedIds['chkInspCornerFullRound'] = true;
+                }
+                syncInspCornerPresetsUI();
+            });
+        });
 
         var inspSyncEl = getDom('inspMotionSyncMode');
         if (inspSyncEl) {
@@ -529,6 +600,52 @@ TEXTORO.Panels.Inspector = (function() {
         setValue('inspEasingStrength', (tw.easingStrength != null) ? tw.easingStrength : 100);
     }
     
+    function syncInspCornerPresetsUI() {
+        var chkFull = getDom('chkInspCornerFullRound');
+        var isFull = !!(chkFull && chkFull.checked);
+        var wrap = getDom('inspCornerInputWrap');
+        var row4 = getDom('insp4CornersRow');
+        var unitTag = getDom('inspCornerUnitTag');
+        var btnFull = getDom('btnInspCornerFullRound');
+        var chipFull = getDom('chipInspCornerFullRound');
+
+        if (wrap) wrap.classList.toggle('is-full-round', isFull);
+        if (row4) row4.classList.toggle('is-full-round', isFull);
+        if (unitTag) unitTag.textContent = isFull ? 'AUTO' : 'px';
+        if (btnFull) {
+            btnFull.classList.toggle('active', isFull);
+            btnFull.setAttribute('aria-pressed', isFull ? 'true' : 'false');
+        }
+        if (chipFull) {
+            chipFull.classList.toggle('active', isFull);
+            chipFull.setAttribute('aria-pressed', isFull ? 'true' : 'false');
+        }
+
+        var activeVal = null;
+        if (!isFull) {
+            if (boxUse4Corners) {
+                var tl = parseFloat((getDom('inspCornerTL') || {}).value);
+                var tr = parseFloat((getDom('inspCornerTR') || {}).value);
+                var bl = parseFloat((getDom('inspCornerBL') || {}).value);
+                var br = parseFloat((getDom('inspCornerBR') || {}).value);
+                if (!isNaN(tl) && tl === tr && tl === bl && tl === br) activeVal = tl;
+            } else {
+                var u = parseFloat((getDom('inspCorner') || {}).value);
+                if (!isNaN(u)) activeVal = u;
+            }
+        }
+
+        var bar = getDom('inspCornerPresets');
+        if (bar) {
+            bar.querySelectorAll('.corner-preset-chip[data-radius]').forEach(function(chip) {
+                var r = chip.getAttribute('data-radius');
+                if (r === 'full') return;
+                var n = parseFloat(r);
+                chip.classList.toggle('active', activeVal !== null && Math.abs(activeVal - n) < 0.01);
+            });
+        }
+    }
+
     /**
      * Populate Box controls
      */
@@ -555,6 +672,8 @@ TEXTORO.Panels.Inspector = (function() {
         }
         
         boxUse4Corners = bx.use4Corners;
+        setChecked('chkInspCornerFullRound', !!bx.cornerFullRound);
+        syncInspCornerPresetsUI();
         
         setValue('inspStrokeW', bx.strokeWidth);
         setValue('inspStrokeOp', bx.strokeOpacity);
@@ -867,6 +986,7 @@ TEXTORO.Panels.Inspector = (function() {
                 paddingRight: getNum('inspPadR', bxD.paddingRight),
                 paddingTop: getNum('inspPadT', bxD.paddingTop),
                 paddingBottom: getNum('inspPadB', bxD.paddingBottom),
+                cornerFullRound: getChecked('chkInspCornerFullRound', false),
                 cornerRadius: use4Corners ? null : getNum('inspCorner', 15),
                 cornerTL: use4Corners ? getNum('inspCornerTL', 15) : null,
                 cornerTR: use4Corners ? getNum('inspCornerTR', 15) : null,

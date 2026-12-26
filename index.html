@@ -313,6 +313,7 @@
 <!-- State Backing Inputs for Box SubBar Toggles -->
 <div class="sr-only-controls" hidden>
     <input type="checkbox" id="chk4Corners">
+    <input type="checkbox" id="chkCornerFullRound">
     <input type="checkbox" id="chkLockSize">
 </div>
 <!-- 0. Master Box Opacity Section -->
@@ -397,10 +398,13 @@
     </div>
     <div id="box-corner-content" class="collapsible-content">
     <div id="singleCornerRow">
-        <div class="precision-input-box" title="Uniform corner radius">
+        <div class="precision-input-box corner-radius-box" id="boxCornerInputWrap" title="Uniform corner radius">
             <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
             <input type="number" id="numCorner" class="ni" value="15" step="1" min="0">
-            <span class="unit-tag">px</span>
+            <span class="unit-tag" id="boxCornerUnitTag">px</span>
+            <button type="button" class="inline-pill-btn" id="btnCornerFullRound" aria-pressed="false" title="Smart Full Round (Half-Circle / Pill) — keeps full semicircular ends automatically regardless of text size or padding">
+                <svg class="corner-pill-svg" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="9" rx="4.5"/><path d="M6 2v8M14 2v8" stroke-dasharray="1.4 1.4" stroke-opacity="0.5"/></svg>
+            </button>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
         <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
@@ -444,6 +448,19 @@
         <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
     </div>
 </div>
+    </div>
+    <div class="corner-presets-row" id="boxCornerPresets" role="group" aria-label="Quick corner radius presets">
+        <button type="button" class="corner-preset-chip" data-radius="0" title="Sharp corners (0px)">0</button>
+        <button type="button" class="corner-preset-chip" data-radius="4" title="4px subtle corner radius">4</button>
+        <button type="button" class="corner-preset-chip" data-radius="8" title="8px crisp corner radius">8</button>
+        <button type="button" class="corner-preset-chip" data-radius="16" title="16px smooth corner radius">16</button>
+        <button type="button" class="corner-preset-chip" data-radius="20" title="20px soft corner radius">20</button>
+        <button type="button" class="corner-preset-chip" data-radius="30" title="30px rounded corners">30</button>
+        <button type="button" class="corner-preset-chip" data-radius="40" title="40px deep rounded corners">40</button>
+        <button type="button" class="corner-preset-chip" data-radius="50" title="50px large corner radius">50</button>
+        <button type="button" class="corner-preset-chip corner-preset-pill" id="chipCornerFullRound" data-radius="full" aria-pressed="false" title="Smart Full Round (Auto Half-Circle / Pill) — always maintains full semicircular ends regardless of text size or padding">
+            <svg class="corner-pill-svg-sm" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.2" y="1.2" width="15.6" height="7.6" rx="3.8"/></svg>
+        </button>
     </div>
     </div>
 </div>
@@ -984,15 +1001,32 @@
 </div>
         </div>
         <div id="inspSingleCornerRow" class="mb-6" style="display:none">
-            <div class="precision-input-box" title="Uniform corner radius (px)">
+            <div class="precision-input-box corner-radius-box" id="inspCornerInputWrap" title="Uniform corner radius (px)">
                 <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
                 <input type="number" id="inspCorner" class="ni" value="15" step="1" min="0">
-                <span class="unit-tag">px</span>
+                <span class="unit-tag" id="inspCornerUnitTag">px</span>
+                <button type="button" class="inline-pill-btn" id="btnInspCornerFullRound" aria-pressed="false" title="Smart Full Round (Half-Circle / Pill) — keeps full semicircular ends automatically regardless of text size or padding">
+                    <svg class="corner-pill-svg" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="9" rx="4.5"/><path d="M6 2v8M14 2v8" stroke-dasharray="1.4 1.4" stroke-opacity="0.5"/></svg>
+                </button>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
         <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
     </div>
 </div>
+        </div>
+        <input type="checkbox" id="chkInspCornerFullRound" hidden>
+        <div class="corner-presets-row mb-6" id="inspCornerPresets" role="group" aria-label="Inspector quick corner radius presets">
+            <button type="button" class="corner-preset-chip" data-radius="0" title="Sharp corners (0px)">0</button>
+            <button type="button" class="corner-preset-chip" data-radius="4" title="4px subtle corner radius">4</button>
+            <button type="button" class="corner-preset-chip" data-radius="8" title="8px crisp corner radius">8</button>
+            <button type="button" class="corner-preset-chip" data-radius="16" title="16px smooth corner radius">16</button>
+            <button type="button" class="corner-preset-chip" data-radius="20" title="20px soft corner radius">20</button>
+            <button type="button" class="corner-preset-chip" data-radius="30" title="30px rounded corners">30</button>
+            <button type="button" class="corner-preset-chip" data-radius="40" title="40px deep rounded corners">40</button>
+            <button type="button" class="corner-preset-chip" data-radius="50" title="50px large corner radius">50</button>
+            <button type="button" class="corner-preset-chip corner-preset-pill" id="chipInspCornerFullRound" data-radius="full" aria-pressed="false" title="Smart Full Round (Auto Half-Circle / Pill) — always maintains full semicircular ends regardless of text size or padding">
+                <svg class="corner-pill-svg-sm" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.2" y="1.2" width="15.6" height="7.6" rx="3.8"/></svg>
+            </button>
         </div>
 
         <!-- Stroke -->

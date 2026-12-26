@@ -93,6 +93,7 @@ function _getHardcodedDefaults(category) {
             "Padding Top": bd.PADDING_V,
             "Padding Bottom": bd.PADDING_V,
             "Corner Radius": bd.CORNER_RADIUS,
+            "Corner Full Round": false,
             "Corner TL": bd.CORNER_RADIUS,
             "Corner TR": bd.CORNER_RADIUS,
             "Corner BR": bd.CORNER_RADIUS,
@@ -435,6 +436,7 @@ function _readBoxValues(fx, fxMap) {
         paddingTop: _getSliderValueFast(map, "Padding Top", d["Padding Top"]),
         paddingBottom: _getSliderValueFast(map, "Padding Bottom", d["Padding Bottom"]),
         use4Corners: has4Corners,
+        cornerFullRound: _getCheckboxValueFast(map, "Corner Full Round", false),
         cornerRadius: has4Corners ? null : _getSliderValueFast(map, "Corner Radius", d["Corner Radius"]),
         cornerTL: has4Corners ? _getSliderValueFast(map, "Corner TL", d["Corner TL"]) : null,
         cornerTR: has4Corners ? _getSliderValueFast(map, "Corner TR", d["Corner TR"]) : null,
@@ -1001,12 +1003,13 @@ function _writeTypewriterValues(fx, tw, layerRef) {
 
 function _writeBoxValues(fx, bx, layerRef, compRef) {
     var wantsStrokeOrOpacity = (bx.strokeTop !== undefined || bx.strokeRight !== undefined || bx.strokeBottom !== undefined || bx.strokeLeft !== undefined || bx.boxOpacity !== undefined || bx.strokeAlign !== undefined || bx.strokeCap !== undefined || bx.strokeJoin !== undefined);
-    var needsSideUpgrade = wantsStrokeOrOpacity && (
+    var needsFullRoundUpgrade = (bx.cornerFullRound === true && findEffectControl(fx, "Corner Full Round") === null);
+    var needsSideUpgrade = needsFullRoundUpgrade || (wantsStrokeOrOpacity && (
         findEffectControl(fx, "Stroke Top") === null ||
         findEffectControl(fx, "Box Opacity") === null ||
         findEffectControl(fx, "Stroke Align") === null ||
         (layerRef && compRef && typeof needsBoxStrokeUpgrade === "function" && needsBoxStrokeUpgrade(layerRef, compRef))
-    );
+    ));
 
     // التحويل الحي بين الصندوق البسيط وصندوق 4 زوايا أو ترقية الطبقات القديمة لدعم الشفافية الكلية وأضلاع الحدود
     if (layerRef && compRef &&
@@ -1089,6 +1092,11 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
     if (bx.paddingTop !== undefined) _setSliderValue(fx, "Padding Top", bx.paddingTop);
     if (bx.paddingBottom !== undefined) _setSliderValue(fx, "Padding Bottom", bx.paddingBottom);
     
+    if (bx.cornerFullRound !== undefined) {
+        if (findEffectControl(fx, "Corner Full Round") !== null) {
+            _setCheckboxValue(fx, "Corner Full Round", bx.cornerFullRound);
+        }
+    }
     if (bx.use4Corners === true || (bx.use4Corners === undefined && findEffectControl(fx, "Corner TL") !== null)) {
         if (bx.cornerTL !== undefined && bx.cornerTL !== null) _setSliderValue(fx, "Corner TL", bx.cornerTL);
         if (bx.cornerTR !== undefined && bx.cornerTR !== null) _setSliderValue(fx, "Corner TR", bx.cornerTR);

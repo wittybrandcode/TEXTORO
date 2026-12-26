@@ -802,7 +802,10 @@ TEXTORO.Panels.Presets = (function() {
 
         // Pre-clamp raw corner radii to base (w, h) BEFORE applying Path Offset (matches AE strokePath.js)
         var rawTL, rawTR, rawBR, rawBL;
-        if (vals.use4Corners) {
+        if (vals.cornerFullRound === true) {
+            var pillR = Math.min(w, h) / 2;
+            rawTL = rawTR = rawBR = rawBL = pillR;
+        } else if (vals.use4Corners) {
             rawTL = Math.max(0, (vals.cornerTL != null ? Number(vals.cornerTL) : 0) * scaleRad);
             rawTR = Math.max(0, (vals.cornerTR != null ? Number(vals.cornerTR) : 0) * scaleRad);
             rawBR = Math.max(0, (vals.cornerBR != null ? Number(vals.cornerBR) : 0) * scaleRad);

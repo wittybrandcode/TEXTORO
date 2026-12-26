@@ -38,6 +38,7 @@ TEXTORO.Defaults = {
         paddingTop: 20,
         paddingBottom: 20,
         use4Corners: false,
+        cornerFullRound: false,
         cornerRadius: 15,
         cornerTL: 15,
         cornerTR: 15,

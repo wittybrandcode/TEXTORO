@@ -1679,6 +1679,7 @@ function _extractBoxValues(layer, comp) {
         paddingTop: _bNum("Padding Top", 20),
         paddingBottom: _bNum("Padding Bottom", 20),
         use4Corners: use4Corners,
+        cornerFullRound: _bBool("Corner Full Round", false),
         strokeWidth: _bNum("Stroke Width", 2),
         strokeOpacity: _bNum("Stroke Opacity", 100),
         strokeColor: _bCol("Stroke Color", [1, 1, 1]),

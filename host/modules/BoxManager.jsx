@@ -460,7 +460,8 @@ function _createBox(textLayer, comp, opts) {
         "Locked Right": textRect.left + textRect.width
     };
     
-    // Corner - depends on use4Corners
+    // Corner - Smart Full Round (auto semicircle/pill) + depends on use4Corners
+    controllerValues["Corner Full Round"] = (opts.cornerFullRound === true || opts.cornerFullRound === 1);
     if (opts.use4Corners) {
         controllerValues["Corner TL"] = (opts.cornerTL !== null && opts.cornerTL !== undefined) ? opts.cornerTL : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;
         controllerValues["Corner TR"] = (opts.cornerTR !== null && opts.cornerTR !== undefined) ? opts.cornerTR : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;
@@ -489,6 +490,7 @@ function _createBox(textLayer, comp, opts) {
         addSlider(fx, "Padding Bottom", controllerValues["Padding Bottom"]);
         
         // Corner
+        addCheckbox(fx, "Corner Full Round", controllerValues["Corner Full Round"]);
         if (opts.use4Corners) {
             addSlider(fx, "Corner TL", controllerValues["Corner TL"]);
             addSlider(fx, "Corner TR", controllerValues["Corner TR"]);
@@ -648,7 +650,10 @@ function _createSimpleBox(rectContents, opts) {
         : _buildHideWhenEmptyExpr("Fill Opacity");
     
     var pathProp = rectContents.property(1);
-    pathProp.property("ADBE Vector Rect Roundness").expression = srcRes + '(p && p.name != "") ? Math.max(0, p.effect("Corner Radius")(1).value) : value;';
+    pathProp.property("ADBE Vector Rect Roundness").expression = srcRes +
+        'if (p && p.name != "") { var _fr = 0; try { _fr = p.effect("Corner Full Round")(1).value; } catch(eFR) {} ' +
+        'if (_fr == 1) { var _szR = thisProperty.propertyGroup(1).size; Math.max(0, Math.min(_szR[0] || 0, _szR[1] || 0) / 2); } ' +
+        'else { Math.max(0, p.effect("Corner Radius")(1).value); } } else { value; }';
     pathProp.property("ADBE Vector Rect Size").expression = _buildRectSizeExpr();
     pathProp.property("ADBE Vector Rect Position").expression = _buildRectPositionExpr();
 }
@@ -843,7 +848,7 @@ function _removeBox(textLayer, comp) {
         var fx = textLayer.property("ADBE Effect Parade");
         var boxControls = [
             "Padding Left", "Padding Right", "Padding Top", "Padding Bottom",
-            "Corner Radius", "Corner TL", "Corner TR", "Corner BR", "Corner BL",
+            "Corner Radius", "Corner Full Round", "Corner TL", "Corner TR", "Corner BR", "Corner BL",
             "Stroke Width", "Stroke Opacity", "Stroke Color",
             "Stroke Top", "Stroke Right", "Stroke Bottom", "Stroke Left",
             "Stroke Align", "Stroke Cap", "Stroke Join",

@@ -412,6 +412,50 @@
             "pathGrp=" + (pathGrp4c ? pathGrp4c.name : "null") + " errs=" + errs4cIn);
         t4cIn.selected = false;
 
+        // Smart Full-Round (Auto Half-Circle / Pill): stays exact min(W,H)/2 even when Padding grows massively (>500px!)
+        var tPill = comp23976.layers.addText("Smart Pill Box");
+        tPill.selected = true;
+        var resPill = safeJSONParse(createBox(JSON.stringify({
+            use4Corners: false, cornerRadius: 15, cornerFullRound: true,
+            paddingLeft: 80, paddingRight: 80, paddingTop: 40, paddingBottom: 40,
+            strokeWidth: 6, strokeAlign: 0
+        })), null);
+        var bPill = findBoxLayerById(comp23976, getBaseId(tPill));
+        var pillOk = false;
+        var pillDetail = "missing";
+        if (resPill && resPill.success && bPill) {
+            var pFillPath = bPill.property("ADBE Root Vectors Group").property("Box").property("ADBE Vectors Group").property("Fill").property("ADBE Vectors Group").property("Path");
+            var sz1 = pFillPath.property("ADBE Vector Rect Size").value;
+            var r1 = pFillPath.property("ADBE Vector Rect Roundness").value;
+            var exp1 = Math.min(sz1[0], sz1[1]) / 2;
+            // Now massively increase paddingTop & paddingBottom -> height jumps dramatically -> roundness MUST auto-track exact new H/2!
+            var pFx = tPill.property("ADBE Effect Parade");
+            pFx.property("Padding Top").property(1).setValue(200);
+            pFx.property("Padding Bottom").property(1).setValue(200);
+            var sz2 = pFillPath.property("ADBE Vector Rect Size").value;
+            var r2 = pFillPath.property("ADBE Vector Rect Roundness").value;
+            var exp2 = Math.min(sz2[0], sz2[1]) / 2;
+            var pillErrs = scanExpressionErrors(bPill, "BoxSmartPill");
+            pillOk = (Math.abs(r1 - exp1) < 0.1 && Math.abs(r2 - exp2) < 0.1 && r2 > r1 + 100 && pillErrs === 0);
+            pillDetail = "r1=" + r1.toFixed(1) + "(exp " + exp1.toFixed(1) + ") -> r2=" + r2.toFixed(1) + "(exp " + exp2.toFixed(1) + ") errs=" + pillErrs;
+        }
+        record(pillOk, "L4: Smart Full-Round (Auto Pill) dynamically tracks exact min(W,H)/2 when Padding scales up", pillDetail);
+        tPill.selected = false;
+
+        // Smart Full-Round in 4-Corners mode + strokePath parity
+        var tPill4 = comp23976.layers.addText("Smart Pill 4C");
+        tPill4.selected = true;
+        var resPill4 = safeJSONParse(createBox(JSON.stringify({
+            use4Corners: true, cornerTL: 0, cornerTR: 0, cornerBR: 0, cornerBL: 0,
+            cornerFullRound: true, strokeWidth: 4, strokeAlign: 1
+        })), null);
+        var bPill4 = findBoxLayerById(comp23976, getBaseId(tPill4));
+        var pill4Errs = bPill4 ? scanExpressionErrors(bPill4, "BoxSmartPill4C") : 1;
+        record(resPill4 && resPill4.success && bPill4 !== null && pill4Errs === 0,
+            "L4: Smart Full-Round (Auto Pill) evaluates cleanly in 4-Corners + Inside Stroke mode with 0 errors",
+            "errs=" + pill4Errs);
+        tPill4.selected = false;
+
         // P6: Real createBox -> removeBox lifecycle & withUndoGroup exception-safe cleanup check
         // (Note: app.executeCommand(16) is unsafe inside AE -noui headless execution)
         trace("8: before lifecycle & undo-group test");

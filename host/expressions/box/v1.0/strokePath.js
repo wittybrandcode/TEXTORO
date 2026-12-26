@@ -369,17 +369,24 @@ if (!srcL) {
         var top = cy - totalH / 2;
         var bottom = cy + totalH / 2;
 
+        var fullR = 0;
+        try { fullR = srcL.effect("Corner Full Round")(1).value; } catch(eFR) {}
         var rTL = 0, rTR = 0, rBR = 0, rBL = 0;
-        var has4C = false;
-        try { rTL = Math.max(0, srcL.effect("Corner TL")(1).value); has4C = true; } catch(eC0) { has4C = false; }
-        if (has4C) {
-            try { rTR = Math.max(0, srcL.effect("Corner TR")(1).value); } catch(eC1) {}
-            try { rBR = Math.max(0, srcL.effect("Corner BR")(1).value); } catch(eC2) {}
-            try { rBL = Math.max(0, srcL.effect("Corner BL")(1).value); } catch(eC3) {}
+        if (fullR == 1) {
+            var pillR = Math.min(totalW, totalH) / 2;
+            rTL = pillR; rTR = pillR; rBR = pillR; rBL = pillR;
         } else {
-            var uniR = 0;
-            try { uniR = Math.max(0, srcL.effect("Corner Radius")(1).value); } catch(eCU) {}
-            rTL = uniR; rTR = uniR; rBR = uniR; rBL = uniR;
+            var has4C = false;
+            try { rTL = Math.max(0, srcL.effect("Corner TL")(1).value); has4C = true; } catch(eC0) { has4C = false; }
+            if (has4C) {
+                try { rTR = Math.max(0, srcL.effect("Corner TR")(1).value); } catch(eC1) {}
+                try { rBR = Math.max(0, srcL.effect("Corner BR")(1).value); } catch(eC2) {}
+                try { rBL = Math.max(0, srcL.effect("Corner BL")(1).value); } catch(eC3) {}
+            } else {
+                var uniR = 0;
+                try { uniR = Math.max(0, srcL.effect("Corner Radius")(1).value); } catch(eCU) {}
+                rTL = uniR; rTR = uniR; rBR = uniR; rBL = uniR;
+            }
         }
 
         // CSS Proportional Clamping قبل Offset

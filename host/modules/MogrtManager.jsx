@@ -61,6 +61,7 @@ var MOGRT_BOX_EFFECTS = [
     { name: "Padding Top", label: "Pad Top", egp: "Box Padding Top", bundle: "standard" },
     { name: "Padding Bottom", label: "Pad Bottom", egp: "Box Padding Bottom", bundle: "standard" },
     { name: "Corner Radius", label: "Corner Radius", egp: "Box Corner Radius", bundle: "standard" },
+    { name: "Corner Full Round", label: "Full Pill", egp: "Box Full Round", bundle: "pro" },
     { name: "Corner TL", label: "Corner TL", egp: "Box Corner TL", bundle: "standard" },
     { name: "Corner TR", label: "Corner TR", egp: "Box Corner TR", bundle: "standard" },
     { name: "Corner BR", label: "Corner BR", egp: "Box Corner BR", bundle: "standard" },

@@ -334,6 +334,44 @@ console.log('[SMOKE][pro-roadmap] Running Phases 0-5 behavioral & architectural 
     assert(mogrtMgrSrc.includes('fontsList') && mogrtMgrSrc.includes('fauxStyleCount') && mogrtMgrSrc.includes('fontsOk') &&
         mogrtMgrSrc.includes('projectKey') && mogrtPanelSrc.includes('MOGRT Preflight Warning'),
         'P5-03: MOGRT v3 implements Font Audit, projectKey profile scoping, and pre-export Preflight confirmation gate');
+
+    // Smart Full-Round (Auto Half-Circle / Pill) & Quick Corner Radius Presets
+    const path4cSrc = readText('host/expressions/box/v1.0/path4corners.js');
+    const strokePSrc = readText('host/expressions/box/v1.0/strokePath.js');
+    const boxMgrSrc = readText('host/modules/BoxManager.jsx');
+    assert(path4cSrc.includes('Corner Full Round') && strokePSrc.includes('Corner Full Round') && boxMgrSrc.includes('Corner Full Round'),
+        'Smart Pill: Corner Full Round wired across BoxManager, path4corners.js, and strokePath.js');
+    assert(html.includes('id="btnCornerFullRound"') && html.includes('id="boxCornerPresets"') &&
+        html.includes('id="btnInspCornerFullRound"') && html.includes('id="inspCornerPresets"'),
+        'Smart Pill UI: Inline Smart Full-Round button & quick preset chips (0..50 + Full) present in Box & Inspector');
+
+    // VM math check: path4corners.js with Corner Full Round == 1 on giant 1600x1200 box produces exact 600px semicircular ends (> 500px slider max!)
+    let capturedPts = null;
+    const mockEffMap = {
+        'Padding Left': 200, 'Padding Right': 200, 'Padding Top': 300, 'Padding Bottom': 300,
+        'Corner Full Round': 1, 'Corner TL': 15, 'Corner TR': 15, 'Corner BR': 15, 'Corner BL': 15,
+        'Lock Box Size': 0, 'TW Auto': 1, 'TW Progress': 100, 'Type Blur': 0
+    };
+    const mockEff = (name) => () => ({ value: (name in mockEffMap) ? mockEffMap[name] : 0 });
+    const p4Ctx = vm.createContext({
+        hasParent: true,
+        parent: {
+            name: 'GiantText', inPoint: 0, outPoint: 10,
+            marker: { numKeys: 0 },
+            effect: mockEff,
+            sourceRectAtTime: () => ({ left: 0, top: 0, width: 1200, height: 600 })
+        },
+        thisComp: { frameDuration: 0.04 },
+        time: 2,
+        createPath: (pts, inT, outT, closed) => { capturedPts = { pts, inT, outT, closed }; return capturedPts; },
+        Math
+    });
+    vm.runInContext(path4cSrc, p4Ctx);
+    // totalW = 1200+400 = 1600, totalH = 600+600 = 1200 => pillR = 600 => top-left tangent point at x = left + 600 = -200 + 600 = 400, top-right at right - 600 = 1400 - 600 = 800
+    assert(capturedPts && capturedPts.closed === true &&
+        Math.abs(capturedPts.pts[0][0] - 400) < 0.01 && Math.abs(capturedPts.pts[1][0] - 800) < 0.01 &&
+        Math.abs(capturedPts.inT[0][0] - (-600 * 0.55228475)) < 0.05,
+        'Smart Pill VM: 1600x1200 box computes exact 600px semicircular Bezier arcs even beyond 500px slider max');
 })();
 
 if (fails > 0) {

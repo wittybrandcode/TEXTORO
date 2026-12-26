@@ -89,6 +89,7 @@
       "paddingTop": "number 0-200 - Top vertical padding in pixels",
       "paddingBottom": "number 0-200 - Bottom vertical padding in pixels",
       "use4Corners": "boolean - Toggle independent 4-corner mode",
+      "cornerFullRound": "boolean - Smart full-pill rounding (auto semicircle regardless of text size or padding)",
       "cornerRadius": "number 0-500 - Uniform corner radius in pixels",
       "cornerTL": "number 0-500 - Top-Left corner radius in pixels",
       "cornerTR": "number 0-500 - Top-Right corner radius in pixels",

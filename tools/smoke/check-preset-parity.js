@@ -68,6 +68,7 @@ const BOX_MAP = {
     'Padding Top': 'paddingTop',
     'Padding Bottom': 'paddingBottom',
     'Corner Radius': 'cornerRadius',
+    'Corner Full Round': 'cornerFullRound',
     'Corner TL': 'cornerTL',
     'Corner TR': 'cornerTR',
     'Corner BR': 'cornerBR',

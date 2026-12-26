@@ -28,6 +28,7 @@ TEXTORO.Panels.Box = (function() {
      */
     function init() {
         bindEvents();
+        syncCornerPresetsUI();
         TEXTORO.log('BoxPanel initialized');
     }
     
@@ -56,13 +57,83 @@ TEXTORO.Panels.Box = (function() {
                     if (fourCornersRow) fourCornersRow.style.display = 'none';
                     if (singleCornerRow) singleCornerRow.style.display = '';
                 }
+                syncCornerPresetsUI();
             });
         }
+
+        // Smart Full-Round (Auto Half-Circle / Pill) + Quick Radius Presets
+        function toggleFullRound(forceVal) {
+            var chk = document.getElementById('chkCornerFullRound');
+            if (!chk) return;
+            var next = (typeof forceVal === 'boolean') ? forceVal : !chk.checked;
+            chk.checked = next;
+            syncCornerPresetsUI();
+            if (!_isUpdatingFromHost) {
+                debouncedUpdate(50);
+            }
+        }
+
+        var btnFullRound = document.getElementById('btnCornerFullRound');
+        if (btnFullRound) {
+            btnFullRound.addEventListener('click', function(e) {
+                e.preventDefault();
+                toggleFullRound();
+            });
+        }
+
+        var presetsBar = document.getElementById('boxCornerPresets');
+        if (presetsBar) {
+            presetsBar.addEventListener('click', function(e) {
+                var btn = e.target && e.target.closest ? e.target.closest('.corner-preset-chip') : null;
+                if (!btn) return;
+                var raw = btn.getAttribute('data-radius');
+                if (raw === 'full') {
+                    toggleFullRound();
+                    return;
+                }
+                var val = parseFloat(raw);
+                if (isNaN(val)) return;
+                var chkFull = document.getElementById('chkCornerFullRound');
+                if (chkFull) chkFull.checked = false;
+                var is4C = TEXTORO.Utils.getChecked('chk4Corners', false);
+                if (is4C) {
+                    ['numCornerTL', 'numCornerTR', 'numCornerBL', 'numCornerBR'].forEach(function(cid) {
+                        var cel = document.getElementById(cid);
+                        if (cel) cel.value = val;
+                    });
+                } else {
+                    var cEl = document.getElementById('numCorner');
+                    if (cEl) cEl.value = val;
+                }
+                syncCornerPresetsUI();
+                if (!_isUpdatingFromHost) {
+                    debouncedUpdate(50);
+                }
+            });
+        }
+
+        // Manual corner numeric edit turns off Smart Full-Round automatically
+        ['numCorner', 'numCornerTL', 'numCornerTR', 'numCornerBL', 'numCornerBR'].forEach(function(cid) {
+            var cel = document.getElementById(cid);
+            if (!cel) return;
+            cel.addEventListener('input', function() {
+                if (_isUpdatingFromHost) return;
+                var chkFull = document.getElementById('chkCornerFullRound');
+                if (chkFull && chkFull.checked) chkFull.checked = false;
+                syncCornerPresetsUI();
+            });
+            cel.addEventListener('change', function() {
+                if (_isUpdatingFromHost) return;
+                var chkFull = document.getElementById('chkCornerFullRound');
+                if (chkFull && chkFull.checked) chkFull.checked = false;
+                syncCornerPresetsUI();
+            });
+        });
 
         // Live input listeners for all numeric & checkbox controls
         var liveControlIds = [
             'numPadL', 'numPadR', 'numPadT', 'numPadB',
-            'chk4Corners', 'numCorner', 'numCornerTL', 'numCornerTR', 'numCornerBL', 'numCornerBR',
+            'chk4Corners', 'chkCornerFullRound', 'numCorner', 'numCornerTL', 'numCornerTR', 'numCornerBL', 'numCornerBR',
             'numStrokeW', 'numStrokeOp', 'numStrokeDash', 'numStrokeGap',
             'chkStrokeTop', 'chkStrokeRight', 'chkStrokeBottom', 'chkStrokeLeft',
             'numStrokeAlign', 'numStrokeCap', 'numStrokeJoin',
@@ -164,11 +235,58 @@ TEXTORO.Panels.Box = (function() {
         });
     }
     
+    function syncCornerPresetsUI() {
+        var isFull = TEXTORO.Utils.getChecked('chkCornerFullRound', false);
+        var is4C = TEXTORO.Utils.getChecked('chk4Corners', false);
+        var wrap = document.getElementById('boxCornerInputWrap');
+        var row4 = document.getElementById('fourCornersRow');
+        var unitTag = document.getElementById('boxCornerUnitTag');
+        var btnFull = document.getElementById('btnCornerFullRound');
+        var chipFull = document.getElementById('chipCornerFullRound');
+
+        if (wrap) wrap.classList.toggle('is-full-round', isFull);
+        if (row4) row4.classList.toggle('is-full-round', isFull);
+        if (unitTag) unitTag.textContent = isFull ? 'AUTO' : 'px';
+        if (btnFull) {
+            btnFull.classList.toggle('active', isFull);
+            btnFull.setAttribute('aria-pressed', isFull ? 'true' : 'false');
+        }
+        if (chipFull) {
+            chipFull.classList.toggle('active', isFull);
+            chipFull.setAttribute('aria-pressed', isFull ? 'true' : 'false');
+        }
+
+        var activeVal = null;
+        if (!isFull) {
+            if (is4C) {
+                var tl = parseFloat((document.getElementById('numCornerTL') || {}).value);
+                var tr = parseFloat((document.getElementById('numCornerTR') || {}).value);
+                var bl = parseFloat((document.getElementById('numCornerBL') || {}).value);
+                var br = parseFloat((document.getElementById('numCornerBR') || {}).value);
+                if (!isNaN(tl) && tl === tr && tl === bl && tl === br) activeVal = tl;
+            } else {
+                var u = parseFloat((document.getElementById('numCorner') || {}).value);
+                if (!isNaN(u)) activeVal = u;
+            }
+        }
+
+        var bar = document.getElementById('boxCornerPresets');
+        if (bar) {
+            bar.querySelectorAll('.corner-preset-chip[data-radius]').forEach(function(chip) {
+                var r = chip.getAttribute('data-radius');
+                if (r === 'full') return;
+                var n = parseFloat(r);
+                chip.classList.toggle('active', activeVal !== null && Math.abs(activeVal - n) < 0.01);
+            });
+        }
+    }
+
     /**
      * Collect Box values from DOM
      */
     function getValues() {
         var use4Corners = TEXTORO.Utils.getChecked('chk4Corners', false);
+        var cornerFullRound = TEXTORO.Utils.getChecked('chkCornerFullRound', false);
         var singleRadius = TEXTORO.Utils.getNum('numCorner', 15);
         
         var cornerTL, cornerTR, cornerBL, cornerBR;
@@ -199,6 +317,7 @@ TEXTORO.Panels.Box = (function() {
             paddingTop: TEXTORO.Utils.getNum('numPadT', 20),
             paddingBottom: TEXTORO.Utils.getNum('numPadB', 20),
             use4Corners: use4Corners,
+            cornerFullRound: cornerFullRound,
             cornerRadius: use4Corners ? null : singleRadius,
             cornerTL: use4Corners ? cornerTL : null,
             cornerTR: use4Corners ? cornerTR : null,
@@ -255,7 +374,7 @@ TEXTORO.Panels.Box = (function() {
         var values = getValues();
         var payload = (TEXTORO.Utils && typeof TEXTORO.Utils.diffObjects === 'function')
             ? TEXTORO.Utils.diffObjects(values, _layerSnapshot, [
-                ['use4Corners', 'cornerRadius', 'cornerTL', 'cornerTR', 'cornerBL', 'cornerBR']
+                ['use4Corners', 'cornerFullRound', 'cornerRadius', 'cornerTL', 'cornerTR', 'cornerBL', 'cornerBR']
             ])
             : values;
 
@@ -336,6 +455,7 @@ TEXTORO.Panels.Box = (function() {
                 setNum('numPadB', box.paddingBottom);
 
                 setChk('chk4Corners', box.use4Corners);
+                setChk('chkCornerFullRound', !!box.cornerFullRound);
                 var fourCornersRow = document.getElementById('fourCornersRow');
                 var singleCornerRow = document.getElementById('singleCornerRow');
                 if (box.use4Corners) {
@@ -350,6 +470,7 @@ TEXTORO.Panels.Box = (function() {
                     if (singleCornerRow) singleCornerRow.style.display = '';
                     setNum('numCorner', box.cornerRadius != null ? box.cornerRadius : 15);
                 }
+                syncCornerPresetsUI();
 
                 setNum('numStrokeW', box.strokeWidth);
                 setNum('numStrokeOp', box.strokeOpacity);

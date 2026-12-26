@@ -342,11 +342,18 @@ if (!srcL) {
     var cx = left0 - pL + totalW / 2;
     var cy = top0 + h / 2 + (pB - pT) / 2;
 
+    var fullR = 0;
+    try { fullR = srcL.effect("Corner Full Round")(1).value; } catch(eFR) {}
     var rTL = 0, rTR = 0, rBR = 0, rBL = 0;
-    try { rTL = Math.max(0, srcL.effect("Corner TL")(1).value); } catch(e) {}
-    try { rTR = Math.max(0, srcL.effect("Corner TR")(1).value); } catch(e) {}
-    try { rBR = Math.max(0, srcL.effect("Corner BR")(1).value); } catch(e) {}
-    try { rBL = Math.max(0, srcL.effect("Corner BL")(1).value); } catch(e) {}
+    if (fullR == 1) {
+        var pillR = Math.min(totalW, totalH) / 2;
+        rTL = pillR; rTR = pillR; rBR = pillR; rBL = pillR;
+    } else {
+        try { rTL = Math.max(0, srcL.effect("Corner TL")(1).value); } catch(e) {}
+        try { rTR = Math.max(0, srcL.effect("Corner TR")(1).value); } catch(e) {}
+        try { rBR = Math.max(0, srcL.effect("Corner BR")(1).value); } catch(e) {}
+        try { rBL = Math.max(0, srcL.effect("Corner BL")(1).value); } catch(e) {}
+    }
 
     // تقليص نسبي قياسي (CSS Proportional Radius Clamping) يحفظ الزوايا غير المتماثلة دون تقاطع
     var fScale = 1;

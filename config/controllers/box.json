@@ -5,7 +5,7 @@
   "description": "Box Controllers - متحكمات الصندوق",
   "sourceFile": "host/modules/BoxManager.jsx",
   "sourceLines": "181-270",
-  "controllersCount": 34,
+  "controllersCount": 35,
 
   "groups": {
     "padding": {
@@ -18,7 +18,7 @@
       "label": "الزوايا",
       "labelEn": "Corners",
       "order": 2,
-      "controllers": ["Corner Radius", "Corner TL", "Corner TR", "Corner BR", "Corner BL"]
+      "controllers": ["Corner Radius", "Corner Full Round", "Corner TL", "Corner TR", "Corner BR", "Corner BL"]
     },
     "stroke": {
       "label": "الحدود",
@@ -107,6 +107,15 @@
       "expressionRef": "parent.effect(\"Corner Radius\")(\"Slider\")",
       "usedInExpressions": ["box/rectPath (simple mode)"],
       "condition": "use4Corners == false"
+    },
+    "Corner Full Round": {
+      "type": "checkbox",
+      "default": false,
+      "group": "corner",
+      "description": "تدوير ذكي كامل (نصف دائرة / كبسولة تلقائياً مهما تغير حجم النص أو الحشو)",
+      "descriptionEn": "Smart full-pill rounding (auto semicircle regardless of text size or padding)",
+      "expressionRef": "parent.effect(\"Corner Full Round\")(\"Checkbox\")",
+      "usedInExpressions": ["box/rectPath (simple mode)", "box/path4corners", "box/strokePath"]
     },
     "Corner TL": {
       "type": "slider",
