@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "textoro-studio": {
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),p=require('path');const f=fs.existsSync('server/textoro-mcp-server.js')?p.resolve('server/textoro-mcp-server.js'):p.resolve(process.env.PLUGIN_ROOT||'.agents/plugins/textoro-studio','server/textoro-mcp-server.js');require(f).startServer();"
+      ]
+    }
+  }
+}

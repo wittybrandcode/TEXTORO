@@ -1,55 +1,47 @@
 ---
 name: textoro-guardian
 description: >-
-  Architecture Guardian & Feature Expansion Reviewer for TEXTORO. Activate whenever
-  proposing, designing, reviewing, or implementing new features, refactors, modules,
-  controllers, expressions, presets, or UI panels in TEXTORO to verify strict compliance
-  with TEXTORO's methodology, topology, AE APIs, ES3 purity, and QA gates.
+  Architecture Guardian & Feature Expansion Reviewer for TEXTORO (v2.0). Activate whenever
+  proposing, designing, reviewing, or implementing features, refactors, modules, controllers,
+  expressions, presets, MOGRTs, or UI panels to verify strict compliance with TEXTORO's
+  12 Laws, topology, verified AE 25.3.2 APIs, ES3 purity, and 4-Gate verification.
 ---
 
-# TEXTORO Architecture Guardian — Expansion & Review Runbook
+# TEXTORO Architecture Guardian (v2.0)
 
-Use this runbook before designing or approving any new feature, module, or refactor in TEXTORO.
+Run this pre-flight before designing, modifying, or approving changes in TEXTORO.
 
-## Step 1 — Run the Automated Architecture Guardian Audit
+## Step 1 — Instant Architectural & Health Audit
 
-Execute the repository-wide architectural audit first:
+Run the automated architecture guardian check (or call MCP tool `textoro_project_health`):
 
 ```powershell
 node tools/smoke/check-architecture-guardian.js
 ```
 
-If any check fails, stop and fix the architectural violation before adding new code.
+If any check fails, fix the violation before introducing new code.
 
-## Step 2 — Feature Fit & Topology Pre-Flight Checklist
+## Step 2 — Topology & Single-Source Pre-Flight
 
-Before creating or editing files, verify every item below:
+1. **Module Ownership:**
+   - Host engines: `host/modules/<Domain>Manager.jsx` (registered in `host/index.jsx` DAG order; UI calls allowlisted in `js/core/HostBridge.js`).
+   - Expressions: `host/expressions/<domain>/vX.Y/<prop>.js` (loaded via `ExpressionLoader.jsx`; dual-engine `javascript-1.0` & `extendscript`).
+   - CEP UI: `js/{core,state,time,panels,operations,ui}/` (safe DOM via `textContent`; compact boolean toggles in top `.panel-subbar`).
+   - Styles: `css/src/` ONLY (rebuilt automatically via `PostToolUse` hook or `node tools/build-css.js`).
+   - Icons: ONLY the 128 icons bundled in `css/phosphor/bold/style.css` (verify via `node tools/smoke/check-phosphor-icons.js`).
+2. **Canonical Single Sources of Truth:**
+   - Controllers: `config/controllers/{box,typewriter,motion}.json` + `_registry.json` → `node tools/gen-contracts.js` (`ControllerContracts.js`).
+   - TextDocument reads & writes: `readPreExpressionTextDoc()` & `enforceTextDocumentProperties()` in `host/modules/Utilities.jsx` (**never** bare `textProp.valueAtTime(t, true)` while expression is enabled).
+   - Timing & Markers: `comp.frameDuration`, `TEXTORO.Time`, `txGetCompFrameStep(comp)`, `txSetMarkerSafe(...)`.
+   - Physics: `host/expressions/shared/easing.js` ONLY.
+   - Persistence: `_atomicWriteJsonFile()`, `_recoverAtomicFile()`, `safeJSONParse()`, and `File.encoding = "UTF-8"` BEFORE `.open(...)`.
+3. **Verified AE 25.3.2 APIs:**
+   - Consult [references/ae-verified-apis.md](./references/ae-verified-apis.md) whenever touching `TextDocument`, Animators, Shapes, 3D transforms, or Essential Graphics / MOGRT APIs.
 
-1. **Module Placement:**
-   - Host logic belongs strictly in `host/modules/<Domain>Manager.jsx` (and included in `host/index.jsx` in DAG order).
-   - AE expressions belong in `host/expressions/<domain>/vX.Y/<prop>.js` and loaded through `host/modules/ExpressionLoader.jsx`.
-   - CEP UI logic belongs in `js/{core,state,time,panels,operations,ui}/` with host calls allowlisted in `js/core/HostBridge.js`.
-   - Styles belong in `css/src/` and MUST be compiled via `node tools/build-css.js` (never edit `css/style.css`).
-2. **Single Source of Truth Contracts:**
-   - Any new Effect Control is declared in `config/controllers/{box,typewriter,motion}.json` (matching discriminated `_schema.json`) and `_registry.json`.
-   - Any `TextDocument` mutation routes through `enforceTextDocumentProperties()` / `syncTextColorAnimator()` in `host/modules/Utilities.jsx`.
-   - Any timing calculation uses `comp.frameDuration` / `TEXTORO.Time` / `txGetCompFrameStep` / `txSetMarkerSafe`.
-   - Any spring/easing math uses `host/expressions/shared/easing.js`.
-   - Any JSON persistence uses `_atomicWriteJsonFile()` / `_recoverAtomicFile()` and `safeJSONParse()`.
-3. **After Effects Compatibility & Safety:**
-   - Strict ES3 in `host/**/*.jsx` and `host/expressions/**/*.js`.
-   - Zero banned/non-existent AE APIs (`Direction.RIGHT_TO_LEFT`, `ADBE Text Range Smoothness`, `ADBE Text Range Amount`, `content("Rect")`, `thisLayer.threeDLayer` in expressions).
-   - Zero mutation of unrelated modules or `layer.comment` (for Box metadata).
-   - Backward compatibility preserved for existing `.aep` projects, MOGRTs, and v1.0/v1.1 presets.
+## Step 3 — Mandatory 4-Gate Verification
 
-## Step 3 — Mandatory Test-Driven Verification
-
-Every new feature or fix MUST ship with:
-1. A negative regression test under `tools/smoke/` wired into `tools/smoke/run-smoke-checks.ps1`.
-2. Real Adobe After Effects runtime coverage in `tools/ae-harness/ae-test-suite.jsx` (for any Host/Expression/Box/Text/Motion change).
-3. Full green pass on all three gates:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools/smoke/run-smoke-checks.ps1
-   powershell -ExecutionPolicy Bypass -File tools/ae-harness/run-ae-validation.ps1
-   node tools/package-release.js --require-ae-report
-   ```
+Before claiming any task complete, pass all applicable gates:
+1. **Gate 1 (Smoke & Drift):** `node tools/run-smoke.js`
+2. **Gate 2 (Real AE 25.3.2):** `powershell -ExecutionPolicy Bypass -File tools/ae-harness/run-ae-validation.ps1`
+3. **Gate 3 (Chrome CDP UI E2E):** `node tools/ui-e2e/chrome-e2e-audit.js`
+4. **Gate 4 (Packaging):** `node tools/package-release.js --require-ae-report`

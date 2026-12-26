@@ -18,6 +18,7 @@ const STEPS = [
     { label: 'SSOT ControllerContracts drift check', script: 'tools/gen-contracts.js', args: ['--check'] },
     { label: 'Panel CSS Class Coverage', script: 'tools/smoke/check-css-coverage.js' },
     { label: 'Dynamic JS CSS Coverage', script: 'tools/smoke/check-js-css-coverage.js' },
+    { label: 'Bundled Phosphor-Bold Icon Subset', script: 'tools/smoke/check-phosphor-icons.js' },
     { label: 'UI Syntax', script: 'tools/smoke/check-ui-syntax.js' },
     { label: 'UI/Host Contract', script: 'tools/smoke/check-hostbridge-contract.js' },
     { label: 'Host ES5/ES3 Compliance', script: 'tools/smoke/check-es5-host.js' },

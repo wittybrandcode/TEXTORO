@@ -1,16 +1,44 @@
 #!/usr/bin/env node
 /**
- * TEXTORO Architecture Guardian — Real-Time PreToolUse Enforcement Hook
- * Guards write_file & edit_file calls against architectural drift, banned AE APIs,
- * ES3 violations in ExtendScript/expressions, compiled CSS edits, and retired dead files.
+ * TEXTORO Architecture Guardian v2.0 — Real-Time PreToolUse File Enforcement Hook
+ * Guards write_file & edit_file calls against:
+ *   1. Direct edits to compiled css/style.css or retired dead files
+ *   2. Unauthorized root / host topology files
+ *   3. Banned / hallucinated AE APIs & bare Source Text valueAtTime(..., true) cursor leaks
+ *   4. ES5+/ES6 syntax & modern Unicode APIs inside ExtendScript / AE expressions
+ *   5. Unbundled Phosphor icon classes not present in the 128-icon css/phosphor/bold/style.css subset
+ *   6. Tautological / skipped assertions (Test-Integrity Guard) inside smoke/AE test suites
  *
  * Contract: Reads Antigravity PreToolUse JSON on stdin, emits strict camelCase JSON on stdout.
  */
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
+
+const PHOSPHOR_UTILITY_CLASSES = new Set([
+    'ph-bold', 'ph-regular', 'ph-fill', 'ph-duotone', 'ph-light', 'ph-thin',
+    'ph-spin', 'ph-pulse', 'ph-sm', 'ph-lg', 'ph-xl', 'ph-2x', 'ph-3x'
+]);
+
+let _cachedPhosphorIcons = null;
+function loadBundledPhosphorIcons() {
+    if (_cachedPhosphorIcons) return _cachedPhosphorIcons;
+    const set = new Set();
+    try {
+        const cssPath = path.join(REPO_ROOT, 'css', 'phosphor', 'bold', 'style.css');
+        if (fs.existsSync(cssPath)) {
+            const css = fs.readFileSync(cssPath, 'utf8');
+            const re = /\.(ph-[a-z0-9-]+):before\b/g;
+            let m;
+            while ((m = re.exec(css)) !== null) set.add(m[1]);
+        }
+    } catch (_e) {}
+    _cachedPhosphorIcons = set;
+    return set;
+}
 
 function emit(obj) {
     process.stdout.write(JSON.stringify(obj) + '\n');
@@ -83,11 +111,41 @@ function normalizeRelPath(rawPath) {
     return rel.replace(/\\/g, '/');
 }
 
+function findUnbundledPhosphorIcons(text) {
+    const bundled = loadBundledPhosphorIcons();
+    if (bundled.size === 0) return [];
+    const missing = new Set();
+    const re = /\bph-bold\s+(ph-[a-z0-9-]+)\b/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+        const cls = m[1];
+        if (!PHOSPHOR_UTILITY_CLASSES.has(cls) && !bundled.has(cls)) {
+            missing.add(cls);
+        }
+    }
+    return Array.from(missing);
+}
+
 function validate(toolName, relPath, text) {
     const lowerRel = relPath.toLowerCase();
 
-    // Never block documentation, smoke tests, AE harness, git hooks, or guardian files themselves
+    // Test-Integrity Guard on smoke & AE test suites (prevent test tampering / tautological asserts)
+    if (/^(tools\/smoke\/.+\.js|tools\/ae-harness\/ae-test-suite\.jsx)$/.test(lowerRel)) {
+        const cleanTest = stripCommentsAndStrings(text);
+        if (/\b(?:it|test|describe)\.skip\s*\(/.test(cleanTest)) {
+            return 'Test-Integrity Guard: `.skip()` is forbidden in TEXTORO verification suites.';
+        }
+        if (/\bassert\s*\(\s*true\s*,/.test(cleanTest)) {
+            return 'Test-Integrity Guard: Tautological `assert(true, ...)` is forbidden — write a real behavioral assertion.';
+        }
+        return null;
+    }
+
+    // Never block documentation, scoped AGENTS.md, tools, git hooks, or guardian files themselves
     if (/^(docs\/|tools\/|\.agents\/|\.githooks\/|agents\.md$|readme\.md$|readme\.ar\.md$|\.github\/|\.gitignore$|\.gitattributes$)/.test(lowerRel)) {
+        return null;
+    }
+    if (/^(host|host\/expressions|js|config)\/agents\.md$/.test(lowerRel)) {
         return null;
     }
 
@@ -173,6 +231,10 @@ function validate(toolName, relPath, text) {
             if (/\bJSON\.parse\s*\(/.test(codeStripped)) {
                 return 'Raw `JSON.parse()` is forbidden outside Config.jsx/Utilities.jsx. Use `safeJSONParse()`.';
             }
+            // AE 25.3.2 style.setText() cursor-leak guard: never call bare textProp.valueAtTime(t, true)
+            if (/\b[A-Za-z0-9_]*(?:text|src|source)[A-Za-z0-9_]*Prop\.valueAtTime\s*\([^)]*,\s*true\s*\)/i.test(codeStripped)) {
+                return 'Bare `textProp.valueAtTime(t, true)` leaks cursor "|" when expression returns TextStyle in AE 25.3.2. Use `readPreExpressionTextDoc(textProp, sampleT)` from Utilities.jsx.';
+            }
         }
         if (lowerRel === 'host/modules/boxmanager.jsx' && /\.comment\s*=/.test(codeStripped)) {
             return 'BoxManager.jsx must never overwrite `layer.comment` (user metadata). Use `"Target Text"` ADBE Layer Control.';
@@ -185,7 +247,13 @@ function validate(toolName, relPath, text) {
         }
     }
 
-    // 5. Guards for CEP JS modules
+    // 5. Guards for CEP UI (index.html & js/)
+    if (lowerRel === 'index.html' || /^js\/.+\.js$/i.test(lowerRel)) {
+        const missingIcons = findUnbundledPhosphorIcons(text);
+        if (missingIcons.length > 0) {
+            return `Unbundled Phosphor icon class(es) [${missingIcons.join(', ')}] not in 128-icon css/phosphor/bold/style.css subset. Run \`node tools/smoke/check-phosphor-icons.js --list\` to pick a bundled icon.`;
+        }
+    }
     if (lowerRel === 'js/core/config.js' && /\bDEBUG\s*:\s*true\b/.test(codeStripped)) {
         return 'Production `DEBUG` must remain `false` in js/core/Config.js.';
     }
@@ -206,14 +274,20 @@ process.stdin.on('end', () => {
         const toolCall = payload && payload.toolCall;
         if (!toolCall || !toolCall.args) return allow();
         const toolName = String(toolCall.name || '');
-        const relPath = normalizeRelPath(toolCall.args.Path || toolCall.args.path);
+        const rawPath = toolCall.args.Path || toolCall.args.path || '';
+
+        // Absolute safety guard: block writing to the stale Documents\TEXTORO copy
+        if (/[\\\/]documents[\\\/]textoro([\\\/]|$)/i.test(rawPath)) {
+            return deny('Blocked attempt to edit forbidden duplicate folder `Documents\\TEXTORO`. Only edit inside `C:\\Program Files (x86)\\Common Files\\Adobe\\CEP\\extensions\\TEXTORO`.');
+        }
+
+        const relPath = normalizeRelPath(rawPath);
         if (!relPath) return allow();
         const text = collectCandidateText(toolName, toolCall.args);
         const violation = validate(toolName, relPath, text);
         if (violation) return deny(violation);
         return allow();
     } catch (_e) {
-        // Fail open on unexpected stdin shapes per hook contract
         return allow();
     }
 });

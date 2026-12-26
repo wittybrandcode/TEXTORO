@@ -24,8 +24,8 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 | `host/modules/` | ExtendScript host engines | **Strict ES3 only**; no ES5+ syntax/APIs; every public API allowlisted in `js/core/HostBridge.js`. |
 | `host/expressions/` | Versioned AE expressions (`box`, `typewriter`, `cursor`, `motion`, `shared`) | **Strict ES3 + Dual Engine (`javascript-1.0` & `extendscript`)** with `0` expression errors. |
 | `js/` | CEP panel logic (`core`, `state`, `time`, `panels`, `operations`, `ui`, `legacy`) | Safe DOM construction (`textContent`, never untrusted `innerHTML`); use `HostBridge.run`. |
-| `tools/` | Build, smoke QA (`tools/smoke/`), AE harness (`tools/ae-harness/`) | Never shipped in `dist/TEXTORO/`. |
-| `.agents/` / `.githooks/` | Guardian hooks, skills & local pre-commit hook | Never shipped in `dist/TEXTORO/`. |
+| `tools/` | Build, codegen (`gen-contracts.js`), smoke QA (`tools/smoke/`), UI E2E (`tools/ui-e2e/`), AE harness (`tools/ae-harness/`) | Never shipped in `dist/TEXTORO/`. |
+| `.agents/` / `.githooks/` | Guardian hooks (4 lifecycle events), 6 skills, `textoro-studio` MCP plugin & local pre-commit hook | Never shipped in `dist/TEXTORO/`. |
 
 ---
 
@@ -48,15 +48,16 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
   - Under `ParagraphDirection.DIRECTION_RIGHT_TO_LEFT` (`10213`), `ParagraphJustification.LEFT_JUSTIFY` (`7413`) means **Logical Start = Visually Right-Aligned** (`r.right ≈ 0`, growing Right → Left); `RIGHT_JUSTIFY` (`7414`) anchors visually Left!
   - Under `DIRECTION_RIGHT_TO_LEFT`, `cursorBefore: false` (`visibleText + cursor`) puts the cursor at Logical End = **Visual Left (typing front)**; NEVER auto-force `cursorBefore: true` for RTL.
 
-### Law 3 — Unified TextDocument Enforcement (Single Source of Truth)
+### Law 3 — Unified TextDocument Enforcement & Safe Pre-Expression Reads
 - **NEVER** scatter ad-hoc `doc.direction =` or `doc.fillColor =` overrides across modules.
 - ALL `TextDocument` mutations (new layers, LTR/RTL switching, live updates, preset creation) MUST flow through `enforceTextDocumentProperties(textLayer, opts)` and `syncTextColorAnimator(...)` in `host/modules/Utilities.jsx` using `setTextDocumentSafe` (`numKeys > 0` safe).
+- **AE `style.setText()` Cursor-Leak Law (verified in AE 25.3.2):** NEVER call bare `textProp.valueAtTime(t, true)` while `expressionEnabled === true` (AE ignores `preExpression=true` when the expression returns a `TextStyle`, leaking `"|"` into raw `Source Text`). ALWAYS use `readPreExpressionTextDoc(textProp, sampleT)` in `host/modules/Utilities.jsx`.
 
-### Law 4 — Single-Source Controller Registry & Discriminated Schemas
+### Law 4 — Single-Source Controller Registry, Contracts & Discriminated Schemas
 - Adding a new feature controller requires:
   1. Declaring it in `config/controllers/{box,typewriter,motion}.json` (matching discriminated `slider` / `checkbox` / `color` schema in `_schema.json`).
-  2. Updating `config/controllers/_registry.json`.
-  3. Consuming identical defaults across Host fallback, `js/state/Defaults.js`, and UI panels.
+  2. Updating `config/controllers/_registry.json` and regenerating `js/state/ControllerContracts.js` via `node tools/gen-contracts.js`.
+  3. Consuming identical defaults across Host fallback, `js/state/Defaults.js`, UI panels, and verifying any UI Phosphor icon exists in the 128-icon subset (`css/phosphor/bold/style.css`).
   4. Never recreating retired dead files (`config/defaults.json`, `config/expressions/_registry.json`).
 
 ### Law 5 — Single Canonical Physics Kernel
@@ -94,14 +95,23 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 - Zero unguarded `$.writeln(...)` calls in `host/`.
 - Dev/guardian artifacts (`tools/`, `docs/`, `.agents/`, `AGENTS.md`, `README.md`, `.debug`) MUST NEVER enter `dist/TEXTORO/`.
 
-### Law 12 — Mandatory Verification Gate Before Completion
+### Law 12 — Mandatory 4-Gate Verification Before Completion
 Before marking ANY feature, fix, or refactor complete:
-1. Run `powershell -ExecutionPolicy Bypass -File tools/smoke/run-smoke-checks.ps1` (**100% PASS**, including `check-architecture-guardian.js`).
-2. For any Host, Expression, Box, Time, Physics, Preset, or Typography change: run `powershell -ExecutionPolicy Bypass -File tools/ae-harness/run-ae-validation.ps1` (**0 failures, 0 expression errors in both `javascript-1.0` & `extendscript`**).
-3. Verify clean production staging with `node tools/package-release.js` (and `--require-ae-report` before release).
+1. **Gate 1 (Smoke & Drift):** `node tools/run-smoke.js` (**100% PASS**, including `check-architecture-guardian.js` & `check-phosphor-icons.js`).
+2. **Gate 2 (Real AE 25.3.2 Runtime):** For any Host, Expression, Box, Time, Physics, Preset, MOGRT, or Typography change: `powershell -ExecutionPolicy Bypass -File tools/ae-harness/run-ae-validation.ps1` (**0 failures, 0 expression errors in both `javascript-1.0` & `extendscript`**).
+3. **Gate 3 (Chrome CDP UI E2E):** For any UI/CSS/SubBar/Panel/Modal change: `node tools/ui-e2e/chrome-e2e-audit.js` (**0 console errors, 0 overflow across `280px/340px/460px`, WCAG AAA >= 7.0:1**).
+4. **Gate 4 (Packaging):** `node tools/package-release.js` (and `--require-ae-report` before release).
 
 ---
 
-## 3. Expanding TEXTORO Safely
+## 3. TEXTORO AI DevKit v2.0 — Specialized Skills & Local MCP Tools
 
-When adding a new feature or subsystem, activate the **`textoro-guardian`** skill (`.agents/skills/textoro-guardian/SKILL.md`) to run a full architectural pre-flight review before writing code.
+Activate the focused skill matching your task (`.agents/skills/`):
+- **`textoro-guardian`** — Architecture review & verified AE 25.3.2 API reference.
+- **`textoro-feature-scaffold`** — End-to-end 8-layer feature/controller wiring + `trace-property.js`.
+- **`textoro-ae-lab`** — Node VM expression evaluator + isolated AE 25.3.2 live probe + AE Quirks Encyclopedia.
+- **`textoro-ui-studio`** — Industrial Slate UI, SubBar icon discipline, 128 Phosphor icon verifier & Chrome CDP E2E.
+- **`textoro-preset-mogrt`** — Isolated LTR/RTL presets (schema v2) & MOGRT v3 Clean Clone engineering.
+- **`textoro-release-commander`** — Atomic 16-source version bump (`bump-version.js`), 4-Gate check & ZXP packaging.
+
+Workspace Plugin `.agents/plugins/textoro-studio/` provides zero-dependency MCP tools (`textoro_project_health`, `textoro_lookup_controller`, `textoro_trace_property`, `textoro_list_phosphor_icons`, `textoro_eval_expression`, `textoro_run_smoke`, `textoro_run_ui_e2e`).

@@ -1,0 +1,9 @@
+{
+  "name": "textoro-studio",
+  "version": "2.0.0",
+  "description": "Zero-dependency local MCP developer toolkit for TEXTORO (health dashboard, SSOT controller lookup, 8-layer property tracer, 128-icon Phosphor verifier, VM expression evaluator, Smoke & Chrome E2E runners).",
+  "author": {
+    "name": "wittybrandcode"
+  },
+  "repository": "https://github.com/wittybrandcode/TEXTORO"
+}

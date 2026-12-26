@@ -128,6 +128,7 @@ for (const item of COPY_SPEC) {
         const files = walkFiles(srcDir, item.rel);
         for (const f of files) {
             if (item.filter && !item.filter(f.rel)) continue;
+            if (/\.md$/i.test(f.rel)) continue;
             if (/\.bak-/i.test(f.rel) || /(^|\/)(Thumbs\.db|\.DS_Store|desktop\.ini)$/i.test(f.rel)) continue;
             copySingleFile(f.rel);
         }

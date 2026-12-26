@@ -1,6 +1,13 @@
 {
   "textoro-architecture-guardian": {
     "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/session-health.js",
+        "timeout": 10
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "write_file|edit_file",
@@ -11,6 +18,35 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guardian-command.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/post-edit-autopilot.js",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/verify-before-stop.js",
+        "timeout": 25
       }
     ]
   }
