@@ -4,7 +4,7 @@
   "category": "motion",
   "description": "Heavy slam impact with high mass inertia",
   "builtin": true,
-  "faIcon": "ph-bold ph-lightning",
+  "faIcon": "ph-bold ph-cube",
   "values": {
     "inStart": 0,
     "inEnd": 0.8,

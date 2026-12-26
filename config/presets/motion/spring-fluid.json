@@ -4,7 +4,7 @@
   "category": "motion",
   "description": "Agile iOS fluid spring with smooth settling",
   "builtin": true,
-  "faIcon": "ph-bold ph-drop",
+  "faIcon": "ph-bold ph-bezier-curve",
   "values": {
     "inStart": 0,
     "inEnd": 0.6,

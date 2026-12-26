@@ -368,7 +368,7 @@ function _importSinglePreset(preset, category) {
             file: written,
             name: preset.name,
             icon: preset.icon || "📄",
-            faIcon: preset.faIcon || preset.icon || "ph-bold ph-sparkle",
+            faIcon: preset.faIcon || preset.icon || "ph-bold ph-cards-three",
             modules: preset.modules || [category],
             tags: preset.tags || preset.modules || [category],
             builtin: false

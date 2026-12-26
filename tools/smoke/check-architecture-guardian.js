@@ -228,7 +228,7 @@ for (const tc of negativeCases) {
 const positiveCases = [
     { label: 'allow valid ES3 host edit with ParagraphDirection', tool: 'edit_file', rel: 'host/modules/Utilities.jsx', text: 'doc.direction = ParagraphDirection.DIRECTION_RIGHT_TO_LEFT;' },
     { label: 'allow modular CSS edit in css/src/', tool: 'edit_file', rel: 'css/src/03-panels/panel-type.css', text: '.panel-type { gap: 6px; }' },
-    { label: 'allow bundled Phosphor ph-hand-palm in index.html', tool: 'edit_file', rel: 'index.html', text: '<i class="ph-bold ph-hand-palm"></i>' },
+    { label: 'allow bundled Phosphor ph-play-pause in index.html', tool: 'edit_file', rel: 'index.html', text: '<i class="ph-bold ph-play-pause"></i>' },
     { label: 'allow scoped host/AGENTS.md edit', tool: 'edit_file', rel: 'host/AGENTS.md', text: '# Host rules' },
     { label: 'allow smoke test edit mentioning banned tokens', tool: 'edit_file', rel: 'tools/smoke/check-text-color-enforcement.js', text: 'assert(!src.includes("Direction.RIGHT_TO_LEFT"), "banned check");' }
 ];
@@ -268,7 +268,7 @@ const mcpRequests = [
     { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'textoro_lookup_controller', arguments: { query: 'Blink In Hold', domain: 'typewriter' } } },
     { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'textoro_trace_property', arguments: { query: 'Blink In Hold' } } },
-    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'textoro_list_phosphor_icons', arguments: { filter: 'hand' } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'textoro_list_phosphor_icons', arguments: { filter: 'play-pause' } } },
     { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'textoro_eval_expression', arguments: { expressionPath: 'host/expressions/cursor/v1.0/blink.js', time: 4.0, effects: { 'Blink In Hold': 0 } } } }
 ];
 const mcpRun = cp.spawnSync(process.execPath, mcpSpec.args, {
@@ -294,7 +294,7 @@ const iconData = rIcons && rIcons.result && JSON.parse(rIcons.result.content[0].
 const evalData = rEval && rEval.result && JSON.parse(rEval.result.content[0].text);
 assert(ctrlData && ctrlData.count >= 1, 'MCP textoro_lookup_controller resolves "Blink In Hold" from SSOT registry');
 assert(traceData && Array.isArray(traceData.layers) && traceData.layers.filter((l) => l.wired).length >= 7, 'MCP textoro_trace_property maps "Blink In Hold" across 7+ architectural layers');
-assert(iconData && iconData.bundledCount >= 120 && iconData.missing.length === 0 && iconData.icons.includes('ph-hand-palm'), 'MCP textoro_list_phosphor_icons validates 128-icon subset');
+assert(iconData && iconData.bundledCount >= 120 && iconData.missing.length === 0 && iconData.icons.includes('ph-play-pause'), 'MCP textoro_list_phosphor_icons validates bundled Phosphor-Bold subset');
 assert(evalData && evalData.result === 0, 'MCP textoro_eval_expression evaluates blink.js(t=4.0, BlinkInHold=0) === 0');
 
 // 9. Behavioral Dry-Run Test of Release Commander Atomic Version Bumper

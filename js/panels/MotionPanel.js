@@ -191,20 +191,20 @@ TEXTORO.Panels.Motion = (function() {
         var FA_ICON_RE = /^(fa-(solid|regular|brands) fa-[a-z0-9-]+|ph(-bold)? ph-[a-z0-9-]+)$/;
 
         var MOTION_ICONS = {
-            'bounce': 'ph-bold ph-basketball',
+            'bounce': 'ph-bold ph-pulse',
             'down': 'ph-bold ph-arrow-down',
             'drop': 'ph-bold ph-arrow-fat-line-down',
             'elastic': 'ph-bold ph-wave-sine',
-            'fade': 'ph-bold ph-eye-slash',
+            'fade': 'ph-bold ph-circle-half',
             'flip': 'ph-bold ph-arrow-clockwise',
-            'glide': 'ph-bold ph-wind',
+            'glide': 'ph-bold ph-flow-arrow',
             'left': 'ph-bold ph-arrow-left',
-            'pop': 'ph-bold ph-sparkle',
+            'pop': 'ph-bold ph-broadcast',
             'right': 'ph-bold ph-arrow-right',
             'rise': 'ph-bold ph-trend-up',
             'spin': 'ph-bold ph-arrows-clockwise',
-            'spring-fluid': 'ph-bold ph-drop',
-            'spring-heavy': 'ph-bold ph-lightning',
+            'spring-fluid': 'ph-bold ph-bezier-curve',
+            'spring-heavy': 'ph-bold ph-cube',
             'up': 'ph-bold ph-arrow-up',
             'zoom': 'ph-bold ph-arrows-out'
         };

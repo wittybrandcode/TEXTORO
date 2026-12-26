@@ -27,7 +27,7 @@
       "name": "string - Human-readable preset name (Required)",
       "category": "string - type | box | motion | compound | templates (Required)",
       "id": "string - Unique preset identifier (slug) (Optional)",
-      "faIcon": "string - Phosphor Bold vector icon class (Optional, e.g. 'ph-bold ph-sparkle')",
+      "faIcon": "string - Phosphor Bold vector icon class (Optional, e.g. 'ph-bold ph-cards-three')",
       "description": "string - Technical description of preset effect (Optional)",
       "builtin": "boolean - Flag indicating factory preset status (Optional, default: false)",
       "author": "string - Creator or studio attribution (Optional)",

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * TEXTORO Smoke Check - Bundled Phosphor-Bold Icon Verifier
- * Ensures every `ph-*` icon class referenced in `index.html` and `js/`
- * exists in the trimmed 128-icon subset (`css/phosphor/bold/style.css`).
+ * Ensures every `ph-*` icon class referenced in `index.html`, `js/`, `host/`,
+ * and `config/presets/` exists in the trimmed Phosphor-Bold subset
+ * (`css/phosphor/bold/style.css`) and bans AI/magic/cartoon cliché icons.
  *
  * Usage:
- *   node tools/smoke/check-phosphor-icons.js           # Verify 0 missing icons
+ *   node tools/smoke/check-phosphor-icons.js           # Verify 0 missing & 0 cliché icons
  *   node tools/smoke/check-phosphor-icons.js --list    # Print all bundled icons
  *   node tools/smoke/check-phosphor-icons.js --json    # Machine-readable JSON output
  */
@@ -18,15 +19,26 @@ const ROOT = path.resolve(__dirname, '..', '..');
 
 const UTILITY_CLASSES = new Set([
     'ph-bold', 'ph-regular', 'ph-fill', 'ph-duotone', 'ph-light', 'ph-thin',
-    'ph-spin', 'ph-pulse', 'ph-sm', 'ph-lg', 'ph-xl', 'ph-2x', 'ph-3x'
+    'ph-spin', 'ph-sm', 'ph-lg', 'ph-xl', 'ph-2x', 'ph-3x'
 ]);
 
-function walkJs(dir, out = []) {
+const BANNED_CLICHE_ICONS = new Set([
+    'ph-sparkle',
+    'ph-star-four',
+    'ph-shooting-star',
+    'ph-magic-wand',
+    'ph-basketball',
+    'ph-barbell',
+    'ph-rocket-launch',
+    'ph-door-open'
+]);
+
+function walkFiles(dir, extRe, out = []) {
     if (!fs.existsSync(dir)) return out;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const abs = path.join(dir, entry.name);
-        if (entry.isDirectory()) walkJs(abs, out);
-        else if (/\.js$/i.test(entry.name)) out.push(abs);
+        if (entry.isDirectory()) walkFiles(abs, extRe, out);
+        else if (extRe.test(entry.name)) out.push(abs);
     }
     return out;
 }
@@ -45,8 +57,18 @@ function scanUsedIcons() {
     const bundled = new Set(getBundledIcons());
     const used = new Map(); // icon -> Set(relFile)
     const missing = [];
+    const banned = [];
 
-    const targets = [path.join(ROOT, 'index.html')].concat(walkJs(path.join(ROOT, 'js')));
+    for (const cls of bundled) {
+        if (BANNED_CLICHE_ICONS.has(cls)) {
+            banned.push({ icon: cls, file: 'css/phosphor/bold/style.css' });
+        }
+    }
+
+    const targets = [path.join(ROOT, 'index.html')]
+        .concat(walkFiles(path.join(ROOT, 'js'), /\.js$/i))
+        .concat(walkFiles(path.join(ROOT, 'host', 'modules'), /\.jsx$/i))
+        .concat(walkFiles(path.join(ROOT, 'config', 'presets'), /\.json$/i));
 
     for (const abs of targets) {
         const rel = path.relative(ROOT, abs).replace(/\\/g, '/');
@@ -59,6 +81,9 @@ function scanUsedIcons() {
             if (UTILITY_CLASSES.has(cls)) continue;
             if (!used.has(cls)) used.set(cls, new Set());
             used.get(cls).add(rel);
+            if (BANNED_CLICHE_ICONS.has(cls)) {
+                banned.push({ icon: cls, file: rel });
+            }
             if (!bundled.has(cls)) {
                 missing.push({ icon: cls, file: rel });
             }
@@ -70,28 +95,35 @@ function scanUsedIcons() {
             if (UTILITY_CLASSES.has(cls) || cls === 'ph-') continue;
             if (!used.has(cls)) used.set(cls, new Set());
             used.get(cls).add(rel);
+            if (BANNED_CLICHE_ICONS.has(cls)) {
+                banned.push({ icon: cls, file: rel });
+            }
             if (!bundled.has(cls)) {
                 missing.push({ icon: cls, file: rel });
             }
         }
     }
 
-    // Deduplicate missing
-    const uniqMissing = [];
-    const seenM = new Set();
-    for (const item of missing) {
-        const k = item.icon + '@' + item.file;
-        if (!seenM.has(k)) {
-            seenM.add(k);
-            uniqMissing.push(item);
+    // Deduplicate missing & banned
+    const dedup = (arr) => {
+        const out = [];
+        const seen = new Set();
+        for (const item of arr) {
+            const k = item.icon + '@' + item.file;
+            if (!seen.has(k)) {
+                seen.add(k);
+                out.push(item);
+            }
         }
-    }
+        return out;
+    };
 
     return {
         bundledCount: bundled.size,
         bundledIcons: Array.from(bundled).sort(),
         usedCount: used.size,
-        missing: uniqMissing
+        missing: dedup(missing),
+        banned: dedup(banned)
     };
 }
 
@@ -101,13 +133,21 @@ if (require.main === module) {
 
     if (args.has('--json')) {
         process.stdout.write(JSON.stringify(report, null, 2) + '\n');
-        process.exit(report.missing.length > 0 ? 1 : 0);
+        process.exit((report.missing.length > 0 || report.banned.length > 0) ? 1 : 0);
     }
 
     if (args.has('--list')) {
         console.log(`[PHOSPHOR] ${report.bundledCount} bundled icons in css/phosphor/bold/style.css:`);
         console.log(report.bundledIcons.join(', '));
         process.exit(0);
+    }
+
+    if (report.banned.length > 0) {
+        console.error(`[SMOKE][phosphor-icons] FAIL - ${report.banned.length} banned cliché icon(s) found:`);
+        for (const b of report.banned) {
+            console.error(`  - ${b.icon} in ${b.file}`);
+        }
+        process.exit(1);
     }
 
     if (report.missing.length > 0) {
@@ -118,7 +158,7 @@ if (require.main === module) {
         process.exit(1);
     }
 
-    console.log(`[SMOKE][phosphor-icons] PASS - all ${report.usedCount} referenced icon(s) exist in the ${report.bundledCount}-icon Phosphor-Bold subset.`);
+    console.log(`[SMOKE][phosphor-icons] PASS - all ${report.usedCount} referenced icon(s) exist in the ${report.bundledCount}-icon Phosphor-Bold subset (0 cliché icons).`);
 }
 
-module.exports = { getBundledIcons, scanUsedIcons };
+module.exports = { getBundledIcons, scanUsedIcons, BANNED_CLICHE_ICONS };

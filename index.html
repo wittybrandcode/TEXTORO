@@ -17,7 +17,7 @@
     <nav class="tabs studio-tab-row" role="tablist">
         <button id="tab-type" class="tab square-icon-btn studio-tab-btn active" role="tab" aria-selected="true" aria-controls="panel-type" data-tab="type" aria-label="TYPE" title="Typewriter — Text Animation"><i class="ph-bold ph-textbox"></i></button>
         <button id="tab-box" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-box" data-tab="box" aria-label="BOX" title="Box — Dynamic Shape & Padding"><i class="ph-bold ph-bounding-box"></i></button>
-        <button id="tab-presets" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-presets" data-tab="presets" aria-label="PRESETS" title="Presets — Templates & Styles"><i class="ph-bold ph-sparkle"></i></button>
+        <button id="tab-presets" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-presets" data-tab="presets" aria-label="PRESETS" title="Presets — Templates & Styles"><i class="ph-bold ph-swatches"></i></button>
         <button id="tab-inspector" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-inspector" data-tab="inspector" aria-label="CONTROL" title="Control — Live Layer Inspector"><i class="ph-bold ph-sliders"></i></button>
         <button id="tab-markers" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-markers" data-tab="markers" aria-label="MARKERS" title="Markers — Timing & Cues"><i class="ph-bold ph-bookmark-simple"></i></button>
         <button id="tab-motion" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-motion" data-tab="motion" aria-label="MOTION" title="Motion — Kinematics & Physics"><i class="ph-bold ph-wave-sine"></i></button>
@@ -35,13 +35,13 @@
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subTypeWordMode" title="Word-by-Word Reveal Mode" aria-label="Word Mode"><i class="ph-bold ph-text-aa"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subTypeReverse" title="Reverse Typing Effect (Delete Mode)" aria-label="Reverse"><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn" id="subTypeNoOut" title="Disable OUT Animation (No Out)" aria-label="No Out"><i class="ph-bold ph-eye-slash"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subTypeNoOut" title="Disable OUT Animation (No Out)" aria-label="No Out"><i class="ph-bold ph-push-pin"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subTypeCursor" title="Show Blinking Cursor" aria-label="Cursor"><i class="ph-bold ph-cursor-text"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subTypeCursorBefore" title="Place Cursor Before Text" aria-label="Cursor Before Text"><i class="ph-bold ph-arrow-line-left"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeBlinkInHold" title="Blink Cursor in Hold (Between IN &amp; OUT) — Turn OFF to stop cursor once text finishes" aria-label="Blink In Hold"><i class="ph-bold ph-hand-palm"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeBlinkInHold" title="Blink Cursor in Hold (Between IN &amp; OUT) — Turn OFF to stop cursor once text finishes" aria-label="Blink In Hold"><i class="ph-bold ph-play-pause"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subTypeBlur" title="Toggle Kinetic Type Blur" aria-label="Type Blur"><i class="ph-bold ph-drop"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subTypeBlurOut" title="Blur Out — Smooth Type Blur Settle during OUT" aria-label="Blur Out"><i class="ph-bold ph-drop-half"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeTextColor" title="Override Text Color (Enable Custom Color)" aria-label="Override Text Color"><i class="ph-bold ph-text-t"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subTypeTextColor" title="Override Text Color (Enable Custom Color)" aria-label="Override Text Color"><i class="ph-bold ph-text-a-underline"></i></button>
     <div class="subbar-spacer"></div>
     <div class="subbar-divider"></div>
     <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subTypeExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
@@ -177,7 +177,7 @@
     </div>
 </div>
             <div class="precision-input-box" title="Blink Speed (Hz)">
-                <span class="p-label" title="Blink Rate (Hz)"><i class="ph-bold ph-speedometer"></i></span>
+                <span class="p-label" title="Blink Rate (Hz)"><i class="ph-bold ph-metronome"></i></span>
                 <input type="number" id="numBlinkSpeed" class="ni" value="2" step="0.5" min="0.1">
                 <span class="unit-tag">Hz</span>
     <div class="stepper-actions">
@@ -213,7 +213,7 @@
 <!-- 4. Style & Dynamics Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="type-advanced-header">
-        <span class="card-title-studio"><i class="ph-bold ph-chart-line-up"></i> TYPING DYNAMICS & EASING
+        <span class="card-title-studio"><i class="ph-bold ph-bezier-curve"></i> TYPING DYNAMICS & EASING
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -306,7 +306,7 @@
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subBox4Corners" title="Toggle Independent 4 Corners Mode" aria-label="4 Corners"><i class="ph-bold ph-corners-out"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleFill" title="Toggle Box Fill Visibility" aria-label="Toggle Fill"><i class="ph-bold ph-paint-bucket"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleStroke" title="Toggle Box Stroke / Border" aria-label="Toggle Stroke"><i class="ph-bold ph-square"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleStroke" title="Toggle Box Stroke / Border" aria-label="Toggle Stroke"><i class="ph-bold ph-selection"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subBoxLockSize" title="Toggle Lock Box Dimensions" aria-label="Lock Size"><i class="ph-bold ph-lock-simple"></i></button>
     <div class="subbar-spacer"></div>
     <div class="subbar-divider"></div>
@@ -321,7 +321,7 @@
 <!-- 0. Master Box Opacity Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="box-opacity-header">
-        <span class="card-title-studio"><i class="ph-bold ph-drop-half-bottom"></i> BOX OPACITY
+        <span class="card-title-studio"><i class="ph-bold ph-checkerboard"></i> BOX OPACITY
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -470,7 +470,7 @@
 <!-- 3. Stroke & Border Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="box-stroke-header">
-        <span class="card-title-studio"><i class="ph-bold ph-paint-brush-broad"></i> STROKE & OUTLINE
+        <span class="card-title-studio"><i class="ph-bold ph-pen-nib"></i> STROKE & OUTLINE
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -628,7 +628,7 @@
 <!-- 5. Trim Paths Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="box-trim-header">
-        <span class="card-title-studio"><i class="ph-bold ph-scissors"></i> TRIM PATHS (ANIMATION)
+        <span class="card-title-studio"><i class="ph-bold ph-path"></i> TRIM PATHS (ANIMATION)
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -780,7 +780,7 @@
             <label class="studio-toggle-chip icon-toggle-chip" title="Auto-Animate Based on Markers (TW Auto)" aria-label="Auto">
                 <input type="checkbox" id="inspTwAuto" checked>
                 <span class="chip-inner">
-                    <i class="ph-bold ph-magic-wand"></i>
+                    <i class="ph-bold ph-clock-clockwise"></i>
                 </span>
             </label>
             <label class="studio-toggle-chip icon-toggle-chip" title="Reverse Typing Direction (Delete Effect)" aria-label="Reverse">
@@ -810,7 +810,7 @@
             <label class="studio-toggle-chip icon-toggle-chip" title="Blink Cursor During Hold (Between IN & OUT) — uncheck to stop cursor when text completes" aria-label="Blink In Hold">
                 <input type="checkbox" id="inspBlinkInHold" checked>
                 <span class="chip-inner">
-                    <i class="ph-bold ph-hand-palm"></i>
+                    <i class="ph-bold ph-play-pause"></i>
                 </span>
             </label>
             <label class="studio-toggle-chip icon-toggle-chip" title="Blur Out — Apply smooth Type Blur settle during OUT phase" aria-label="Blur Out">
@@ -833,7 +833,7 @@
     </div>
 </div>
             <div class="precision-input-box" style="flex: 1;" title="Typewriter animation progress (0-100%)">
-                <span class="p-label" title="Typewriter progress %"><i class="ph-bold ph-chart-line-up"></i></span>
+                <span class="p-label" title="Typewriter progress %"><i class="ph-bold ph-gauge"></i></span>
                 <input type="number" id="inspTwProgress" class="ni" value="0" step="1" min="0" max="100">
                 <span class="unit-tag">%</span>
     <div class="stepper-actions">
@@ -859,7 +859,7 @@
     </div>
 </div>
             <div class="precision-input-box" style="flex: 1;" title="Cursor blink speed (blinks per second)">
-                <span class="p-label" title="Cursor blink speed (Hz)"><i class="ph-bold ph-speedometer"></i></span>
+                <span class="p-label" title="Cursor blink speed (Hz)"><i class="ph-bold ph-metronome"></i></span>
                 <input type="number" id="inspBlinkSpeed" class="ni" value="2" step="0.5" min="0.1">
                 <span class="unit-tag">Hz</span>
     <div class="stepper-actions">
@@ -1185,7 +1185,7 @@
             <span class="sv slider-val-badge" id="valInspFillOp">100%</span>
         </div>
         <div class="studio-slider-row" title="Master Box Opacity (0-100%) - controls both Fill & Stroke">
-            <span class="slider-label"><i class="ph-bold ph-drop-half-bottom"></i> BOX OP</span>
+            <span class="slider-label"><i class="ph-bold ph-checkerboard"></i> BOX OP</span>
             <div class="slider-track-wrap">
                 <input type="range" id="rangeInspBoxOp" class="sl" value="100" min="0" max="100" step="1">
             </div>
@@ -1548,7 +1548,7 @@
         <div id="inspPhysicsDrawer" class="physics-dynamics-drawer" style="display: none; margin-top: 5px;">
             <div class="metrics-grid-2">
                 <div class="precision-input-box" title="Spring Stiffness / Tension (k)">
-                    <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-spiral"></i></span>
+                    <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-wave-sawtooth"></i></span>
                     <input type="number" id="inspSpringStiffness" class="ni" value="180" step="10" min="10" max="800">
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1556,7 +1556,7 @@
     </div>
 </div>
                 <div class="precision-input-box" title="Spring Damping / Friction (c)">
-                    <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-hand-palm"></i></span>
+                    <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-waveform"></i></span>
                     <input type="number" id="inspSpringDamping" class="ni" value="18" step="1" min="0" max="100">
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1566,7 +1566,7 @@
             </div>
             <div class="metrics-grid-2" style="margin-top: 4px;">
                 <div class="precision-input-box" title="Element Mass / Inertia (m)">
-                    <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-barbell"></i></span>
+                    <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-scales"></i></span>
                     <input type="number" id="inspSpringMass" class="ni" value="1.0" step="0.1" min="0.1" max="10.0">
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1574,7 +1574,7 @@
     </div>
 </div>
                 <div class="precision-input-box" title="Initial Velocity Boost (v0 %)">
-                    <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-rocket-launch"></i></span>
+                    <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-gauge"></i></span>
                     <input type="number" id="inspSpringVelocityBoost" class="ni" value="0" step="10" min="-500" max="500">
                     <span class="unit-tag">%</span>
     <div class="stepper-actions">
@@ -1603,7 +1603,7 @@
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterIn" title="Toggle IN Markers Filter" aria-label="Filter IN"><i class="ph-bold ph-sign-in"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterOut" title="Toggle OUT Markers Filter" aria-label="Filter OUT"><i class="ph-bold ph-sign-out"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterBlink" title="Toggle BLINK Markers Filter" aria-label="Filter BLINK"><i class="ph-bold ph-sparkle"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterBlink" title="Toggle BLINK Markers Filter" aria-label="Filter BLINK"><i class="ph-bold ph-cursor-text"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterMotion" title="Toggle MOTION (M_*) Markers Filter" aria-label="Filter MOTION"><i class="ph-bold ph-wave-sine"></i></button>
     <div class="subbar-divider"></div>
     <button type="button" class="subbar-btn square-icon-btn" id="subMarkersSelectLayer" title="Select active layer markers" aria-label="Select Layer Markers"><i class="ph-bold ph-stack"></i></button>
@@ -1842,7 +1842,7 @@
 <section class="panel" id="panel-motion" role="tabpanel" aria-labelledby="tab-motion">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
-    <button type="button" class="subbar-btn square-icon-btn" id="subMotionOutEnable" title="Toggle OUT Animation Enable" aria-label="Enable OUT"><i class="ph-bold ph-door-open"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMotionOutEnable" title="Toggle OUT Animation Enable" aria-label="Enable OUT"><i class="ph-bold ph-sign-out"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subMotionSync" title="Sync Motion Timing with Text IN/OUT Markers (otherwise uses M_* Motion Markers)" aria-label="Sync with Text Markers"><i class="ph-bold ph-link"></i></button>
     <div class="subbar-divider"></div>
     <button type="button" class="subbar-btn square-icon-btn" id="subMotionTogglePos" title="Toggle Position Offset Animation" aria-label="Position"><i class="ph-bold ph-arrows-out-cardinal"></i></button>
@@ -2196,7 +2196,7 @@
 <!-- 6. Easing Section -->
 <div class="studio-card">
     <div class="card-header-studio collapsible-header" id="motion-easing-header">
-        <span class="card-title-studio"><i class="ph-bold ph-chart-line-up"></i> EASING & DYNAMICS
+        <span class="card-title-studio"><i class="ph-bold ph-bezier-curve"></i> EASING & DYNAMICS
         </span>
         <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
     </div>
@@ -2263,7 +2263,7 @@
         <!-- Physics Sliders Matrix -->
         <div class="metrics-grid-2" style="margin-top: 6px;">
             <div class="precision-input-box" title="Spring Stiffness / Tension (k)">
-                <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-spiral"></i></span>
+                <span class="p-label" title="Spring Stiffness / Tension (k)"><i class="ph-bold ph-wave-sawtooth"></i></span>
                 <input type="number" id="motionSpringStiffness" class="ni" value="180" step="10" min="10" max="800">
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2271,7 +2271,7 @@
                 </div>
             </div>
             <div class="precision-input-box" title="Spring Damping / Friction (c)">
-                <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-hand-palm"></i></span>
+                <span class="p-label" title="Spring Damping / Friction (c)"><i class="ph-bold ph-waveform"></i></span>
                 <input type="number" id="motionSpringDamping" class="ni" value="18" step="1" min="0" max="100">
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2282,7 +2282,7 @@
 
         <div class="metrics-grid-2" style="margin-top: 5px;">
             <div class="precision-input-box" title="Element Mass / Inertia (m)">
-                <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-barbell"></i></span>
+                <span class="p-label" title="Element Mass / Inertia (m)"><i class="ph-bold ph-scales"></i></span>
                 <input type="number" id="motionSpringMass" class="ni" value="1.0" step="0.1" min="0.1" max="10.0">
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -2290,7 +2290,7 @@
                 </div>
             </div>
             <div class="precision-input-box" title="Initial Velocity Boost (v0 %)">
-                <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-rocket-launch"></i></span>
+                <span class="p-label" title="Initial Velocity Boost (v0 %)"><i class="ph-bold ph-gauge"></i></span>
                 <input type="number" id="motionSpringVelocityBoost" class="ni" value="0" step="10" min="-500" max="500">
                 <span class="unit-tag">%</span>
                 <div class="stepper-actions">
@@ -2302,12 +2302,12 @@
 
         <!-- Quick Physics Presets Library -->
         <div class="physics-presets-row">
-            <button type="button" class="physics-preset-pill" data-preset="ios" title="Snappy, Zero Overshoot (iOS feel)"><i class="ph-bold ph-drop"></i> iOS Fluid</button>
-            <button type="button" class="physics-preset-pill" data-preset="bouncy" title="Playful Harmonic Bounce"><i class="ph-bold ph-basketball"></i> Bouncy</button>
-            <button type="button" class="physics-preset-pill" data-preset="heavy" title="Substantial Kinetic Slam"><i class="ph-bold ph-lightning"></i> Heavy</button>
+            <button type="button" class="physics-preset-pill" data-preset="ios" title="Snappy, Zero Overshoot (iOS feel)"><i class="ph-bold ph-bezier-curve"></i> iOS Fluid</button>
+            <button type="button" class="physics-preset-pill" data-preset="bouncy" title="Playful Harmonic Bounce"><i class="ph-bold ph-pulse"></i> Bouncy</button>
+            <button type="button" class="physics-preset-pill" data-preset="heavy" title="Substantial Kinetic Slam"><i class="ph-bold ph-cube"></i> Heavy</button>
             <button type="button" class="physics-preset-pill" data-preset="jelly" title="Soft Elastic Wobble"><i class="ph-bold ph-wave-sine"></i> Jelly</button>
-            <button type="button" class="physics-preset-pill" data-preset="magnetic" title="Instantaneous Lock-in"><i class="ph-bold ph-magnet"></i> Snap</button>
-            <button type="button" class="physics-preset-pill" data-preset="overdamped" title="Hydraulic Viscous Glide"><i class="ph-bold ph-wind"></i> Glide</button>
+            <button type="button" class="physics-preset-pill" data-preset="magnetic" title="Instantaneous Lock-in"><i class="ph-bold ph-crosshair-simple"></i> Snap</button>
+            <button type="button" class="physics-preset-pill" data-preset="overdamped" title="Hydraulic Viscous Glide"><i class="ph-bold ph-flow-arrow"></i> Glide</button>
         </div>
     </div>
     </div>
@@ -2339,7 +2339,7 @@
 <!-- 8. Presets Section -->
 <div class="studio-card">
     <div class="card-header-studio studio-row-split collapsible-header" id="motion-presets-header">
-        <span class="card-title-studio"><i class="ph-bold ph-sparkle"></i> MOTION PRESETS LIBRARY
+        <span class="card-title-studio"><i class="ph-bold ph-squares-four"></i> MOTION PRESETS LIBRARY
             <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
         </span>
         <div class="tg studio-btn-group motion-presets-tabs">
@@ -2366,9 +2366,9 @@
 <section class="panel" id="panel-mogrt" role="tabpanel" aria-labelledby="tab-mogrt">
 <!-- Secondary SubBar (Quick Exposure Bundles & EGP Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
-    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleEssential" title="Essential Bundle — Source Text & Core Colors" aria-label="Essential Bundle"><i class="ph-bold ph-star-four"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subMogrtBundleStandard" title="Standard Bundle — Essential + Box, Cursor & Transform" aria-label="Standard Bundle"><i class="ph-bold ph-sliders-horizontal"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundlePro" title="Full Pro Bundle — All Detected Controls" aria-label="Full Pro Bundle"><i class="ph-bold ph-sparkle"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleEssential" title="Essential Bundle — Source Text & Core Colors" aria-label="Essential Bundle"><i class="ph-bold ph-stack-simple"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn active" id="subMogrtBundleStandard" title="Standard Bundle — Essential + Box, Cursor & Transform" aria-label="Standard Bundle"><i class="ph-bold ph-stack"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundlePro" title="Full Pro Bundle — All Detected Controls" aria-label="Full Pro Bundle"><i class="ph-bold ph-stack-plus"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleClear" title="Clear All Selected Controls" aria-label="Clear Selection"><i class="ph-bold ph-prohibit"></i></button>
     <div class="subbar-divider"></div>
     <button type="button" class="subbar-btn square-icon-btn" id="subMogrtRefresh" title="Refresh Composition Scan" aria-label="Refresh"><i class="ph-bold ph-arrows-clockwise"></i></button>
@@ -2485,7 +2485,7 @@
     </div>
     <div id="mogrt-preflight-content" class="collapsible-content">
         <div class="mogrt-preflight-list" id="mogrtPreflightList"></div>
-        <button type="button" class="mogrt-autofix-btn" id="btnMogrtAutoFix" style="display:none" title="Auto-fix Live Text, Arabic RTL & JS expression engine"><i class="ph-bold ph-magic-wand"></i> AUTO-FIX READINESS</button>
+        <button type="button" class="mogrt-autofix-btn" id="btnMogrtAutoFix" style="display:none" title="Auto-fix Live Text, Arabic RTL & JS expression engine"><i class="ph-bold ph-wrench"></i> AUTO-FIX READINESS</button>
     </div>
 </div>
 </section>

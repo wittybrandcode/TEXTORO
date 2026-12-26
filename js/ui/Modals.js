@@ -21,7 +21,7 @@ TEXTORO.UI.Modals = (function() {
     var currentColorTargetInput = null;
     var currentPresetSaveCallback = null;
     var presetSaveData = null;
-    var selectedPresetIcon = 'ph-bold ph-sparkle';
+    var selectedPresetIcon = 'ph-bold ph-cards-three';
     var userHasSelectedCustomIcon = false;
 
     var originalColor = '#FFFFFF';
@@ -1377,7 +1377,7 @@ TEXTORO.UI.Modals = (function() {
         // Automatic primary icon based on active modules
         var primaryIcon = 'ph-bold ph-textbox';
         if (activeModules.indexOf('type') !== -1 && activeModules.indexOf('box') !== -1 && activeModules.indexOf('motion') !== -1) {
-            primaryIcon = 'ph-bold ph-sparkle';
+            primaryIcon = 'ph-bold ph-cards-three';
         } else if (activeModules.length > 1) {
             primaryIcon = 'ph-bold ph-stack';
         } else if (activeModules[0] === 'box') {

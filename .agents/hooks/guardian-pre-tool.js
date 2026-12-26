@@ -20,7 +20,7 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
 const PHOSPHOR_UTILITY_CLASSES = new Set([
     'ph-bold', 'ph-regular', 'ph-fill', 'ph-duotone', 'ph-light', 'ph-thin',
-    'ph-spin', 'ph-pulse', 'ph-sm', 'ph-lg', 'ph-xl', 'ph-2x', 'ph-3x'
+    'ph-spin', 'ph-sm', 'ph-lg', 'ph-xl', 'ph-2x', 'ph-3x'
 ]);
 
 let _cachedPhosphorIcons = null;

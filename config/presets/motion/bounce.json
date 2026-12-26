@@ -4,7 +4,7 @@
   "category": "motion",
   "description": "Dynamic bounce impact with scaling",
   "builtin": true,
-  "faIcon": "ph-bold ph-basketball",
+  "faIcon": "ph-bold ph-pulse",
   "values": {
     "inStart": 0,
     "inEnd": 0.8,

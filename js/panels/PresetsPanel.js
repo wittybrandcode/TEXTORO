@@ -1443,8 +1443,10 @@ TEXTORO.Panels.Presets = (function() {
         var iconsWrap = document.createElement('span');
         iconsWrap.className = 'preset-modules-icons';
         var primaryIco = document.createElement('i');
-        if (pMods.length > 1) {
-            primaryIco.className = 'ph-bold ph-sparkle preset-icon-type';
+        if (pMods.length >= 3) {
+            primaryIco.className = 'ph-bold ph-cards-three preset-icon-type';
+        } else if (pMods.length > 1) {
+            primaryIco.className = 'ph-bold ph-stack preset-icon-type';
         } else if (pMods[0] === 'box') {
             primaryIco.className = 'ph-bold ph-bounding-box preset-icon-box';
         } else if (pMods[0] === 'motion') {

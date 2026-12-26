@@ -4,7 +4,7 @@
   "category": "motion",
   "description": "Smooth cinematic opacity fade",
   "builtin": true,
-  "faIcon": "ph-bold ph-eye-slash",
+  "faIcon": "ph-bold ph-circle-half",
   "values": {
     "inStart": 0,
     "inEnd": 0.6,

@@ -4,7 +4,7 @@
   "category": "motion",
   "description": "Rapid pop scale with snappy spring recoil",
   "builtin": true,
-  "faIcon": "ph-bold ph-shooting-star",
+  "faIcon": "ph-bold ph-broadcast",
   "values": {
     "inStart": 0,
     "inEnd": 0.6,

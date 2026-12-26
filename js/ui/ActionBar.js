@@ -15,13 +15,8 @@ TEXTORO.UI.ActionBar = (function() {
     var PH_CHECK = '<i class="ph-bold ph-check"></i>';
     var PH_TRASH = '<i class="ph-bold ph-trash"></i>';
     var PH_LINES = '<i class="ph-bold ph-rows"></i>';
-    var PH_SCISSORS = '<i class="ph-bold ph-scissors"></i>';
+    var PH_SPLIT_APPLY = '<i class="ph-bold ph-split-vertical"></i>';
     var PH_PLUS = '<i class="ph-bold ph-plus"></i>';
-    var PH_STAR = '<i class="ph-bold ph-sparkle"></i>';
-    var PH_TYPE = '<i class="ph-bold ph-text-t"></i>';
-    var PH_BOX = '<i class="ph-bold ph-bounding-box"></i>';
-    var PH_LAYERS = '<i class="ph-bold ph-stack"></i>';
-    var PH_WIND = '<i class="ph-bold ph-wave-sine"></i>';
     var PH_REFRESH = '<i class="ph-bold ph-arrow-counter-clockwise"></i>';
     var PH_EXPORT = '<i class="ph-bold ph-export"></i>';
     var PH_PACKAGE = '<i class="ph-bold ph-package"></i>';
@@ -31,7 +26,7 @@ TEXTORO.UI.ActionBar = (function() {
         type: '<button class="ab ab-icon ab-p square-icon-btn" id="btnApplyTypewriter" title="Apply Typewriter">' + PH_CHECK + '</button>' +
               '<button class="ab ab-icon ab-d square-icon-btn" id="btnRemoveTypewriter" title="Remove Typewriter">' + PH_TRASH + '</button>' +
               '<button class="ab ab-icon square-icon-btn" id="btnSplitOnly" title="Split Lines Only">' + PH_LINES + '</button>' +
-              '<button class="ab ab-icon square-icon-btn" id="btnSplitApply" title="Split + Apply Typewriter">' + PH_SCISSORS + '</button>',
+              '<button class="ab ab-icon square-icon-btn" id="btnSplitApply" title="Split + Apply Typewriter">' + PH_SPLIT_APPLY + '</button>',
               
         box: '<button class="ab ab-icon ab-p square-icon-btn" id="btnCreateBox" title="Create Box">' + PH_PLUS + '</button>' +
              '<button class="ab ab-icon ab-d square-icon-btn" id="btnRemoveBox" title="Remove Box">' + PH_TRASH + '</button>',

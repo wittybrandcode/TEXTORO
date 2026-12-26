@@ -324,7 +324,7 @@ function _ensureIndexFile(folderPath) {
                             file: cName,
                             name: pr.name,
                             icon: pr.icon || "📄",
-                            faIcon: pr.faIcon || pr.icon || "ph-bold ph-sparkle",
+                            faIcon: pr.faIcon || pr.icon || "ph-bold ph-cards-three",
                             modules: pr.modules || [],
                             tags: pr.tags || pr.modules || [],
                             builtin: false
@@ -918,7 +918,7 @@ function _discoverUserPresets(category) {
                         file: f.name,
                         name: p.name || f.name.replace(/\.json$/i, ""),
                         icon: p.icon || "\uD83D\uDCC4",
-                        faIcon: p.faIcon || p.icon || "ph-bold ph-sparkle",
+                        faIcon: p.faIcon || p.icon || "ph-bold ph-cards-three",
                         modules: p.modules || [category],
                         tags: p.tags || p.modules || [category],
                         builtin: false,
@@ -1079,7 +1079,7 @@ function savePreset(optsJSON) {
         
         var category = opts.category;
         var name = (opts.name !== undefined && opts.name !== null) ? txTrim(String(opts.name)) : "";
-        var icon = opts.faIcon || opts.icon || "ph-bold ph-sparkle";
+        var icon = opts.faIcon || opts.icon || "ph-bold ph-cards-three";
         var values = opts.values;
         
         if (!values || typeof values !== "object" || (values instanceof Array)) {
@@ -1304,7 +1304,7 @@ function repairPresetIndex(optsJSON) {
                     file: f.name,
                     name: obj.name,
                     icon: obj.icon || "📄",
-                    faIcon: obj.faIcon || obj.icon || "ph-bold ph-sparkle",
+                    faIcon: obj.faIcon || obj.icon || "ph-bold ph-cards-three",
                     modules: obj.modules || [category],
                     tags: obj.tags || obj.modules || [category],
                     builtin: false
@@ -1396,7 +1396,7 @@ function renamePreset(optsJSON) {
                 file: targetFileName,
                 name: newName,
                 icon: preset.icon || "📄",
-                faIcon: preset.faIcon || preset.icon || "ph-bold ph-sparkle",
+                faIcon: preset.faIcon || preset.icon || "ph-bold ph-cards-three",
                 modules: preset.modules || [category],
                 tags: preset.tags || preset.modules || [category],
                 builtin: false
