@@ -85,16 +85,13 @@ if (anim == 0) {
                 oX = fX + (tX - fX) * pInL;
                 oY = fY + (tY - fY) * pInL;
             }
+        } else if (t < inS) {
+            oX = fX;
+            oY = fY;
         } else {
             var tSettle = solveSettlingTime(k, c, m, v0);
-            
-            // Before IN animation
-            if (t < inS) {
-                oX = fX;
-                oY = fY;
-            }
             // OUT animation takes precedence if active
-            else if (hasOut && t >= outS) {
+            if (hasOut && t >= outS) {
                 var sOutFX = outFX, sOutFY = outFY;
                 if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
                     var pH = solveSpring(outS - inS, k, c, m, v0);

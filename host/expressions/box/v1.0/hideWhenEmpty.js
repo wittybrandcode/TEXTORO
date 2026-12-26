@@ -2,8 +2,7 @@
 // إخفاء الصندوق عند عدم وجود نص حقيقي مع دعم Parented و Unparented (Target Text)
 // ═══════════════════════════════════════════════════════════════════
 
-var srcL = null;
-try { if (parent != null && parent.name != "") srcL = parent; } catch(eP) {}
+var srcL = (typeof hasParent !== "undefined") ? (hasParent ? parent : null) : ((typeof parent !== "undefined") ? parent : null);
 if (!srcL) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") srcL = _tt; } catch(eT) {} }
 
 if (!srcL) {
@@ -55,7 +54,7 @@ if (!srcL) {
                 }
             }
         }
-        txt = txt.replace(/[\s\u200D]/g, "");
+        txt = txt.replace(/[\s\u200B\u200C\u200D\u200E\u200F\uFEFF]/g, "");
         var ctrlVal = 100;
         try { ctrlVal = srcL.effect("{{OPACITY_CONTROL}}")(1).value; } catch(e) {}
         txt.length > 0 ? clamp(ctrlVal, 0, 100) : 0;

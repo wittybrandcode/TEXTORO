@@ -88,25 +88,37 @@ TEXTORO.UI.ActionBar = (function() {
         switch(tabName) {
             case 'type':
                 bindClick('btnApplyTypewriter', function() {
-                    if (typeof applyTypewriter === 'function') applyTypewriter();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.apply === 'function') {
+                        TEXTORO.Panels.Typewriter.apply();
+                    }
                 });
                 bindClick('btnRemoveTypewriter', function() {
-                    if (typeof removeTypewriter === 'function') removeTypewriter();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.remove === 'function') {
+                        TEXTORO.Panels.Typewriter.remove();
+                    }
                 });
                 bindClick('btnSplitOnly', function() {
-                    if (typeof splitLinesOnly === 'function') splitLinesOnly();
+                    if (TEXTORO.Panels && TEXTORO.Panels.MultiLines && typeof TEXTORO.Panels.MultiLines.splitOnly === 'function') {
+                        TEXTORO.Panels.MultiLines.splitOnly();
+                    }
                 });
                 bindClick('btnSplitApply', function() {
-                    if (typeof splitAndApply === 'function') splitAndApply();
+                    if (TEXTORO.Panels && TEXTORO.Panels.MultiLines && typeof TEXTORO.Panels.MultiLines.splitAndApply === 'function') {
+                        TEXTORO.Panels.MultiLines.splitAndApply();
+                    }
                 });
                 break;
                 
             case 'box':
                 bindClick('btnCreateBox', function() {
-                    if (typeof createBox === 'function') createBox();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.apply === 'function') {
+                        TEXTORO.Panels.Box.apply();
+                    }
                 });
                 bindClick('btnRemoveBox', function() {
-                    if (typeof removeBox === 'function') removeBox();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.remove === 'function') {
+                        TEXTORO.Panels.Box.remove();
+                    }
                 });
                 break;
                 
@@ -128,19 +140,11 @@ TEXTORO.UI.ActionBar = (function() {
                 var doApply = function() {
                     if (TEXTORO.Panels && (TEXTORO.Panels.Inspector || TEXTORO.Panels.Soga)) {
                         (TEXTORO.Panels.Inspector || TEXTORO.Panels.Soga).applyChanges();
-                    } else if (typeof applyInspectorChanges === 'function') {
-                        applyInspectorChanges();
-                    } else if (typeof applySogaChanges === 'function') {
-                        applySogaChanges();
                     }
                 };
                 var doRefresh = function() {
                     if (TEXTORO.Panels && (TEXTORO.Panels.Inspector || TEXTORO.Panels.Soga)) {
                         (TEXTORO.Panels.Inspector || TEXTORO.Panels.Soga).refresh();
-                    } else if (typeof refreshInspectorPanel === 'function') {
-                        refreshInspectorPanel();
-                    } else if (typeof refreshSogaFromLayer === 'function') {
-                        refreshSogaFromLayer();
                     }
                 };
                 bindClick('btnInspApply', doApply);
@@ -153,25 +157,25 @@ TEXTORO.UI.ActionBar = (function() {
                 bindClick('btnMarkersRefresh', function() {
                     if (TEXTORO.Panels && TEXTORO.Panels.Markers) {
                         TEXTORO.Panels.Markers.refresh();
-                    } else if (typeof refreshMarkersTable === 'function') {
-                        refreshMarkersTable(false);
                     }
                 });
                 bindClick('btnMarkersDelete', function() {
                     if (TEXTORO.Ops && TEXTORO.Ops.Markers) {
                         TEXTORO.Ops.Markers.delete();
-                    } else if (typeof deleteSelectedMarkers === 'function') {
-                        deleteSelectedMarkers();
                     }
                 });
                 break;
                 
             case 'motion':
                 bindClick('btnApplyMotion', function() {
-                    if (typeof applyMotion === 'function') applyMotion();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Motion && typeof TEXTORO.Panels.Motion.apply === 'function') {
+                        TEXTORO.Panels.Motion.apply();
+                    }
                 });
                 bindClick('btnRemoveMotion', function() {
-                    if (typeof removeMotion === 'function') removeMotion();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Motion && typeof TEXTORO.Panels.Motion.remove === 'function') {
+                        TEXTORO.Panels.Motion.remove();
+                    }
                 });
                 break;
 

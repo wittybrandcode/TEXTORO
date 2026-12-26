@@ -30,11 +30,12 @@ if (show == 0) {
 } else {
     var before = 0;
     try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; }
-    var txt = (text.sourceText + "").replace(/[\r\n\u0003]/g, "");
-    var len = _aeCharCount(txt);
-    if (len <= 0) {
+    var _stP = text.sourceText;
+    var txt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP).replace(/[\r\n\u0003]/g, "");
+    if (txt.length <= 0) {
         0;
     } else if (before == 1) {
+        var len = _aeCharCount(txt);
         var curLen = 1;
         var ct = 0;
         try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }

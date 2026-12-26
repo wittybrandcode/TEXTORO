@@ -26,9 +26,11 @@ var Tooltip = (function() {
             document.body.appendChild(el);
         }
         
-        // Event delegation - listeners with aggressive cleanup
+        // Event delegation - mouse + keyboard focus accessibility
         document.addEventListener('mouseover', handleMouseOver);
         document.addEventListener('mouseout', handleMouseOut);
+        document.addEventListener('focusin', handleFocusIn);
+        document.addEventListener('focusout', hide);
         document.addEventListener('scroll', hide, true);
         document.addEventListener('click', hide);
         document.addEventListener('mousedown', hide);
@@ -79,6 +81,21 @@ var Tooltip = (function() {
         showTimer = setTimeout(function() {
             show(target);
         }, DELAY);
+    }
+
+    function handleFocusIn(e) {
+        var target = e.target ? e.target.closest('[data-tip], [title]') : null;
+        if (!target) return;
+        if (target.classList.contains('motion-preset-btn') || (target.closest && target.closest('.motion-preset-btn'))) return;
+        if (target.classList.contains('preset-item') || target.classList.contains('preset-preview-window')) return;
+        if (target.hasAttribute('title')) {
+            var nativeTitle = target.getAttribute('title');
+            if (nativeTitle) target.setAttribute('data-tip', nativeTitle);
+            target.removeAttribute('title');
+        }
+        currentTarget = target;
+        clearTimeout(showTimer);
+        showTimer = setTimeout(function() { show(target); }, 250);
     }
     
     /**
@@ -151,8 +168,11 @@ var Tooltip = (function() {
             el.classList.add('pos-top');
         }
         
-        // Keep in viewport horizontally
+        // Keep in viewport horizontally & point arrow directly at clamped target center
         left = Math.max(8, Math.min(left, window.innerWidth - ttRect.width - 8));
+        var targetCenterX = rect.left + (rect.width / 2);
+        var arrowOffset = Math.max(10, Math.min(ttRect.width - 10, targetCenterX - left));
+        el.style.setProperty('--tt-arrow-x', arrowOffset.toFixed(1) + 'px');
         
         // Apply position
         el.style.top = top + 'px';
@@ -181,6 +201,9 @@ var Tooltip = (function() {
      * Hide tooltip and cancel any pending timers / rAF
      */
     function hide() {
+        if (!showTimer && !autoHideTimer && rafId === null && !currentTarget && (!el || el.style.display === 'none')) {
+            return;
+        }
         clearTimeout(showTimer);
         clearTimeout(autoHideTimer);
         showTimer = null;

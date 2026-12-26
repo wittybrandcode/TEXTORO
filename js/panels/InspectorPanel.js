@@ -428,9 +428,6 @@ TEXTORO.Panels.Inspector = (function() {
                 if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncInspector === 'function') {
                     TEXTORO.UI.SubBar.syncInspector();
                 }
-                if (TEXTORO.UI && TEXTORO.UI.NumberSpinners && typeof TEXTORO.UI.NumberSpinners.init === 'function') {
-                    TEXTORO.UI.NumberSpinners.init();
-                }
             });
         });
     }
@@ -468,9 +465,6 @@ TEXTORO.Panels.Inspector = (function() {
         setButtonsEnabled(true);
         if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncInspector === 'function') {
             TEXTORO.UI.SubBar.syncInspector();
-        }
-        if (TEXTORO.UI && TEXTORO.UI.NumberSpinners && typeof TEXTORO.UI.NumberSpinners.init === 'function') {
-            TEXTORO.UI.NumberSpinners.init();
         }
     }
     

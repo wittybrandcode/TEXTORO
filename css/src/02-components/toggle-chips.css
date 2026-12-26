@@ -66,26 +66,32 @@
     color: #ffffff !important;
 }
 
-/* Checked State: Solid Emerald Studio Active Fill */
+/* Keyboard focus ring on hidden-input toggle chips */
+.studio-toggle-chip input[type="checkbox"]:focus-visible + .chip-inner {
+    outline: 1.5px solid #34d399 !important;
+    outline-offset: -1.5px !important;
+}
+
+/* Checked State: Solid Emerald Studio Active Fill with WCAG AAA Dark Ink (7.5:1+) */
 .studio-toggle-chip input[type="checkbox"]:checked + .chip-inner,
 .studio-toggle-chip.active .chip-inner {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-check,
 .studio-toggle-chip.active .chip-inner .chip-check {
     display: inline-block !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .studio-toggle-chip input[type="checkbox"]:checked + .chip-inner svg,
 .studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-label svg,
 .studio-toggle-chip.active .chip-inner svg,
 .studio-toggle-chip.active .chip-inner .chip-label svg {
-    stroke: #ffffff !important;
-    color: #ffffff !important;
+    stroke: var(--accent-ink, #07140f) !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .stroke-seg-svg circle,
@@ -96,14 +102,14 @@
 
 .studio-toggle-chip input[type="checkbox"]:checked + .chip-inner .chip-label i.ph-bold,
 .studio-toggle-chip.active .chip-inner .chip-label i.ph-bold {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .studio-toggle-chip input[type="checkbox"]:checked:hover + .chip-inner,
 .studio-toggle-chip.active:hover .chip-inner {
     background: #34d399 !important;
     border-color: #34d399 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .studio-toggle-chip.disabled-by-blur {

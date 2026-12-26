@@ -117,7 +117,7 @@
     padding: 12px 8px !important;
     text-align: center !important;
     font-size: 10px !important;
-    color: #6b7280 !important;
+    color: var(--text-muted, #8b8fa3) !important;
     background: #12121a !important;
     border: 1px dashed rgba(255, 255, 255, 0.08) !important;
 }
@@ -171,7 +171,7 @@
 .mogrt-group-count {
     font-size: 9px !important;
     font-weight: 700 !important;
-    color: #64748b !important;
+    color: var(--text-muted, #8b8fa3) !important;
     font-variant-numeric: tabular-nums !important;
 }
 
@@ -202,6 +202,12 @@
     gap: 5px !important;
     width: 100% !important;
     box-sizing: border-box !important;
+}
+
+@media (min-width: 460px) {
+    .mogrt-chips-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
 }
 
 .mogrt-group.is-collapsed .mogrt-chips-grid {
@@ -397,10 +403,15 @@
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
 }
 
+.mogrt-check-input:focus-visible + .mogrt-check-box {
+    outline: 1.5px solid #34d399 !important;
+    outline-offset: -1.5px !important;
+}
+
 .mogrt-check-input:checked + .mogrt-check-box {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .mogrt-check-text {

@@ -78,11 +78,20 @@ TEXTORO.Panels.Motion = (function() {
         initLinkButtons();
         initPhysicsTuning();
         bindTimingGapGuard();
-        // تحميل البريسات من الملفات
+        // Lazy load motion presets on first visit via ensureLoaded()
+        TEXTORO.log('MotionPanel initialized (lazy presets)');
+    }
+
+    function ensureLoaded(callback) {
+        if (presetsLoaded) {
+            if (callback) callback();
+            return;
+        }
         loadPresetsFromFiles(function() {
-            renderPresetButtons(); // توليد الأزرار ديناميكياً
+            renderPresetButtons();
             bindPresetButtons();
-            TEXTORO.log('MotionPanel initialized with ' + loadedPresets.length + ' presets');
+            TEXTORO.log('MotionPanel loaded ' + loadedPresets.length + ' presets');
+            if (callback) callback();
         });
     }
     
@@ -1107,6 +1116,7 @@ TEXTORO.Panels.Motion = (function() {
     // Public API
     return {
         init: init,
+        ensureLoaded: ensureLoaded,
         apply: apply,
         remove: remove,
         collectValues: collectValues,

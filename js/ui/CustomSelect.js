@@ -109,6 +109,7 @@ TEXTORO.UI.CustomSelect = (function() {
                 }
             },
             close: function() {
+                if (!this.isOpen) return;
                 this.isOpen = false;
                 this.wrapper.classList.remove('open');
                 this.wrapper.classList.remove('dropup');

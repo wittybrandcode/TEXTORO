@@ -14,6 +14,19 @@
     flex-shrink: 0 !important;
 }
 
+@media (min-width: 460px) {
+    .presets-list,
+    #presetsListContainer {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+    #presetsListContainer > .presets-empty,
+    #presetsListContainer > .presets-loading {
+        grid-column: 1 / -1 !important;
+    }
+}
+
 /* Preset Card: Spacious Studio Card (124px Total Height - Strictly Non-Compressible) */
 .preset-item {
     display: flex !important;
@@ -138,6 +151,12 @@
     color: #10b981;
     margin-left: 2px;
     line-height: 1.2 !important;
+    animation: none !important;
+}
+
+.preset-item:hover .preview-cursor,
+.preset-item:focus-within .preview-cursor,
+.preset-save-preview-window:hover .preview-cursor {
     animation: preview-cursor-blink 0.8s steps(1) infinite !important;
 }
 
@@ -156,11 +175,16 @@
     margin-right: 2px !important;
 }
 
-/* Motion Preview Stage - Driven smoothly by canonical JS Physics/Easing rAF */
+/* Motion Preview Stage - Driven smoothly by canonical JS Physics/Easing rAF (will-change only while hovered) */
 .preview-motion-wrap {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+}
+
+.preset-item:hover .preview-motion-wrap,
+.preset-item:focus-within .preview-motion-wrap,
+.preset-save-preview-window:hover .preview-motion-wrap {
     will-change: transform, opacity !important;
 }
 
@@ -179,7 +203,7 @@
     border: none !important;
     border-radius: 0 !important;
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -198,15 +222,18 @@
 .preset-item .preset-apply-btn i {
     font-size: var(--icon-sm, 14.5px) !important;
     line-height: 1 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
-.preset-item:hover .preset-apply-btn {
+.preset-item:hover .preset-apply-btn,
+.preset-item:focus-within .preset-apply-btn {
     opacity: 1 !important;
     transform: translateY(0) scale(1) !important;
 }
 
 .preset-item .preset-apply-btn:hover {
-    background: #059669 !important;
+    background: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 /* 2. Lower Meta Bar (34px Height) */
@@ -267,14 +294,14 @@
     line-height: 18px !important;
 }
 
-.preset-badge.type { background: #10b981 !important; color: #ffffff !important; }
+.preset-badge.type { background: #10b981 !important; color: var(--accent-ink, #07140f) !important; }
 .preset-badge.box { background: #0284c7 !important; color: #ffffff !important; }
 .preset-badge.compound,
 .preset-badge.mix { background: #6366f1 !important; color: #ffffff !important; }
 .preset-badge.motion,
 .preset-badge.motion-full { background: #8b5cf6 !important; color: #ffffff !important; }
 .preset-badge.templates,
-.preset-badge.toro { background: #f59e0b !important; color: #111116 !important; }
+.preset-badge.toro { background: #f59e0b !important; color: #07140f !important; }
 
 /* Dynamic Multi-Module Badges & Pills */
 .preset-module-badges {
@@ -298,26 +325,31 @@
     line-height: 14px !important;
     flex-shrink: 0 !important;
     border: none !important;
-    cursor: pointer !important;
+    cursor: default !important;
     transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease !important;
 }
 
-.preset-mod-pill:hover,
-.preset-tag-pill:hover {
+.preset-item .preset-mod-pill,
+.preset-item .preset-tag-pill {
+    cursor: pointer !important;
+}
+
+.preset-item .preset-mod-pill:hover,
+.preset-item .preset-tag-pill:hover {
     transform: translateY(-1px) !important;
-    filter: brightness(1.25) !important;
+    filter: brightness(1.15) !important;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
 }
 
-.preset-mod-pill:active,
-.preset-tag-pill:active {
+.preset-item .preset-mod-pill:active,
+.preset-item .preset-tag-pill:active {
     transform: translateY(0) scale(0.95) !important;
 }
 
 .preset-mod-pill.type,
 .preset-tag-pill.type {
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .preset-mod-pill.box,
@@ -392,7 +424,7 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    color: #55556a !important;
+    color: var(--text-muted, #8b8fa3) !important;
     font-size: 16px !important;
     transition: color 0.12s ease, transform 0.12s ease !important;
     flex-shrink: 0 !important;

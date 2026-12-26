@@ -45,9 +45,9 @@
 .tg button.tb.active {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .tg button.tb.active i {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }

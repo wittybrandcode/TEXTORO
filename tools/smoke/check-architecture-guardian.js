@@ -46,7 +46,7 @@ function stripComments(src) {
 console.log('[SMOKE][guardian] Auditing TEXTORO Architecture Guardian & Methodology Invariants...');
 
 // 1. Authorized Repository Root Topology
-const ALLOWED_ROOT_DIRS = new Set(['.git', '.github', '.agents', 'assets', 'config', 'css', 'CSXS', 'dist', 'docs', 'host', 'js', 'tools']);
+const ALLOWED_ROOT_DIRS = new Set(['.git', '.github', '.githooks', '.agents', 'assets', 'config', 'css', 'CSXS', 'dist', 'docs', 'host', 'js', 'tools']);
 const ALLOWED_ROOT_FILES = new Set(['index.html', 'README.md', 'README.ar.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
 const unexpectedRoot = [];
 for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
@@ -88,6 +88,7 @@ for (const f of hostFiles) {
     if (/ADBE Text Range Smoothness/.test(src)) bannedHits.push(f.rel + ' :: ADBE Text Range Smoothness');
     if (/ADBE Text Range Amount/.test(src)) bannedHits.push(f.rel + ' :: ADBE Text Range Amount');
     if (/content\s*\(\s*["']Rect["']\s*\)/.test(src)) bannedHits.push(f.rel + ' :: content("Rect")');
+    if (/\bsetMotionGraphicsTemplateControllerName\b/.test(src)) bannedHits.push(f.rel + ' :: setMotionGraphicsTemplateControllerName');
     if (f.rel.startsWith('host/expressions/') && /\bthisLayer\.threeDLayer\b/.test(src)) bannedHits.push(f.rel + ' :: thisLayer.threeDLayer');
     if (f.rel.startsWith('host/modules/') && /['"][^'"]*thisLayer\.threeDLayer[^'"]*['"]/.test(src)) bannedHits.push(f.rel + ' :: expression string thisLayer.threeDLayer');
 }
@@ -167,7 +168,11 @@ const negativeCases = [
     { label: 'deny recreating retired spring.js', tool: 'write_file', rel: 'host/expressions/physics/spring.js', text: 'function solveSpring() {}' },
     { label: 'deny unauthorized root script', tool: 'write_file', rel: 'random-helper.js', text: 'console.log(1);' },
     { label: 'deny DEBUG: true in Config.js', tool: 'edit_file', rel: 'js/core/Config.js', text: 'DEBUG: true' },
-    { label: 'deny fps = Math.round(...) in TimeUtils', tool: 'edit_file', rel: 'js/time/TimeUtils.js', text: 'fps = Math.round(rawFps);' }
+    { label: 'deny fps = Math.round(...) in TimeUtils', tool: 'edit_file', rel: 'js/time/TimeUtils.js', text: 'fps = Math.round(rawFps);' },
+    { label: 'deny template literal backtick in ExtendScript', tool: 'edit_file', rel: 'host/modules/Utilities.jsx', text: 'var s = `hello ${x}`;' },
+    { label: 'deny trailing comma in ExtendScript', tool: 'edit_file', rel: 'host/modules/BoxManager.jsx', text: 'var cfg = { a: 1, };' },
+    { label: 'deny hardcoded var GAP = 0.04 in MotionManager', tool: 'edit_file', rel: 'host/modules/MotionManager.jsx', text: 'var GAP = 0.04;' },
+    { label: 'deny banned setMotionGraphicsTemplateControllerName in MogrtManager', tool: 'edit_file', rel: 'host/modules/MogrtManager.jsx', text: 'comp.setMotionGraphicsTemplateControllerName("x");' }
 ];
 for (const tc of negativeCases) {
     const out = runHook(tc.tool, tc.rel, tc.text);

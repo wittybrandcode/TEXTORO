@@ -80,6 +80,26 @@ TEXTORO.Panels.Settings = (function() {
             });
         }
 
+        var btnRepairIndex = document.getElementById('btnRepairPresetIndex');
+        if (btnRepairIndex) {
+            btnRepairIndex.addEventListener('click', function() {
+                TEXTORO.UI.StatusBar.info('Repairing preset index...');
+                TEXTORO.HostBridge.run('repairPresetIndex', {}, function(res) {
+                    if (res && res.success) {
+                        if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.load === 'function') {
+                            TEXTORO.Panels.Presets.load(true);
+                        }
+                        if (TEXTORO.Panels && TEXTORO.Panels.Motion && typeof TEXTORO.Panels.Motion.reloadPresets === 'function') {
+                            TEXTORO.Panels.Motion.reloadPresets();
+                        }
+                        TEXTORO.UI.StatusBar.success('Preset index repaired safely!');
+                    } else {
+                        TEXTORO.UI.StatusBar.error('Index repair failed: ' + formatHostError(res));
+                    }
+                });
+            });
+        }
+
         // Dynamically sync About version with Config
         if (TEXTORO.Config && TEXTORO.Config.VERSION) {
             var aboutVer = document.getElementById('aboutVersion');
@@ -98,30 +118,15 @@ TEXTORO.Panels.Settings = (function() {
     }
 
     /**
-     * Open an external URL in the system default browser via CEP CSInterface.
+     * Open an external URL in the system default browser via HostBridge (UXP-ready seam).
      */
     function openExternalUrl(url) {
         if (!url) return;
-        try {
-            if (typeof CSInterface !== 'undefined') {
-                var cs = new CSInterface();
-                if (typeof cs.openURLInDefaultBrowser === 'function') {
-                    cs.openURLInDefaultBrowser(url);
-                    TEXTORO.UI.StatusBar.success('Opened GitHub in browser');
-                    return;
-                }
-            }
-        } catch (_eCepUrl) {}
-        try {
-            if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
-                window.cep.util.openURLInDefaultBrowser(url);
+        if (TEXTORO.HostBridge && typeof TEXTORO.HostBridge.openExternalUrl === 'function') {
+            if (TEXTORO.HostBridge.openExternalUrl(url)) {
                 TEXTORO.UI.StatusBar.success('Opened GitHub in browser');
-                return;
             }
-        } catch (_eRawUrl) {}
-        try {
-            window.open(url, '_blank', 'noopener');
-        } catch (_eWinUrl) {}
+        }
     }
 
     /**

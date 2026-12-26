@@ -56,8 +56,17 @@
 1. انسخ مجلد `TEXTORO` إلى مسار إضافات Adobe CEP:
    - **Windows:** `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\TEXTORO`
    - **macOS:** `/Library/Application Support/Adobe/CEP/extensions/TEXTORO`
-2. أعد تشغيل **Adobe After Effects**.
-3. افتح الإضافة من القائمة: **Window ← Extensions ← TEXTORO**.
+2. للتثبيت اليدوي (نسخة غير موقّعة)، فعّل `PlayerDebugMode` مرة واحدة (غير مطلوب عند تثبيت ملف `.zxp` موقّع):
+   - **Windows (PowerShell):**
+     ```powershell
+     9..12 | ForEach-Object { reg add "HKCU\Software\Adobe\CSXS.$_" /v PlayerDebugMode /t REG_SZ /d 1 /f }
+     ```
+   - **macOS (Terminal):**
+     ```bash
+     for v in 9 10 11 12; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done
+     ```
+3. أعد تشغيل **Adobe After Effects**.
+4. افتح الإضافة من القائمة: **Window ← Extensions ← TEXTORO**.
 
 ---
 

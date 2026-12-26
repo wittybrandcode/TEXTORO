@@ -55,8 +55,40 @@ function success(msg, data) {
  * @param {string} msg - رسالة الخطأ
  * @returns {string} JSON response
  */
-function error(msg) {
-    return JSON.stringify({ success: false, error: msg });
+function error(msg, extra) {
+    var result = { success: false, error: msg };
+    if (extra && typeof extra === "object") {
+        for (var ek in extra) {
+            if (extra.hasOwnProperty(ek) && ek !== "success" && ek !== "error") {
+                result[ek] = extra[ek];
+            }
+        }
+    }
+    return JSON.stringify(result);
+}
+
+/**
+ * غلاف موحد وآمن لإدارة مجموعات Undo في After Effects (يضمن إغلاق Undo Group دائماً)
+ */
+function withUndoGroup(label, fn, skipUndo) {
+    var started = false;
+    try {
+        if (!skipUndo) {
+            app.beginUndoGroup(label || "TEXTORO");
+            started = true;
+        }
+        var out = fn();
+        if (started) {
+            app.endUndoGroup();
+            started = false;
+        }
+        return out;
+    } catch (e) {
+        if (started) {
+            try { app.endUndoGroup(); } catch (_eU) {}
+        }
+        throw e;
+    }
 }
 
 /**
@@ -396,6 +428,7 @@ function findEffectControl(fx, name) {
 
 function getEffectControlMap(fx) {
     var map = {};
+    if (!fx) return map;
     for (var i = 1; i <= fx.numProperties; i++) {
         var prop = fx.property(i);
         try { map[prop.name] = prop; } catch (e) {}
@@ -404,7 +437,40 @@ function getEffectControlMap(fx) {
 }
 
 function findEffectControlFast(map, name) {
-    return map[name] || null;
+    return (map && map.hasOwnProperty(name)) ? map[name] : null;
+}
+
+/**
+ * فهرس أرقام خصائص Effects الآمن ضد تغير المراجع بعد addProperty (name -> 1-based propertyIndex)
+ */
+function createEffectIndex(fx) {
+    var idx = {};
+    if (!fx) return idx;
+    for (var i = 1; i <= fx.numProperties; i++) {
+        try { idx[fx.property(i).name] = i; } catch (e) {}
+    }
+    return idx;
+}
+
+function findEffectControlByIndex(fx, fxIdx, name) {
+    if (!fx || !fxIdx || !fxIdx.hasOwnProperty(name)) return null;
+    var entry = fxIdx[name];
+    if (typeof entry === "number") {
+        if (entry >= 1 && entry <= fx.numProperties) {
+            try {
+                var p = fx.property(entry);
+                if (p && p.name === name) return p;
+            } catch (_eI) {}
+        }
+        var fb = findEffectControl(fx, name);
+        if (fb) {
+            try { fxIdx[name] = fb.propertyIndex; } catch (_eF) {}
+        } else {
+            delete fxIdx[name];
+        }
+        return fb;
+    }
+    return entry || null;
 }
 
 /**
@@ -422,7 +488,7 @@ function addSlider(fx, name, value, fxMap) {
         numValue = 0;
     }
     
-    var existing = fxMap ? findEffectControlFast(fxMap, name) : findEffectControl(fx, name);
+    var existing = fxMap ? findEffectControlByIndex(fx, fxMap, name) : findEffectControl(fx, name);
     if (existing) {
         // تحديث القيمة إذا كان موجوداً بدون كسر الـ Keyframes
         var sp = existing.property(1);
@@ -433,6 +499,7 @@ function addSlider(fx, name, value, fxMap) {
     var ctrl = fx.addProperty("ADBE Slider Control");
     ctrl.name = name;
     ctrl.property(1).setValue(numValue);
+    if (fxMap) fxMap[name] = fx.numProperties;
     _debugLog("[TEXTORO addSlider] Created new: " + name + " = " + numValue);
     return ctrl;
 }
@@ -457,7 +524,7 @@ function addCheckbox(fx, name, value, fxMap) {
         _debugLog("[TEXTORO] addCheckbox: Invalid value for " + name + ", using false");
     }
     
-    var existing = fxMap ? findEffectControlFast(fxMap, name) : findEffectControl(fx, name);
+    var existing = fxMap ? findEffectControlByIndex(fx, fxMap, name) : findEffectControl(fx, name);
     if (existing) {
         // تحديث القيمة إذا كان موجوداً بدون كسر الـ Keyframes
         var cp = existing.property(1);
@@ -467,6 +534,7 @@ function addCheckbox(fx, name, value, fxMap) {
     var ctrl = fx.addProperty("ADBE Checkbox Control");
     ctrl.name = name;
     ctrl.property(1).setValue(boolValue ? 1 : 0);
+    if (fxMap) fxMap[name] = fx.numProperties;
     return ctrl;
 }
 
@@ -500,7 +568,7 @@ function addColor(fx, name, value, fxMap) {
         rgb = [1, 1, 1];
     }
     
-    var existing = fxMap ? findEffectControlFast(fxMap, name) : findEffectControl(fx, name);
+    var existing = fxMap ? findEffectControlByIndex(fx, fxMap, name) : findEffectControl(fx, name);
     if (existing) {
         // تحديث القيمة إذا كان موجوداً (مع دعم Keyframes)
         var cProp = existing.property(1);
@@ -516,6 +584,7 @@ function addColor(fx, name, value, fxMap) {
     var ctrl = fx.addProperty("ADBE Color Control");
     ctrl.name = name;
     ctrl.property(1).setValue(rgb);
+    if (fxMap) fxMap[name] = fx.numProperties;
     return ctrl;
 }
 
@@ -983,17 +1052,22 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
         'var _aeCnt = function(s){var c=0;for(var i=0;i<s.length;i++){var u=s.charCodeAt(i);if(u>=0xD800&&u<=0xDBFF&&i+1<s.length){var l=s.charCodeAt(i+1);if(l>=0xDC00&&l<=0xDFFF)i++;}c++;}return c;}; ' +
         'var hasTw = 0; try { hasTw = (effect("TW Auto")(1).value >= 0) ? 1 : 0; } catch(e) { hasTw = 0; } ' +
         'var show = 0; if (hasTw == 1) { try { show = effect("Show Cursor")(1).value; } catch(e) { show = 0; } } ' +
-        'var blur = 0; try { blur = effect("Type Blur")(1).value; } catch(e) { blur = 0; } ' +
-        'if (blur > 0) show = 0; ' +
-        'var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; } ' +
-        'var curLen = 1; if (show == 1) { var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; } if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCnt(mc.substring(12).replace(/[\\r\\n\\u0003]/g, ""))); break; } } } } catch(eC) {} } } ' +
+        'if (show == 1) { var blur = 0; try { blur = effect("Type Blur")(1).value; } catch(e) { blur = 0; } if (blur > 0) show = 0; } ';
+
+    var cursorLenCalc =
+        'var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; } ' +
+        'if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCnt(mc.substring(12).replace(/[\\r\\n\\u0003]/g, ""))); break; } } } } catch(eC) {} } ' +
         'var _stP = text.sourceText; var txt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP).replace(/[\\r\\n\\u0003]/g, ""); var len = _aeCnt(txt); ';
 
     colorSelector.property("ADBE Text Percent Start").expression =
-        cursorGuardPrefix + '(show == 1 && before == 1 && len > 0) ? Math.min(100, (curLen / len) * 100) : 0;';
+        cursorGuardPrefix +
+        'if (show != 1) { 0; } else { var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) {} ' +
+        'if (before != 1) { 0; } else { ' + cursorLenCalc + 'len > 0 ? Math.min(100, (curLen / len) * 100) : 0; } }';
 
     colorSelector.property("ADBE Text Percent End").expression =
-        cursorGuardPrefix + '(show == 1 && before == 0 && len > 0) ? Math.max(0, ((len - curLen) / len) * 100) : 100;';
+        cursorGuardPrefix +
+        'if (show != 1) { 100; } else { var before = 0; try { before = effect("Cursor Before Text")(1).value; } catch(e) {} ' +
+        'if (before != 0) { 100; } else { ' + cursorLenCalc + 'len > 0 ? Math.max(0, ((len - curLen) / len) * 100) : 100; } }';
 
     var animProps = colorAnimator.property("ADBE Text Animator Properties");
     var colorProp = null;
@@ -1040,8 +1114,8 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
  * @param {Array} point - [x, y]
  * @returns {Property}
  */
-function addPoint(fx, name, point) {
-    var existing = findEffectControl(fx, name);
+function addPoint(fx, name, point, fxMap) {
+    var existing = fxMap ? findEffectControlByIndex(fx, fxMap, name) : findEffectControl(fx, name);
     if (existing) {
         var pp = existing.property(1);
         if (pp.numKeys === 0) pp.setValue(point);
@@ -1050,6 +1124,7 @@ function addPoint(fx, name, point) {
     var pointCtrl = fx.addProperty("ADBE Point Control");
     pointCtrl.name = name;
     pointCtrl.property(1).setValue(point);
+    if (fxMap) fxMap[name] = fx.numProperties;
     return pointCtrl;
 }
 
@@ -1337,6 +1412,7 @@ function txSetMarkerSafe(markers, absTime, markerVal, layerRef) {
         else { t += step; }
     }
     markers.setValueAtTime(t, markerVal);
+    return t;
 }
 
 /**
@@ -1601,7 +1677,10 @@ function _normalizePath(path) {
  * الحصول على مسار الإضافة ديناميكياً
  * @returns {string} مسار جذر الإضافة
  */
+var _extPathCache = null;
+
 function getExtensionPath() {
+    if (_extPathCache) return _extPathCache;
     // Method 1: From script file location ($.fileName points to index.jsx)
     try {
         var scriptFile = new File($.fileName);
@@ -1622,6 +1701,7 @@ function getExtensionPath() {
                 var path = _normalizePath(extensionFolder.fsName) + "/";
                 if ((new Folder(path + "config")).exists) {
                     _debugLog("[TEXTORO] getExtensionPath - returning: " + path);
+                    _extPathCache = path;
                     return path;
                 }
             }
@@ -1649,6 +1729,7 @@ function getExtensionPath() {
                 var testFolder = new Folder(basePath);
                 if (testFolder.exists) {
                     _debugLog("[TEXTORO] getExtensionPath Method 2 - returning: " + basePath);
+                    _extPathCache = basePath;
                     return basePath;
                 }
             }
@@ -1672,6 +1753,7 @@ function getExtensionPath() {
             var folder = new Folder(winPaths[i]);
             if (folder.exists) {
                 _debugLog("[TEXTORO] getExtensionPath - found: " + winPaths[i]);
+                _extPathCache = winPaths[i];
                 return winPaths[i];
             }
         }
@@ -1685,6 +1767,7 @@ function getExtensionPath() {
             var folder = new Folder(macPaths[j]);
             if (folder.exists) {
                 _debugLog("[TEXTORO] getExtensionPath - found: " + macPaths[j]);
+                _extPathCache = macPaths[j];
                 return macPaths[j];
             }
         }
@@ -1870,6 +1953,46 @@ function findBoxLayerById(comp, baseId) {
     return null;
 }
 
+/**
+ * مسح واحد O(N) يبني خريطة ربط طبقات النصوص بطبقات الصناديق المقترنة (textLayer.index -> boxLayer)
+ * بأولوية: Parented > Target Text > baseId > الاسم القديم
+ */
+function buildBoxLayerMap(comp) {
+    var byTextIdx = {};
+    var byBaseName = {};
+    if (!comp) return { byTextIdx: byTextIdx, byBaseName: byBaseName };
+    var i, lyr;
+    for (i = 1; i <= comp.numLayers; i++) {
+        try {
+            lyr = comp.layer(i);
+            if (!lyr || !lyr.name || lyr.name.indexOf("_Box") === -1) continue;
+            if (lyr.parent && lyr.parent.index) {
+                if (!byTextIdx[lyr.parent.index]) byTextIdx[lyr.parent.index] = lyr;
+            } else {
+                var fx = lyr.property("ADBE Effect Parade");
+                var tt = fx ? findEffectControl(fx, "Target Text") : null;
+                if (tt && tt.property(1)) {
+                    var tIdx = Math.round(Number(tt.property(1).value) || 0);
+                    if (tIdx >= 1 && !byTextIdx[tIdx]) byTextIdx[tIdx] = lyr;
+                }
+                if (!byBaseName[lyr.name]) byBaseName[lyr.name] = lyr;
+            }
+        } catch (_eBM) {}
+    }
+    return {
+        byTextIdx: byTextIdx,
+        byBaseName: byBaseName,
+        getForLayer: function(textLayer) {
+            if (!textLayer) return null;
+            if (byTextIdx[textLayer.index]) return byTextIdx[textLayer.index];
+            var baseId = getBaseId(textLayer);
+            if (baseId && byBaseName[baseId + "_Box"]) return byBaseName[baseId + "_Box"];
+            if (byBaseName[textLayer.name + "_Box"]) return byBaseName[textLayer.name + "_Box"];
+            return null;
+        }
+    };
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // ATOMIC FILE I/O WITH NTFS RECOVERY JOURNAL (PRE-005)
 // ═══════════════════════════════════════════════════════════════════
@@ -1918,6 +2041,8 @@ function _recoverAtomicFile(targetFile) {
  */
 function _atomicWriteJsonFile(targetFile, dataObj) {
     if (!targetFile) return false;
+    // Guard against accidental double-stringify (passing an already-serialized JSON string)
+    if (!dataObj || typeof dataObj !== "object") return false;
     var basePath = targetFile.fsName || targetFile.fullName;
     if (!basePath) return false;
     var targetName = _getFileBaseName(basePath);
@@ -1995,8 +2120,8 @@ function _atomicWriteJsonFile(targetFile, dataObj) {
         try { if (journalFile.exists) journalFile.remove(); } catch(_eC6) {}
         return true;
     } catch(_eCommit) {
-        // Re-instantiate File(targetPath) because targetFile.rename() mutates targetFile's path in-place!
-        var freshTarget = new File(targetPath);
+        // Re-instantiate File(basePath) because targetFile.rename() mutates targetFile's path in-place!
+        var freshTarget = new File(basePath);
         if (hadOriginal && !freshTarget.exists && bakFile.exists) {
             try { bakFile.rename(targetName); } catch(_eRb2) {}
         }

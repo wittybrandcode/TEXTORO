@@ -32,16 +32,21 @@
 .action-bar .status #status.warning { color: var(--sp-orange-500, #f59e0b); }
 .action-bar .status #status.info    { color: var(--sp-blue-500, #378ef0); }
 
-/* Status dot pulse indicator */
+/* Status dot live connection indicator */
 .target-indicator-dot {
     width: 6px;
     height: 6px;
     border-radius: 0 !important;
-    background: #10b981;
+    background: #64748b;
     display: inline-block;
     flex-shrink: 0;
     transition: background 0.2s ease;
 }
+
+.target-indicator-dot.is-ready   { background: #10b981; }
+.target-indicator-dot.is-idle    { background: #64748b; }
+.target-indicator-dot.is-warning { background: #f59e0b; }
+.target-indicator-dot.is-error   { background: #ef4444; }
 
 .action-bar .actions {
     display: flex !important;
@@ -49,12 +54,12 @@
     gap: 3px !important;
 }
 
-/* Primary Action Button (Apply): Solid Emerald Studio Fill */
+/* Primary Action Button (Apply): Solid Emerald Studio Fill with WCAG AAA Dark Ink */
 .ab-p.square-icon-btn,
 .btn-primary {
     background: #10b981 !important;
     border: none !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     width: 26px !important;
     height: 26px !important;
     min-width: 26px !important;
@@ -67,7 +72,7 @@
 
 .ab-p.square-icon-btn i,
 .btn-primary i {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     font-size: var(--icon-lg, 17px) !important;
     line-height: 1 !important;
 }
@@ -75,13 +80,13 @@
 .ab-p.square-icon-btn:hover,
 .btn-primary:hover {
     background: #34d399 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .ab-p.square-icon-btn:active,
 .btn-primary:active {
     background: #059669 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 /* Danger / Delete Action Button: Solid Dark Slate with Crimson Icon */
@@ -146,7 +151,6 @@
     letter-spacing: 0.4px !important;
     border-radius: 0 !important;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
-    outline: none !important;
 }
 
 .ib svg,
@@ -172,7 +176,13 @@
 .ib.active {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+.square-icon-btn.active i,
+.tb.active i,
+.ib.active i {
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .studio-action-icon-btn {
@@ -244,12 +254,31 @@
 .btn-s.btn-primary { 
     background: #10b981 !important; 
     border-color: #10b981 !important; 
-    color: #ffffff !important; 
+    color: var(--accent-ink, #07140f) !important; 
 }
 
 .btn-s.btn-primary:hover { 
     background: #34d399 !important; 
-    border-color: #34d399 !important; 
+    border-color: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+.ab.ab-s {
+    height: 24px !important;
+    padding: 0 10px !important;
+    background: #181822 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    margin-top: 6px !important;
+}
+
+.ab.ab-s:hover {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .btn-s.btn-danger { 

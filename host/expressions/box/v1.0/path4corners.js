@@ -2,8 +2,7 @@
 // حساب مسار الزوايا الـ4 بتقليص نسبي (CSS Proportional Clamping) + حذف النقاط المكررة عند r=0
 // ═══════════════════════════════════════════════════════════════════
 
-var srcL = null;
-try { if (parent != null && parent.name != "") srcL = parent; } catch(eP) {}
+var srcL = (typeof hasParent !== "undefined") ? (hasParent ? parent : null) : ((typeof parent !== "undefined") ? parent : null);
 if (!srcL) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") srcL = _tt; } catch(eT) {} }
 
 if (!srcL) {

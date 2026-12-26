@@ -20,7 +20,27 @@ TEXTORO.HostBridge = (function() {
         'getPresetsPathSetting': 1,
         'getAvailableVersionsJS': 1,
         'getCompInfo': 1,
+        'getWorkspaceSnapshot': 1,
         'inspectCompForMogrt': 1
+    };
+
+    // All read-only host queries (never invalidate inFlightReads deduplication map)
+    var READ_ONLY_FUNCS = {
+        'loadPresets': 1, 'getAllPresets': 1, 'getPreset': 1,
+        'getPresetsPathSetting': 1, 'getAvailableVersionsJS': 1,
+        'getCompInfo': 1, 'getWorkspaceSnapshot': 1, 'getSelectionInfo': 1, 'getMultiSelectionInfo': 1,
+        'getMotionSelectionCount': 1, 'getLayerEffectValues': 1, 'getLayerText': 1,
+        'hasBox': 1, 'hasTypewriter': 1, 'getAllTextoroLayers': 1,
+        'collectTextoroMarkers': 1, 'inspectCompForMogrt': 1,
+        'getMotionValuesForPreset': 1, 'getToroValuesForPreset': 1,
+        'getLayerValuesForPreset': 1, 'inspectLayerForPreset': 1
+    };
+
+    // Host calls that open OS file dialogs or perform full MOGRT/bundle export need longer timeout
+    var LONG_RUNNING_FUNCS = {
+        'exportCleanMogrt': 1, 'browseForPresetsFolder': 1,
+        'importPresets': 1, 'exportAllPresets': 1,
+        'exportPreset': 1, 'exportPresetByFileName': 1, 'importPresetFromPath': 1
     };
 
     /** request counter for debug traces */
@@ -38,7 +58,7 @@ TEXTORO.HostBridge = (function() {
         'createBox':1, 'removeBox':1, 'hasBox':1, 'getAllTextoroLayers':1,
         'applyTypewriter':1, 'removeTypewriter':1, 'getLayerText':1, 'updateLayerText':1, 'hasTypewriter':1,
         'getLayerEffectValues':1, 'setLayerEffectValues':1, 'setLayerEffectValuesMulti':1,
-        'getMultiSelectionInfo':1, 'getSelectionInfo':1, 'getCompInfo':1,
+        'getMultiSelectionInfo':1, 'getSelectionInfo':1, 'getCompInfo':1, 'getWorkspaceSnapshot':1,
         'collectTextoroMarkers':1, 'offsetTextoroMarkers':1, 'staggerTextoroMarkers':1, 'alignTextoroMarkers':1, 'deleteTextoroMarkers':1,
         'offsetSelectedLayers':1, 'staggerSelectedLayers':1, 'alignSelectedLayers':1,
         'splitTextToLayers':1, 'splitAndApply':1, 'applyTypewriterMulti':1, 'createBoxMulti':1,
@@ -300,7 +320,7 @@ TEXTORO.HostBridge = (function() {
 
         var argsStr = 'null';
         try {
-            argsStr = args ? JSON.stringify(args) : 'null';
+            argsStr = (args !== undefined && args !== null) ? JSON.stringify(args) : 'null';
         } catch (e) {
             if (callback) callback({ success: false, error: 'Args JSON stringify failed: ' + e.message });
             return;
@@ -316,8 +336,8 @@ TEXTORO.HostBridge = (function() {
             }
             myWaiters = callback ? [callback] : [];
             inFlightReads[dedupeKey] = myWaiters;
-        } else if (!DEDUPE_READ_FUNCS[funcName]) {
-            // Invalidate any in-flight read deduplication keys on mutating calls so follow-up reads never coalesce onto pre-mutation responses!
+        } else if (!READ_ONLY_FUNCS[funcName]) {
+            // Invalidate in-flight read deduplication ONLY on mutating host calls (reads never wipe concurrent reads)
             inFlightReads = {};
         }
 
@@ -331,16 +351,18 @@ TEXTORO.HostBridge = (function() {
         }
 
         var finished = false;
-        var readTimer = dedupeKey ? setTimeout(function() {
+        var callTimeoutMs = LONG_RUNNING_FUNCS[funcName] ? 60000 : HOST_CALL_TIMEOUT_MS;
+        var callTimer = setTimeout(function() {
             if (finished) return;
-            finish({ success: false, error: 'Host read timed out: ' + funcName });
-        }, HOST_CALL_TIMEOUT_MS) : null;
+            finish({ success: false, error: 'Host call timed out: ' + funcName });
+        }, callTimeoutMs);
 
         function finish(res) {
             if (finished) return;
             finished = true;
-            if (readTimer) { clearTimeout(readTimer); readTimer = null; }
+            if (callTimer) { clearTimeout(callTimer); callTimer = null; }
             var safeRes = res || { success: false, error: 'Empty response from host' };
+            if (safeRes.success) bootstrapReady = true;
             if (TEXTORO.Config.DEBUG) {
                 var status = safeRes.success ? 'OK' : 'ERR';
                 TEXTORO.log('HostBridge[' + requestId + '] ' + status + ' ' + funcName);
@@ -398,18 +420,37 @@ TEXTORO.HostBridge = (function() {
             });
         }
 
-        if (!bootstrapReady) {
-            bootstrapHost(function(preBootRes) {
-                if (preBootRes && preBootRes.success) {
-                    invoke(false, preBootRes);
-                } else {
-                    invoke(true, preBootRes);
-                }
-            });
-            return;
-        }
-
+        // Lazy bootstrap: manifest <ScriptPath> preloads host/index.jsx on startup.
+        // Only run bootstrapHost() on demand if direct invoke triggers shouldBootstrap(res).
         invoke(true, null);
+    }
+
+    function call(funcName, args) {
+        return new Promise(function(resolve) {
+            run(funcName, args, resolve);
+        });
+    }
+
+    function openExternalUrl(url) {
+        if (!url) return false;
+        try {
+            var csInst = getCS();
+            if (csInst && typeof csInst.openURLInDefaultBrowser === 'function') {
+                csInst.openURLInDefaultBrowser(url);
+                return true;
+            }
+        } catch (_eCepUrl) {}
+        try {
+            if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
+                window.cep.util.openURLInDefaultBrowser(url);
+                return true;
+            }
+        } catch (_eRawUrl) {}
+        try {
+            window.open(url, '_blank', 'noopener');
+            return true;
+        } catch (_eWinUrl) {}
+        return false;
     }
 
     function getCS() {
@@ -441,8 +482,10 @@ TEXTORO.HostBridge = (function() {
     return {
         init: init,
         run: run,
+        call: call,
         getCS: getCS,
-        getSystemInfo: getSystemInfo
+        getSystemInfo: getSystemInfo,
+        openExternalUrl: openExternalUrl
     };
 })();
 

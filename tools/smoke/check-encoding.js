@@ -12,7 +12,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const TEXT_EXTS = ['.js', '.jsx', '.json', '.css', '.html', '.xml', '.md'];
-const SKIP_DIRS = new Set(['webfonts', 'fontawesome', 'node_modules', '.git']);
+const SKIP_DIRS = new Set(['webfonts', 'fontawesome', 'node_modules', '.git', 'dist']);
 
 const decoder = new TextDecoder('utf-8', { fatal: true });
 let files = 0;

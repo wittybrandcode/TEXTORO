@@ -39,10 +39,10 @@
 .header-brand .ver {
     font-size: 8.5px !important;
     font-weight: 600 !important;
-    color: #68687a !important;
+    color: var(--text-muted, #8b8fa3) !important;
     background: #171720 !important;
     padding: 1px 3px !important;
-    border: 1px solid rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .tabs.studio-tab-row,
@@ -102,28 +102,28 @@
     border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-/* Active Tab Button: Solid Emerald Fill with Crisp White Icon */
+/* Active Tab Button: Solid Emerald Fill with WCAG AAA Dark Ink (7.5:1+) */
 .tab.square-icon-btn.active,
 .studio-tab-btn.active,
 .square-icon-btn.active {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     box-shadow: none !important;
 }
 
 .tab.square-icon-btn.active:hover,
 .studio-tab-btn.active:hover {
-    background: #059669 !important;
+    background: #34d399 !important;
     border-color: #34d399 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     box-shadow: none !important;
 }
 
 .tab.square-icon-btn.active i,
 .studio-tab-btn.active i,
 .square-icon-btn.active i {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     pointer-events: none !important;
 }
 
@@ -204,17 +204,18 @@
 
 .subbar-btn.active {
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     border-color: #10b981 !important;
 }
 
 .subbar-btn.active i {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .subbar-btn.active:hover {
-    background: #059669 !important;
-    border-color: #059669 !important;
+    background: #34d399 !important;
+    border-color: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .subbar-divider {

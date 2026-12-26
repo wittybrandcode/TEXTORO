@@ -1,0 +1,11 @@
+#!/bin/sh
+# TEXTORO Local Pre-Commit Quality Gate
+# Enable once per clone via: git config core.hooksPath .githooks
+echo "[TEXTORO pre-commit] Running cross-platform smoke & drift checks..."
+node tools/run-smoke.js
+EXIT_CODE=$?
+if [ $EXIT_CODE -ne 0 ]; then
+  echo "[TEXTORO pre-commit] BLOCKED: Fix failing smoke/drift checks before committing."
+  exit $EXIT_CODE
+fi
+exit 0

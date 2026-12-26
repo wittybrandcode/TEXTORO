@@ -30,30 +30,33 @@ if (show == 0) {
 } else {
     var before = 0;
     try { before = effect("Cursor Before Text")(1).value; } catch(e) { before = 0; }
-    var txt = (text.sourceText + "").replace(/[\r\n\u0003]/g, "");
-    var len = _aeCharCount(txt);
-    if (len <= 0) {
-        0;
-    } else if (before == 1) {
+    if (before == 1) {
         0;
     } else {
-        var curLen = 1;
-        var ct = 0;
-        try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }
-        if (ct == -1) {
-            try {
-                var pm = thisLayer.marker;
-                if (pm && pm.numKeys > 0) {
-                    for (var mi = 1; mi <= pm.numKeys; mi++) {
-                        var mc = pm.key(mi).comment;
-                        if (mc && mc.indexOf("CURSOR_CHAR:") == 0) {
-                            curLen = Math.max(1, _aeCharCount(mc.substring(12).replace(/[\r\n\u0003]/g, "")));
-                            break;
+        var _stP = text.sourceText;
+        var txt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP).replace(/[\r\n\u0003]/g, "");
+        var len = _aeCharCount(txt);
+        if (len <= 0) {
+            0;
+        } else {
+            var curLen = 1;
+            var ct = 0;
+            try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }
+            if (ct == -1) {
+                try {
+                    var pm = thisLayer.marker;
+                    if (pm && pm.numKeys > 0) {
+                        for (var mi = 1; mi <= pm.numKeys; mi++) {
+                            var mc = pm.key(mi).comment;
+                            if (mc && mc.indexOf("CURSOR_CHAR:") == 0) {
+                                curLen = Math.max(1, _aeCharCount(mc.substring(12).replace(/[\r\n\u0003]/g, "")));
+                                break;
+                            }
                         }
                     }
-                }
-            } catch(eC) {}
+                } catch(eC) {}
+            }
+            Math.max(0, (len - curLen) / len) * 100;
         }
-        Math.max(0, (len - curLen) / len) * 100;
     }
 }

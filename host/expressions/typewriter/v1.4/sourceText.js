@@ -58,14 +58,17 @@ function _isCombiningBMP(u) {
     return (u >= 0x0300 && u <= 0x036F) ||
            (u >= 0x0591 && u <= 0x05BD) || u == 0x05BF || u == 0x05C1 || u == 0x05C2 || u == 0x05C4 || u == 0x05C5 || u == 0x05C7 ||
            (u >= 0x0610 && u <= 0x061A) || (u >= 0x064B && u <= 0x065F) || u == 0x0670 || (u >= 0x06D6 && u <= 0x06ED) ||
+           (u >= 0x08D3 && u <= 0x08FF) || u == 0x200C ||
+           (u >= 0x093A && u <= 0x094F) || (u >= 0x0951 && u <= 0x0957) || (u >= 0x0962 && u <= 0x0963) ||
+           u == 0x0E31 || (u >= 0x0E34 && u <= 0x0E3A) || (u >= 0x0E47 && u <= 0x0E4E) ||
            (u >= 0x1AB0 && u <= 0x1AFF) || (u >= 0x1DC0 && u <= 0x1DFF) ||
            (u >= 0x20D0 && u <= 0x20FF) || u == 0x20E3 ||
            (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0xFE20 && u <= 0xFE2F);
 }
 function _isEmojiExtPair(hi, lo) {
-    // Skin tone modifiers U+1F3FB..U+1F3FF (D83C DFFB..DFFF) or Plane-14 VS (DB40 DD00..DDEF)
+    // Skin tone modifiers U+1F3FB..U+1F3FF, Emoji Tag Sequences U+E0020..U+E007F, Plane-14 VS U+E0100..U+E01EF
     return (hi == 0xD83C && lo >= 0xDFFB && lo <= 0xDFFF) ||
-           (hi == 0xDB40 && lo >= 0xDD00 && lo <= 0xDDEF);
+           (hi == 0xDB40 && ((lo >= 0xDC20 && lo <= 0xDC7F) || (lo >= 0xDD00 && lo <= 0xDDEF)));
 }
 function _isRegionalIndicator(hi, lo) {
     return (hi == 0xD83C && lo >= 0xDDE6 && lo <= 0xDDFF);
@@ -265,14 +268,14 @@ if (showCursor == 1) {
 var outText = beforeText == 1 ? (cursor + spaces + visibleText) : (visibleText + spaces + cursor);
 var fontSizeCtrl = 0;
 try { fontSizeCtrl = effect("Font Size")(1).value; } catch(e) { fontSizeCtrl = 0; }
-var hasTrackCtrl = false, trackCtrl = 0;
-try { trackCtrl = effect("Tracking")(1).value; hasTrackCtrl = true; } catch(e) { hasTrackCtrl = false; }
+var trackCtrl = 0;
+try { trackCtrl = effect("Tracking")(1).value; } catch(e) { trackCtrl = 0; }
 var leadCtrl = 0;
 try { leadCtrl = effect("Line Spacing")(1).value; } catch(e) { leadCtrl = 0; }
-if ((fontSizeCtrl > 0 || hasTrackCtrl || leadCtrl > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") {
+if ((fontSizeCtrl > 0 || trackCtrl != 0 || leadCtrl > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") {
     var sObj = style;
     if (fontSizeCtrl > 0 && typeof sObj.setFontSize === "function") sObj = sObj.setFontSize(Math.max(1, fontSizeCtrl));
-    if (hasTrackCtrl && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
+    if (trackCtrl != 0 && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
     if (leadCtrl > 0 && typeof sObj.setLeading === "function") {
         if (typeof sObj.setAutoLeading === "function") sObj = sObj.setAutoLeading(false);
         sObj = sObj.setLeading(Math.max(1, leadCtrl));

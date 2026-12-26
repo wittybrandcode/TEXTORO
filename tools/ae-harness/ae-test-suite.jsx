@@ -205,6 +205,18 @@
         record(ae2997_ndf_30.indexOf("00:01:00") !== -1, "L3: AE 29.97 NDF k=30 matches 00:00:01:00", ae2997_ndf_30);
         record(ae2997_ndf_1800.indexOf("01:00:00") !== -1, "L3: AE 29.97 NDF k=1800 matches 00:01:00:00", ae2997_ndf_1800);
         record(ae2997_ndf_17982.indexOf("09:59:12") !== -1, "L3: AE 29.97 NDF k=17982 (600.0s wall-clock) matches 00:09:59:12", ae2997_ndf_17982);
+        // Real 29.97 SMPTE 12M Drop-Frame verification via comp expression context (k=1800 drops ;00 and ;01 -> 00:01:00;02)
+        trace("6: before dropFrame test");
+        comp2997.dropFrame = true;
+        var dfProbe = comp2997.layers.addText("DFProbe");
+        var dfProp = dfProbe.property("ADBE Text Properties").property("ADBE Text Document");
+        dfProp.expression = "timeToCurrentFormat(1800 * thisComp.frameDuration);";
+        var ae2997_df_1800 = String(dfProp.value.text || "");
+        dfProbe.remove();
+        record(comp2997.dropFrame === true && (ae2997_df_1800.indexOf("01;00;02") !== -1 || ae2997_df_1800.indexOf("01:00;02") !== -1),
+            "L3/L4: AE 29.97 Drop-Frame comp expression k=1800 matches 00;01;00;02", "df=" + comp2997.dropFrame + " tc=" + ae2997_df_1800);
+        comp2997.dropFrame = false;
+        trace("7: after dropFrame test (" + ae2997_df_1800 + ")");
         // Re-activate comp23976 for subsequent tests
         comp23976.openInViewer();
 
@@ -386,6 +398,43 @@
         record(res4c && res4c.success && b4c !== null, "L4: 4-Corners Pill partial edge created");
         if (b4c) scanExpressionErrors(b4c, "Box4CPill");
         t4c.selected = false;
+
+        // P0-05: 4-Corners Inside Stroke clamp on explicitly named "Path" group
+        var t4cIn = comp23976.layers.addText("4C Inside");
+        t4cIn.selected = true;
+        var res4cIn = safeJSONParse(createBox(JSON.stringify({ use4Corners: true, cornerTL: 20, cornerTR: 10, cornerBR: 25, cornerBL: 15, strokeWidth: 40, strokeAlign: 1 })), null);
+        var b4cIn = findBoxLayerById(comp23976, getBaseId(t4cIn));
+        var errs4cIn = b4cIn ? scanExpressionErrors(b4cIn, "Box4CInsideStroke") : 1;
+        var pathGrp4c = null;
+        try { pathGrp4c = b4cIn.property("ADBE Root Vectors Group").property("Box").property("ADBE Vectors Group").property("Fill").property("ADBE Vectors Group").property("Path"); } catch (_eP4) {}
+        record(res4cIn && res4cIn.success && b4cIn !== null && pathGrp4c !== null && errs4cIn === 0,
+            "L4: P0-05 4-Corners Inside Stroke (40px) resolves named Path group with 0 expression errors",
+            "pathGrp=" + (pathGrp4c ? pathGrp4c.name : "null") + " errs=" + errs4cIn);
+        t4cIn.selected = false;
+
+        // P6: Real createBox -> removeBox lifecycle & withUndoGroup exception-safe cleanup check
+        // (Note: app.executeCommand(16) is unsafe inside AE -noui headless execution)
+        trace("8: before lifecycle & undo-group test");
+        var tUndo = comp23976.layers.addText("Undo Target");
+        tUndo.selected = true;
+        var countBeforeUndoBox = comp23976.numLayers;
+        var resUndoBox = safeJSONParse(createBox(JSON.stringify({ parentToText: true })), null);
+        var countAfterUndoBox = comp23976.numLayers;
+        tUndo.selected = true;
+        var resRmUndoBox = safeJSONParse(removeBox(), null);
+        var countPostRm = comp23976.numLayers;
+        var undoErrCaught = false;
+        try {
+            withUndoGroup("TX_AE_UndoGuardTest", function() { throw new Error("intentional_guard_test"); });
+        } catch (_eUG) {
+            undoErrCaught = (String(_eUG).indexOf("intentional_guard_test") !== -1);
+        }
+        var boxCycleClean = !!(resUndoBox && resUndoBox.success && resRmUndoBox && resRmUndoBox.success &&
+            countAfterUndoBox === countBeforeUndoBox + 1 && countPostRm === countBeforeUndoBox && undoErrCaught);
+        record(boxCycleClean, "L3: createBox -> removeBox lifecycle leaves 0 orphan layers & withUndoGroup closes safely on throw",
+            "layers=" + countBeforeUndoBox + "->" + countAfterUndoBox + "->rm:" + countPostRm + " ugGuard=" + undoErrCaught);
+        tUndo.selected = false;
+        trace("8c: after lifecycle & undo-group test");
 
         // ════════════════════════════════════════════════════════════════
         // 5. Arabic RTL + Tashkeel + Keyframed Source Text + MOGRT Live Toggle
@@ -699,6 +748,23 @@
         record(pfFixOk, "L3: MOGRT autoFixMogrtReadiness enables Live Text == 1 with 0 expression errors",
             fixRes && fixRes.data ? ("fixedLive=" + fixRes.data.fixedLiveText) : "null");
 
+        // MOGRT v3: Font Audit + projectKey + single-IPC getWorkspaceSnapshot()
+        var pfFontsOk = !!(inspAfter && inspAfter.data && inspAfter.data.projectKey &&
+            inspAfter.data.preflight && inspAfter.data.preflight.fontsOk === true &&
+            inspAfter.data.preflight.fontsList && inspAfter.data.preflight.fontsList.length >= 1);
+        record(pfFontsOk, "L3: MOGRT v3 inspectCompForMogrt returns Font Audit (fontsOk, fontsList) & projectKey",
+            inspAfter && inspAfter.data && inspAfter.data.preflight ? ("projectKey=" + inspAfter.data.projectKey + " fonts=" + inspAfter.data.preflight.fontsList.join(",")) : "null");
+
+        mText.selected = true;
+        var snapRes = safeJSONParse(getWorkspaceSnapshot(), null);
+        var snapOk = !!(snapRes && snapRes.success && snapRes.data && snapRes.data.comp && snapRes.data.selection &&
+            snapRes.data.comp.name === "TEXTORO_MOGRT_TEST" &&
+            snapRes.data.selection.selectedCount === 1 &&
+            snapRes.data.selection.textLayerCount === 1 &&
+            snapRes.data.selection.textLayers && snapRes.data.selection.textLayers.length === 1);
+        record(snapOk, "L3: Phase 2 getWorkspaceSnapshot() returns comp + selection in 1 IPC call",
+            snapRes && snapRes.data ? ("comp=" + snapRes.data.comp.name + " sel=" + snapRes.data.selection.selectedCount + " txt=" + snapRes.data.selection.textLayerCount) : "null");
+
         // Protected Regions (Responsive Design — Time)
         var regRes = safeJSONParse(applyMogrtProtectedRegions(JSON.stringify({
             enabled: true,
@@ -751,6 +817,17 @@
             pushRes && pushRes.data ? ("egp=" + pushRes.data.egpNames.join(" > ")) : "null");
 
         // True Zero-Stale Clean Clone + Smart Premiere Dropdown + Auto Poster Frame on a POLLUTED comp (4 existing EGP -> export ONLY 2!)
+        // Save project temporarily so app.project.file is populated & projectSaved/projectKey are verified
+        trace("9: before app.project.save(tmpValAep)");
+        var tmpValAep = new File(Folder.temp.fsName + "/textoro_val_tmp_" + (new Date()).getTime() + ".aep");
+        try { app.project.save(tmpValAep); } catch (_eSavAep) { trace("9e: save threw " + _eSavAep); }
+        trace("10: after app.project.save, exists=" + tmpValAep.exists);
+        var inspSaved = safeJSONParse(inspectCompForMogrt(JSON.stringify({})), null);
+        var savedKeyOk = !!(inspSaved && inspSaved.success && inspSaved.data &&
+            inspSaved.data.preflight && inspSaved.data.preflight.projectSavedOk === true &&
+            inspSaved.data.projectKey && inspSaved.data.projectKey !== "unsaved");
+        record(savedKeyOk, "L3: MOGRT v3 projectSavedOk==true & scoped projectKey after project save",
+            inspSaved && inspSaved.data ? ("saved=" + inspSaved.data.preflight.projectSavedOk + " key=" + inspSaved.data.projectKey) : "null");
         var itemsBeforeClone = app.project.numItems;
         mogrtComp.time = 0; // Start playhead at blank frame 0 to prove Auto Poster Frame moves it into Hold!
         var tmpMogrtPath = Folder.temp.fsName + "/textoro_smoke_test_" + (new Date()).getTime() + ".mogrt";
@@ -779,11 +856,15 @@
         var fileWrittenOk = !!(expRes && expRes.success && tmpMogrtFile.exists && tmpMogrtFile.length > 512);
         var expSize = tmpMogrtFile.exists ? tmpMogrtFile.length : 0;
         try { if (tmpMogrtFile.exists) tmpMogrtFile.remove(); } catch (_eRmM) {}
-        record((fileWrittenOk || (expData.apiReturned === true)) && zeroStaleOk,
-            "L4: MOGRT v2 True 0-EGP Clean Clone strips 4 stale controls -> exact 2 (with Smart Dropdown + Auto Poster Frame + 0 leak)",
-            "mode=" + expData.cloneMode + " egp=" + (expData.egpNames ? expData.egpNames.join(">") : "none") +
+        try { if (tmpValAep.exists) tmpValAep.remove(); } catch (_eRmAep) {}
+        // Note: In AE -noui headless mode, exportAsMotionGraphicsTemplate returns true (apiReturned=true)
+        // without rendering the EGP thumbnail/capsule; GUI mode writes the binary .mogrt file.
+        record((fileWrittenOk || expData.apiReturned === true) && zeroStaleOk,
+            "L4: MOGRT v3 True 0-EGP Clean Clone strips 4 stale -> exact 2 + Dropdown + Auto Poster + 0 leak",
+            "apiRet=" + expData.apiReturned + " bytes=" + expSize + " mode=" + expData.cloneMode +
+            " egp=" + (expData.egpNames ? expData.egpNames.join(">") : "none") +
             " dd=" + expData.dropdownCount + " poster=" + (expData.posterTime ? expData.posterTime.toFixed(2) : "0") +
-            " items=" + itemsBeforeClone + "->" + app.project.numItems + (expRes && expRes.error ? (" err=" + expRes.error) : ""));
+            " items=" + itemsBeforeClone + "->" + app.project.numItems);
 
         // Verify zero-stale-rebuild preserves parented Box local [0,0] AND world corners (<0.5px, never [-960,-540]!)
         var itemsPreGeo = app.project.numItems;
@@ -903,6 +984,91 @@
             mlDetail = "boxHidden=" + boxHidden + " step=" + Math.round(actualStep) + " (exp~" + Math.round(expectedStep) + ")";
         }
         record(mlOk, "L4: P1 MultiLines split at 200% scale prevents overlap and hides original Box", mlDetail);
+
+        // P0-02 / P5-02: Real NTFS atomic _saveSettings + Schema v2 savePreset + renamePreset round-trip in isolated %TEMP%
+        trace("11: before atomic preset round-trip");
+        var origSettingsSnap = null;
+        var tmpPresetsDir = new Folder(Folder.temp.fsName + "/textoro_val_presets_" + (new Date()).getTime());
+        try {
+            origSettingsSnap = _loadSettings();
+            if (!tmpPresetsDir.exists) tmpPresetsDir.create();
+            var setPathRes = safeJSONParse(setPresetsPathSetting(JSON.stringify({ path: tmpPresetsDir.fsName })), null);
+            var settingsObjCheck = _loadSettings();
+            var savePRes = safeJSONParse(savePreset(JSON.stringify({
+                name: "AE_Atomic_Orig",
+                category: "type",
+                values: { direction: "ltr", twAuto: true, showCursor: true }
+            })), null);
+            var savedFileName = (savePRes && savePRes.data && savePRes.data.file) ? savePRes.data.file : "";
+            var savedId = (savePRes && savePRes.data && savePRes.data.id) ? savePRes.data.id : "";
+            var savedDiskObj = null;
+            var savedRawFirst = "";
+            if (savedFileName) {
+                var savedF = new File(tmpPresetsDir.fsName + "/type/" + savedFileName);
+                if (savedF.exists) {
+                    savedF.encoding = "UTF-8";
+                    if (savedF.open("r")) {
+                        var rawS = savedF.read();
+                        savedF.close();
+                        savedRawFirst = txTrim(rawS).charAt(0);
+                        savedDiskObj = safeJSONParse(rawS, null);
+                    }
+                }
+            }
+            var renPRes = (savedId) ? safeJSONParse(renamePreset(JSON.stringify({
+                category: "type",
+                id: savedId,
+                newName: "AE_Atomic_Renamed"
+            })), null) : null;
+            var renDiskObj = null;
+            var renRawFirst = "";
+            if (savedFileName) {
+                var renF = new File(tmpPresetsDir.fsName + "/type/" + savedFileName);
+                if (renF.exists) {
+                    renF.encoding = "UTF-8";
+                    if (renF.open("r")) {
+                        var rawR = renF.read();
+                        renF.close();
+                        renRawFirst = txTrim(rawR).charAt(0);
+                        renDiskObj = safeJSONParse(rawR, null);
+                    }
+                }
+            }
+            var atomicPresetOk = !!(
+                setPathRes && setPathRes.success &&
+                settingsObjCheck && typeof settingsObjCheck === "object" && settingsObjCheck.presetsPath &&
+                savePRes && savePRes.success && savedRawFirst === "{" &&
+                savedDiskObj && typeof savedDiskObj === "object" && savedDiskObj.schemaVersion === 2 &&
+                renPRes && renPRes.success && renRawFirst === "{" &&
+                renDiskObj && typeof renDiskObj === "object" && renDiskObj.name === "AE_Atomic_Renamed"
+            );
+            record(atomicPresetOk, "L3: P0-02/P5-02 Real NTFS atomic _saveSettings + savePreset (schemaVersion=2) + renamePreset (0 double-stringify)",
+                "sv=" + (savedDiskObj ? savedDiskObj.schemaVersion : "null") + " renamed=" + (renDiskObj ? renDiskObj.name : "null") +
+                " first=" + savedRawFirst + "/" + renRawFirst);
+        } catch (_eAtP) {
+            record(false, "L3: P0-02/P5-02 Real NTFS atomic preset round-trip", String(_eAtP));
+        } finally {
+            try {
+                if (origSettingsSnap && typeof origSettingsSnap === "object") {
+                    _saveSettings(origSettingsSnap);
+                    if (typeof _resolvedPresetsPath !== "undefined") _resolvedPresetsPath = null;
+                    if (typeof _foldersEnsuredForPath !== "undefined") _foldersEnsuredForPath = null;
+                    clearPresetCache();
+                }
+            } catch (_eRestS) {}
+            try {
+                function _rmDirRec(dirObj) {
+                    if (!dirObj || !dirObj.exists) return;
+                    var items = dirObj.getFiles();
+                    for (var ri = 0; ri < items.length; ri++) {
+                        if (items[ri] instanceof Folder) _rmDirRec(items[ri]);
+                        else try { items[ri].remove(); } catch (_eRf) {}
+                    }
+                    try { dirObj.remove(); } catch (_eRd) {}
+                }
+                _rmDirRec(tmpPresetsDir);
+            } catch (_eClDir) {}
+        }
 
         arMogrtComp.remove();
 

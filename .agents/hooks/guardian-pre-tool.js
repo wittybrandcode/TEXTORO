@@ -86,8 +86,8 @@ function normalizeRelPath(rawPath) {
 function validate(toolName, relPath, text) {
     const lowerRel = relPath.toLowerCase();
 
-    // Never block documentation, smoke tests, AE harness, or guardian files themselves
-    if (/^(docs\/|tools\/|\.agents\/|agents\.md$|readme\.md$|\.github\/|\.gitignore$|\.gitattributes$)/.test(lowerRel)) {
+    // Never block documentation, smoke tests, AE harness, git hooks, or guardian files themselves
+    if (/^(docs\/|tools\/|\.agents\/|\.githooks\/|agents\.md$|readme\.md$|readme\.ar\.md$|\.github\/|\.gitignore$|\.gitattributes$)/.test(lowerRel)) {
         return null;
     }
 
@@ -140,6 +140,9 @@ function validate(toolName, relPath, text) {
         if (/content\s*\(\s*["']Rect["']\s*\)/.test(codeNoComments)) {
             return 'Invalid dead shape path `content("Rect")`. Use `content("Box").content("Fill").content("Path")`.';
         }
+        if (/\bsetMotionGraphicsTemplateControllerName\b/.test(codeNoComments)) {
+            return 'Non-existent AE API `setMotionGraphicsTemplateControllerName`. Use verified `setMotionGraphicsControllerName`.';
+        }
         if (isExpression && /\bthisLayer\.threeDLayer\b/.test(codeNoComments)) {
             return '`thisLayer.threeDLayer` does not exist in AE Expressions (breaks ExtendScript engine). Use `(value.length > 2)`.';
         }
@@ -153,6 +156,12 @@ function validate(toolName, relPath, text) {
         }
         if (/=>/.test(codeStripped)) {
             return 'ES6 arrow function (`=>`) is forbidden in ExtendScript/AE expressions. Use `function() {}`.';
+        }
+        if (/`/.test(codeStripped)) {
+            return 'ES6 template literal backtick (`` ` ``) is forbidden in ExtendScript/AE expressions. Use string concatenation `+`.';
+        }
+        if (/,\s*[\}\]]/.test(codeStripped)) {
+            return 'Trailing comma before `}` or `]` is forbidden in ES3 ExtendScript/AE expressions.';
         }
         if (/\bIntl\.Segmenter\b|\bString\.fromCodePoint\b|\.codePointAt\s*\(/.test(codeNoComments)) {
             return 'Modern Unicode API (`Intl.Segmenter` / `fromCodePoint` / `codePointAt`) is forbidden in ES3 ExtendScript/expressions.';
@@ -168,8 +177,8 @@ function validate(toolName, relPath, text) {
         if (lowerRel === 'host/modules/boxmanager.jsx' && /\.comment\s*=/.test(codeStripped)) {
             return 'BoxManager.jsx must never overwrite `layer.comment` (user metadata). Use `"Target Text"` ADBE Layer Control.';
         }
-        if (lowerRel === 'host/modules/utilities.jsx' && /\bvar\s+GAP\s*=\s*0\.04\b/.test(codeStripped)) {
-            return 'Hardcoded `GAP = 0.04` is forbidden (< 1 frame at 23.976 fps). Use `txGetCompFrameStep(comp)`.';
+        if (/\bvar\s+GAP\s*=\s*0\.04\b/.test(codeStripped)) {
+            return 'Hardcoded `GAP = 0.04` is forbidden across all host modules (< 1 frame at 23.976 fps). Use `txGetCompFrameStep(comp)`.';
         }
         if (lowerRel === 'host/modules/config.jsx' && /\bDEBUG\s*:\s*true\b/.test(codeStripped)) {
             return 'Production `CONFIG.DEBUG` must remain `false` in host/modules/Config.jsx.';

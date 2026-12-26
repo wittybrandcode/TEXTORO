@@ -19,6 +19,7 @@ TEXTORO.Panels.Presets = (function() {
     var withTypewriter = false;
     var previewLang = 'ltr'; // 'ltr' (EN) | 'rtl' (AR)
     var _loadSeq = 0;
+    var _hasLoadedOnce = false;
     var _activeHoverRafs = [];
 
     function clearActiveHoverAnimations() {
@@ -192,10 +193,14 @@ TEXTORO.Panels.Presets = (function() {
             });
         });
         
-        // تحميل البريسات
-        load();
-        
+        // Lazy load on first tab visit (ensureLoaded triggered by TabManager)
         TEXTORO.log('PresetsPanel initialized');
+    }
+
+    function ensureLoaded() {
+        if (!_hasLoadedOnce) {
+            load(false);
+        }
     }
 
     /**
@@ -440,15 +445,35 @@ TEXTORO.Panels.Presets = (function() {
         var legacyKey = getLegacyPresetKey(preset);
         var idx = favorites.indexOf(key);
         var legacyIdx = legacyKey ? favorites.indexOf(legacyKey) : -1;
+        var nowFav = false;
         if (idx > -1 || legacyIdx > -1) {
             if (idx > -1) favorites.splice(idx, 1);
             var legIdxAfter = legacyKey ? favorites.indexOf(legacyKey) : -1;
             if (legIdxAfter > -1) favorites.splice(legIdxAfter, 1);
+            nowFav = false;
         } else {
             favorites.push(key);
+            nowFav = true;
         }
         saveFavorites();
-        render();
+        if (currentFilter === 'favorites' || currentSort === 'favorites') {
+            render();
+            return;
+        }
+        // In-place DOM update: avoids destroying & rebuilding all preset cards + SVG previews
+        if (elements.container) {
+            var cards = elements.container.querySelectorAll('.preset-item');
+            for (var ci = 0; ci < cards.length; ci++) {
+                if (cards[ci].dataset && cards[ci].dataset.key === key) {
+                    var favBtn = cards[ci].querySelector('.preset-fav-btn');
+                    if (favBtn) {
+                        favBtn.classList.toggle('active', nowFav);
+                        favBtn.title = nowFav ? 'Remove from favorites' : 'Add to favorites';
+                    }
+                    break;
+                }
+            }
+        }
     }
     
     /**
@@ -487,8 +512,14 @@ TEXTORO.Panels.Presets = (function() {
         var errSmall = document.createElement('small');
         errSmall.textContent = String(msg || 'Unknown error');
         errP.appendChild(errSmall);
+        var retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'ab ab-s';
+        retryBtn.textContent = 'Retry';
+        retryBtn.addEventListener('click', function() { load(true); });
         errBox.appendChild(errIcon);
         errBox.appendChild(errP);
+        errBox.appendChild(retryBtn);
         elements.container.appendChild(errBox);
     }
 
@@ -498,6 +529,7 @@ TEXTORO.Panels.Presets = (function() {
         }
         if (!elements.container) return;
 
+        _hasLoadedOnce = true;
         var mySeq = ++_loadSeq;
         clearActiveHoverAnimations();
         elements.container.innerHTML = '<div class="presets-loading"><i class="ph-bold ph-spinner ph-spin"></i><p>Loading...</p></div>';
@@ -630,10 +662,12 @@ TEXTORO.Panels.Presets = (function() {
             return;
         }
         
+        var frag = document.createDocumentFragment();
         filtered.forEach(function(preset) {
             var item = createPresetItem(preset);
-            elements.container.appendChild(item);
+            frag.appendChild(item);
         });
+        elements.container.appendChild(frag);
     }
     
     /**
@@ -1682,8 +1716,8 @@ TEXTORO.Panels.Presets = (function() {
     }
     
     function resyncVisibleBoxes() {
-        if (!elements.list) return;
-        var boxes = elements.list.querySelectorAll('.preview-box-shape');
+        if (!elements.container) return;
+        var boxes = elements.container.querySelectorAll('.preview-box-shape');
         for (var bi = 0; bi < boxes.length; bi++) {
             if (typeof boxes[bi]._syncSvg === 'function') boxes[bi]._syncSvg();
         }
@@ -1697,6 +1731,11 @@ TEXTORO.Panels.Presets = (function() {
         currentSort = 'name-asc';
         withTypewriter = false;
         previewLang = 'ltr';
+        searchQuery = '';
+        selectedPreset = null;
+        if (elements.searchInput) elements.searchInput.value = '';
+        if (elements.searchClear) elements.searchClear.style.display = 'none';
+        if (elements.sortSelect) elements.sortSelect.value = currentSort;
         syncFilterButtonsUI();
     }
 
@@ -1704,6 +1743,7 @@ TEXTORO.Panels.Presets = (function() {
     return {
         init: init,
         load: load,
+        ensureLoaded: ensureLoaded,
         render: render,
         buildPresetPreview: buildPresetPreview,
         stopAnimations: clearActiveHoverAnimations,

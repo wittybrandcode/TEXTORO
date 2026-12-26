@@ -28,9 +28,12 @@ panels.forEach(panelId => {
         });
     }
 
+    const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const missing = [];
     for (const c of classes) {
-        if (!compiledCss.includes('.' + c) && !c.startsWith('ph') && !c.startsWith('fa')) {
+        if (c.startsWith('ph') || c.startsWith('fa')) continue;
+        const boundaryRe = new RegExp('\\.' + escRe(c) + '(?![A-Za-z0-9_-])');
+        if (!boundaryRe.test(compiledCss)) {
             missing.push(c);
         }
     }

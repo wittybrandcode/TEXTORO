@@ -39,12 +39,15 @@ TEXTORO.Panels.Mogrt = (function() {
         return String(layerIndex) + '|' + String(ctrlId);
     }
 
-    function compProfileKey(compName, compId) {
+    function compProfileKey(compName, compId, projectKey) {
         var safeName = String(compName || 'default').replace(/[^A-Za-z0-9_\u0600-\u06FF-]/g, '_');
+        var projPrefix = (projectKey && projectKey !== 'unsaved')
+            ? (String(projectKey).replace(/[^A-Za-z0-9_\u0600-\u06FF-]/g, '_') + '__')
+            : '';
         if (compId !== undefined && compId !== null && Number(compId) > 0) {
-            return 'mogrtProfiles.' + safeName + '_id' + String(compId);
+            return 'mogrtProfiles.' + projPrefix + safeName + '_id' + String(compId);
         }
-        return 'mogrtProfiles.' + safeName;
+        return 'mogrtProfiles.' + projPrefix + safeName;
     }
 
     function saveCompProfile() {
@@ -68,19 +71,22 @@ TEXTORO.Panels.Mogrt = (function() {
                 outroStart: getNumVal('mogrtOutroStart', 0),
                 outroEnd: getNumVal('mogrtOutroEnd', 0)
             };
-            TEXTORO.State.Manager.set(compProfileKey(state.compData.compName, state.compData.compId), profile);
+            TEXTORO.State.Manager.set(compProfileKey(state.compData.compName, state.compData.compId, state.compData.projectKey), profile);
         } catch (_eSv) {}
     }
 
-    function loadCompProfile(compName, compId) {
+    function loadCompProfile(compName, compId, projectKey) {
         if (!compName || !TEXTORO.State || !TEXTORO.State.Manager || typeof TEXTORO.State.Manager.get !== 'function') return null;
         try {
             var p = null;
-            if (compId !== undefined && compId !== null && Number(compId) > 0) {
-                p = TEXTORO.State.Manager.get(compProfileKey(compName, compId), null);
+            if (projectKey && projectKey !== 'unsaved' && compId !== undefined && compId !== null && Number(compId) > 0) {
+                p = TEXTORO.State.Manager.get(compProfileKey(compName, compId, projectKey), null);
+            }
+            if (!p && compId !== undefined && compId !== null && Number(compId) > 0) {
+                p = TEXTORO.State.Manager.get(compProfileKey(compName, compId, null), null);
             }
             if (!p) {
-                p = TEXTORO.State.Manager.get(compProfileKey(compName, null), null);
+                p = TEXTORO.State.Manager.get(compProfileKey(compName, null, null), null);
             }
             return (p && typeof p === 'object') ? p : null;
         } catch (_eLd) {
@@ -611,6 +617,13 @@ TEXTORO.Panels.Mogrt = (function() {
                 status: boxBoundsOk ? 'ok' : 'warn',
                 badge: boxBoundsOk ? 'READY' : 'CHECK',
                 tip: boxWarnTip
+            },
+            {
+                label: 'Fonts & Portability',
+                status: (pf.fontsOk !== false) ? 'ok' : 'warn',
+                badge: (pf.fontsOk === false) ? ((pf.fauxStyleCount || 1) + ' FAUX') : (((pf.fontsList && pf.fontsList.length) || 0) + ' FONT' + (((pf.fontsList && pf.fontsList.length) === 1) ? '' : 'S')),
+                tip: ((pf.fontsList && pf.fontsList.length) ? ('Used fonts: ' + pf.fontsList.join(', ')) : 'No fonts detected') +
+                    ((pf.fauxStyleCount > 0) ? ' | Faux Bold/Italic detected (prefer native font weights for Premiere Pro)' : ' | Ensure editors have these fonts installed or synced via Adobe Fonts')
             }
         ];
 
@@ -751,8 +764,8 @@ TEXTORO.Panels.Mogrt = (function() {
                 return;
             }
 
-            var prevCompKey = state.compData ? (String(state.compData.compId || '') + '|' + String(state.compData.compName || '')) : '';
-            var nextCompKey = String(res.data.compId || '') + '|' + String(res.data.compName || '');
+            var prevCompKey = state.compData ? (String(state.compData.projectKey || '') + '|' + String(state.compData.compId || '') + '|' + String(state.compData.compName || '')) : '';
+            var nextCompKey = String(res.data.projectKey || '') + '|' + String(res.data.compId || '') + '|' + String(res.data.compName || '');
             var compChanged = (prevCompKey !== nextCompKey);
             state.compData = res.data;
 
@@ -761,7 +774,7 @@ TEXTORO.Panels.Mogrt = (function() {
             for (var v = 0; v < layers.length; v++) validIndices[layers[v].index] = true;
 
             var nameInput = document.getElementById('mogrtTemplateName');
-            var savedProfile = compChanged ? loadCompProfile(res.data.compName, res.data.compId) : null;
+            var savedProfile = compChanged ? loadCompProfile(res.data.compName, res.data.compId, res.data.projectKey) : null;
 
             if (compChanged && savedProfile) {
                 // Restore persistent per-comp MOGRT profile cleanly
@@ -895,6 +908,7 @@ TEXTORO.Panels.Mogrt = (function() {
             templateName: getTemplateName(),
             controls: controls,
             protectedRegions: collectRegionsPayload(),
+            useDropdowns: state.useDropdowns,
             openPanel: true
         }, function(res) {
             state.busy = false;
@@ -907,13 +921,7 @@ TEXTORO.Panels.Mogrt = (function() {
         });
     }
 
-    function exportMogrt() {
-        if (state.busy) return;
-        var controls = collectControlsPayload();
-        if (controls.length === 0) {
-            setStatus('warn', 'Select at least one property chip before exporting');
-            return;
-        }
+    function _runExportMogrt(controls) {
         state.busy = true;
         saveCompProfile();
         setStatus('info', 'Exporting clean .MOGRT template...');
@@ -947,6 +955,32 @@ TEXTORO.Panels.Mogrt = (function() {
         });
     }
 
+    function exportMogrt() {
+        if (state.busy) return;
+        var controls = collectControlsPayload();
+        if (controls.length === 0) {
+            setStatus('warn', 'Select at least one property chip before exporting');
+            return;
+        }
+        // Pre-Export Preflight Guard: warn before exporting with unresolved expression errors or disabled Live Text / RTL
+        var pf = (state.compData && state.compData.preflight) ? state.compData.preflight : null;
+        var blockingIssues = [];
+        if (pf) {
+            if (pf.exprErrorsOk === false) blockingIssues.push((pf.totalExprErrors || 1) + ' expression error(s)');
+            if (pf.liveTextOk === false) blockingIssues.push('Live Text is OFF on ' + ((pf.liveTextIssues && pf.liveTextIssues.length) || 1) + ' layer(s)');
+            if (pf.rtlOk === false) blockingIssues.push('Arabic RTL / Universal Engine needs Auto-Fix');
+        }
+        if (blockingIssues.length > 0 && TEXTORO.UI && TEXTORO.UI.Modals && typeof TEXTORO.UI.Modals.showConfirm === 'function') {
+            TEXTORO.UI.Modals.showConfirm({
+                title: 'MOGRT Preflight Warning',
+                message: 'Unresolved issues detected: ' + blockingIssues.join('; ') + '. Export anyway? (Cancel to click Auto-Fix first)',
+                onConfirm: function() { _runExportMogrt(controls); }
+            });
+            return;
+        }
+        _runExportMogrt(controls);
+    }
+
     function openEgp() {
         TEXTORO.HostBridge.run('openEssentialGraphics', null, function(res) {
             if (!res || !res.success) {
@@ -974,9 +1008,12 @@ TEXTORO.Panels.Mogrt = (function() {
 
         var nameInput = document.getElementById('mogrtTemplateName');
         if (nameInput) {
+            var debouncedProfileSave = (TEXTORO.Utils && typeof TEXTORO.Utils.debounce === 'function')
+                ? TEXTORO.Utils.debounce(saveCompProfile, 300)
+                : saveCompProfile;
             nameInput.addEventListener('input', function() {
                 state.templateNameDirty = true;
-                saveCompProfile();
+                debouncedProfileSave();
             });
         }
 

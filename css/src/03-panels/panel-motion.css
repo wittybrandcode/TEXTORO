@@ -56,11 +56,13 @@
 .motion-power-chip input[type="checkbox"]:checked + .chip-inner {
     background: #10b981 !important;
     border-color: #10b981 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
-.motion-power-chip input[type="checkbox"]:checked + .chip-inner .chip-label svg {
-    stroke: #ffffff !important;
-    color: #ffffff !important;
+.motion-power-chip input[type="checkbox"]:checked + .chip-inner .chip-label svg,
+.motion-power-chip input[type="checkbox"]:checked + .chip-inner .chip-label i {
+    stroke: var(--accent-ink, #07140f) !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .motion-power-chip input[type="checkbox"]:checked:hover + .chip-inner {
@@ -68,8 +70,8 @@
     border-color: #34d399 !important;
 }
 
-/* Link Button States (Zero-radius Studio Slate) */
-.link-btn {
+/* Link Button States (Scoped to Motion panel so Box 22px link-btn never collides) */
+#panel-motion .link-btn {
     width: 26px !important;
     height: 26px !important;
     display: inline-flex !important;
@@ -82,45 +84,41 @@
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
 }
 
-.link-btn:hover {
+#panel-motion .link-btn:hover {
     background: #1d1d26 !important;
     border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
-.link-btn.linked {
+#panel-motion .link-btn.linked {
     background: #12201c !important;
     border-color: rgba(16, 185, 129, 0.4) !important;
     color: #10b981 !important;
 }
 
-.link-btn.linked svg {
+#panel-motion .link-btn.linked svg {
     stroke: #10b981 !important;
 }
 
-.link-btn.linked i.ph-bold {
+#panel-motion .link-btn.linked i.ph-bold {
     color: #10b981 !important;
     font-size: 16px !important;
     line-height: 1 !important;
 }
 
-.link-btn.unlinked {
+#panel-motion .link-btn.unlinked {
     background: #16161d !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
-    color: #64748b !important;
+    color: #8b8fa3 !important;
 }
 
-.link-btn.unlinked svg {
-    stroke: #64748b !important;
+#panel-motion .link-btn.unlinked svg {
+    stroke: #8b8fa3 !important;
 }
 
-.link-btn.unlinked i.ph-bold {
-    color: #64748b !important;
+#panel-motion .link-btn.unlinked i.ph-bold {
+    color: #8b8fa3 !important;
     font-size: 16px !important;
     line-height: 1 !important;
-}
-
-#panel-box .link-btn i.ph-bold {
-    font-size: var(--icon-sm, 14.5px) !important;
 }
 
 /* Motion Preset Tabs (Zero-radius Studio Slate) */
@@ -159,7 +157,11 @@
 }
 
 .preset-tab.active {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+.preset-tab.active i {
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .preset-tab[data-tab="in"].active {
@@ -174,15 +176,21 @@
 
 .preset-selection {
     font-size: 10px !important;
-    color: #8c8ca0 !important;
+    color: #a2a5b8 !important;
 }
 
-/* Motion Presets Grid (Tactile 4x4 Square Matrix) */
+/* Motion Presets Grid (Tactile 4x4 Square Matrix, auto-fill on wide docks) */
 .motion-presets-grid {
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
     gap: 6px !important;
     padding: 6px 0 !important;
+}
+
+@media (min-width: 460px) {
+    .motion-presets-grid {
+        grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)) !important;
+    }
 }
 
 /* Motion Preset Button (Large Square Studio Card - Zero Radius Outer, Circular Inner Preview) */
@@ -533,15 +541,15 @@
     75%, 100% { transform: scale(1); opacity: 1; }
 }
 
-/* Motion Presets Loading State */
-.presets-loading {
+/* Motion Presets Loading State (Scoped to #panel-motion to prevent colliding with #panel-presets) */
+#panel-motion .presets-loading {
     text-align: center !important;
     padding: 20px 8px !important;
-    color: #64748b !important;
+    color: var(--text-muted, #8b8fa3) !important;
     font-size: 10px !important;
 }
 
-.presets-loading i {
+#panel-motion .presets-loading i {
     font-size: 18px !important;
     margin-bottom: 6px !important;
     color: #10b981 !important;

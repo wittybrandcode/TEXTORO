@@ -39,30 +39,15 @@ function chunk(type, data) {
 
 function makePixels(palette) {
     const px = [];
-    const r = 4.5;
+    // Industrial Slate sharp zero-radius geometry matching TEXTORO studio UI
     for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
-            const cx = Math.min(x, W - 1 - x);
-            const cy = Math.min(y, H - 1 - y);
-            const inCorner = (cx < r && cy < r);
-            if (inCorner) {
-                const dist = Math.hypot(r - 0.5 - cx, r - 0.5 - cy);
-                if (dist > r) {
-                    px.push([0, 0, 0, 0]);
-                    continue;
-                }
-                if (dist > r - 1.1) {
-                    px.push(palette.border);
-                    continue;
-                }
-            }
-
             let c = palette.bg;
             if (x === 0 || y === 0 || x === W - 1 || y === H - 1) {
                 c = palette.border;
             }
 
-            // Bold "T" monogram + subtle cursor accent bar
+            // Bold "T" monogram + Emerald kinetic cursor accent bar
             const inTopBar = (y >= 4 && y <= 7 && x >= 4 && x <= 18);
             const inStem = (x >= 10 && x <= 12 && y >= 8 && y <= 18);
             const inCursor = (x >= 15 && x <= 16 && y >= 13 && y <= 18);
@@ -109,31 +94,31 @@ function encodePNG(px) {
 const VARIANTS = [
     {
         file: 'icon-normal.png',
-        bg: [240, 242, 246, 255],
-        border: [176, 182, 192, 255],
-        glyph: [32, 36, 44, 255],
-        accent: [220, 38, 38, 255]
+        bg: [241, 245, 249, 255],
+        border: [148, 163, 184, 255],
+        glyph: [15, 23, 42, 255],
+        accent: [16, 185, 129, 255]
     },
     {
         file: 'icon-rollover.png',
-        bg: [220, 38, 38, 255],
-        border: [185, 28, 28, 255],
-        glyph: [255, 255, 255, 255],
-        accent: [254, 215, 170, 255]
+        bg: [16, 185, 129, 255],
+        border: [5, 150, 105, 255],
+        glyph: [7, 20, 15, 255],
+        accent: [255, 255, 255, 255]
     },
     {
         file: 'icon-dark-normal.png',
-        bg: [34, 37, 44, 255],
-        border: [68, 74, 86, 255],
-        glyph: [244, 246, 250, 255],
-        accent: [239, 68, 68, 255]
+        bg: [18, 18, 24, 255],
+        border: [48, 52, 66, 255],
+        glyph: [241, 245, 249, 255],
+        accent: [16, 185, 129, 255]
     },
     {
         file: 'icon-dark-rollover.png',
-        bg: [239, 68, 68, 255],
-        border: [252, 129, 129, 255],
-        glyph: [255, 255, 255, 255],
-        accent: [255, 237, 213, 255]
+        bg: [16, 185, 129, 255],
+        border: [52, 211, 153, 255],
+        glyph: [7, 20, 15, 255],
+        accent: [255, 255, 255, 255]
     }
 ];
 

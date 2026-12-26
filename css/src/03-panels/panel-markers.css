@@ -15,6 +15,17 @@
     box-sizing: border-box !important;
 }
 
+@media (min-width: 460px) {
+    .markers-filter-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+    }
+}
+
+.marker-filter-chip input[type="checkbox"]:focus-visible + .m-chip-body {
+    outline: 1.5px solid #34d399 !important;
+    outline-offset: -1.5px !important;
+}
+
 .marker-filter-chip {
     display: block !important;
     position: relative !important;
@@ -78,7 +89,7 @@
     font-size: 9.5px !important;
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
-    color: #6c6c80 !important;
+    color: var(--text-muted, #8b8fa3) !important;
     white-space: nowrap !important;
     transition: color 0.12s ease !important;
 }
@@ -422,12 +433,13 @@
 
 .btn-op.btn-markers:hover {
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     border-color: #10b981 !important;
 }
 
 .btn-op.btn-markers:active {
-    background: #059669 !important;
+    background: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 /* Layers buttons (Unified Obsidian & Emerald Theme) */
@@ -439,12 +451,13 @@
 
 .btn-op.btn-layer:hover {
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
     border-color: #10b981 !important;
 }
 
 .btn-op.btn-layer:active {
-    background: #059669 !important;
+    background: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .btn-op.btn-op-wide {
@@ -525,5 +538,16 @@
     padding: 0 4px !important;
     font-size: 10px !important;
     min-width: 50px !important;
+}
+
+/* Prevent horizontal overflow on 280px narrow dock in Markers Operations rows (especially Stagger) */
+@media (max-width: 315px) {
+    #markers-ops-content .studio-combo-row {
+        flex-wrap: wrap !important;
+    }
+    #markers-ops-content .precision-input-box {
+        flex: 1 1 140px !important;
+        min-width: 110px !important;
+    }
 }
 

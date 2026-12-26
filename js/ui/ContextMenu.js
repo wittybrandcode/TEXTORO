@@ -145,7 +145,9 @@ TEXTORO.UI.ContextMenu = (function() {
                 icon: 'ph-bold ph-keyboard',
                 disabled: !hasSelection,
                 action: function() {
-                    if (typeof applyTypewriter === 'function') applyTypewriter();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.apply === 'function') {
+                        TEXTORO.Panels.Typewriter.apply();
+                    }
                 }
             },
             {
@@ -153,7 +155,9 @@ TEXTORO.UI.ContextMenu = (function() {
                 icon: 'ph-bold ph-bounding-box',
                 disabled: !hasSelection,
                 action: function() {
-                    if (typeof createBox === 'function') createBox();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.apply === 'function') {
+                        TEXTORO.Panels.Box.apply();
+                    }
                 }
             },
             { separator: true },
@@ -163,7 +167,9 @@ TEXTORO.UI.ContextMenu = (function() {
                 disabled: !hasSelection,
                 danger: true,
                 action: function() {
-                    if (typeof removeTypewriter === 'function') removeTypewriter();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.remove === 'function') {
+                        TEXTORO.Panels.Typewriter.remove();
+                    }
                 }
             },
             {
@@ -172,7 +178,9 @@ TEXTORO.UI.ContextMenu = (function() {
                 disabled: !hasSelection,
                 danger: true,
                 action: function() {
-                    if (typeof removeBox === 'function') removeBox();
+                    if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.remove === 'function') {
+                        TEXTORO.Panels.Box.remove();
+                    }
                 }
             },
             { separator: true },

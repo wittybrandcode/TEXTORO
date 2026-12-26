@@ -28,7 +28,8 @@ var BOX_CONFIG = (typeof $.global !== "undefined" && $.global.BOX_CONFIG) ? $.gl
 var _controllerRegistry = null;
 var _controllerCache = {};
 var _sharedExprCache = {};
-var _extensionPathCache = null;
+var _motionExprCache = {};
+var _builtMotionExprCache = {};
 
 // ═══════════════════════════════════════════════════════════════════
 // PATH HELPERS
@@ -187,21 +188,21 @@ function createControllersFromRegistry(layer, category, values, only) {
     }
     
     var fx = layer.property("ADBE Effect Parade");
+    var fxIdx = (typeof createEffectIndex === "function") ? createEffectIndex(fx) : null;
     var controllers = categoryData.controllers;
     values = values || {};
+    var onlyMap = null;
+    if (only && only.length > 0) {
+        onlyMap = {};
+        for (var oi = 0; oi < only.length; oi++) onlyMap[only[oi]] = true;
+    }
     
     var count = 0;
     for (var name in controllers) {
         if (!controllers.hasOwnProperty(name)) continue;
         
         // تخطي إذا كانت قائمة محددة ولم يكن الاسم فيها
-        if (only && only.length > 0) {
-            var found = false;
-            for (var i = 0; i < only.length; i++) {
-                if (only[i] === name) { found = true; break; }
-            }
-            if (!found) continue;
-        }
+        if (onlyMap && !onlyMap[name]) continue;
         
         var ctrl = controllers[name];
         // تخطي المتحكمات الاختيارية أو المشروطة إذا لم تُمرَّر قيمتها صراحةً
@@ -217,16 +218,16 @@ function createControllersFromRegistry(layer, category, values, only) {
 
             switch (ctrl.type) {
                 case "slider":
-                    addSlider(fx, name, value);
+                    addSlider(fx, name, value, fxIdx);
                     break;
                 case "checkbox":
-                    addCheckbox(fx, name, value);
+                    addCheckbox(fx, name, value, fxIdx);
                     break;
                 case "color":
-                    addColor(fx, name, value);
+                    addColor(fx, name, value, fxIdx);
                     break;
                 case "point":
-                    addPoint(fx, name, value);
+                    addPoint(fx, name, value, fxIdx);
                     break;
                 default:
                     _debugLog("[TEXTORO] WARNING unknown controller type '" + ctrl.type + "' for " + name);
@@ -251,7 +252,7 @@ function removeControllersFromRegistry(layer, category, excludeNames) {
     if (!categoryData || !categoryData.controllers) return false;
     
     var fx = layer.property("ADBE Effect Parade");
-    var names = [];
+    var removeMap = {};
     var exMap = {};
     if (excludeNames && excludeNames.length) {
         for (var ei = 0; ei < excludeNames.length; ei++) {
@@ -261,18 +262,15 @@ function removeControllersFromRegistry(layer, category, excludeNames) {
     
     for (var name in categoryData.controllers) {
         if (categoryData.controllers.hasOwnProperty(name) && !exMap[name]) {
-            names.push(name);
+            removeMap[name] = true;
         }
     }
     
-    // إزالة من الأخير للأول
+    // إزالة من الأخير للأول ببحث O(1) عبر الخريطة
     for (var i = fx.numProperties; i >= 1; i--) {
         var prop = fx.property(i);
-        for (var j = 0; j < names.length; j++) {
-            if (prop.name === names[j]) {
-                prop.remove();
-                break;
-            }
+        if (removeMap[prop.name]) {
+            prop.remove();
         }
     }
     
@@ -410,6 +408,7 @@ function loadSharedExpression(name) {
  */
 function loadMotionExpression(name) {
     if (!_isSafeExpressionName(name)) return "";
+    if (_motionExprCache[name]) return _motionExprCache[name];
     try {
         var path = getMotionExpressionsPath() + name + ".js";
         var file = new File(path);
@@ -424,7 +423,9 @@ function loadMotionExpression(name) {
         var content = file.read();
         file.close();
         
-        return _minifyExpression(content);
+        var minified = _minifyExpression(content);
+        _motionExprCache[name] = minified;
+        return minified;
         
     } catch(e) {
         _debugLog("[TEXTORO] Error loading motion expr: " + e.toString());
@@ -439,6 +440,8 @@ function loadMotionExpression(name) {
  * @returns {string} Expression الكامل
  */
 function buildMotionExpression(exprType, sharedList) {
+    var cacheKey = String(exprType || "") + "|" + (sharedList && sharedList.length ? sharedList.join(",") : "");
+    if (_builtMotionExprCache[cacheKey]) return _builtMotionExprCache[cacheKey];
     var topParts = [];
     var elseParts = [];
     var loadedCount = 0;
@@ -475,21 +478,74 @@ function buildMotionExpression(exprType, sharedList) {
     if (topBundle) {
         result = topBundle + "\n" + result;
     }
+    _builtMotionExprCache[cacheKey] = result;
     return result;
 }
 
 /**
- * تصغير Expression (إزالة التعليقات والمسافات الزائدة)
+ * تصغير Expression آمن للسلاسل النصية والـ Regex وASI (يزيل التعليقات والمسافات البادئة دون كسر "//" داخل السلاسل)
  */
 function _minifyExpression(code) {
-    // إزالة تعليقات /** */ و //
-    code = code.replace(/\/\*[\s\S]*?\*\//g, "");
-    code = code.replace(/\/\/.*$/gm, "");
-    // إزالة الأسطر الفارغة
-    code = code.replace(/^\s*[\r\n]/gm, "");
-    // تقليل المسافات
-    code = code.replace(/\s+/g, " ");
-    return txTrim(code);
+    if (!code) return "";
+    var out = [];
+    var i = 0, n = code.length;
+    var inStr = null;
+    var inRegex = false, inCharClass = false;
+    var lastNonWs = "";
+    while (i < n) {
+        var ch = code.charAt(i);
+        var nx = (i + 1 < n) ? code.charAt(i + 1) : "";
+        if (inStr) {
+            out.push(ch);
+            if (ch === "\\" && i + 1 < n) { out.push(code.charAt(i + 1)); i += 2; continue; }
+            if (ch === inStr) { inStr = null; lastNonWs = ch; }
+            i++;
+            continue;
+        }
+        if (inRegex) {
+            out.push(ch);
+            if (ch === "\\" && i + 1 < n) { out.push(code.charAt(i + 1)); i += 2; continue; }
+            if (ch === "[") inCharClass = true;
+            else if (ch === "]") inCharClass = false;
+            else if (ch === "/" && !inCharClass) { inRegex = false; lastNonWs = "/"; }
+            else if (ch === "\n" || ch === "\r") { inRegex = false; inCharClass = false; }
+            i++;
+            continue;
+        }
+        if (ch === "\"" || ch === "'") {
+            inStr = ch;
+            out.push(ch);
+            i++;
+            continue;
+        }
+        if (ch === "/" && nx === "*") {
+            i += 2;
+            while (i < n && !(code.charAt(i) === "*" && code.charAt(i + 1) === "/")) i++;
+            i += 2;
+            continue;
+        }
+        if (ch === "/" && nx === "/") {
+            while (i < n && code.charAt(i) !== "\n" && code.charAt(i) !== "\r") i++;
+            continue;
+        }
+        if (ch === "/" && (lastNonWs === "" || "=(,:;!?&|+-*/%^~[{".indexOf(lastNonWs) !== -1)) {
+            inRegex = true;
+            inCharClass = false;
+            out.push(ch);
+            i++;
+            continue;
+        }
+        out.push(ch);
+        if (ch !== " " && ch !== "\t" && ch !== "\r" && ch !== "\n") lastNonWs = ch;
+        i++;
+    }
+    var lines = out.join("").split(/\r?\n/);
+    var cleanLines = [];
+    for (var li = 0; li < lines.length; li++) {
+        var tr = txTrim(lines[li]);
+        if (tr) cleanLines.push(tr);
+    }
+    return cleanLines.join("\n");
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -582,6 +638,8 @@ function clearControllerCache() {
     _controllerRegistry = null;
     _controllerCache = {};
     _sharedExprCache = {};
+    _motionExprCache = {};
+    _builtMotionExprCache = {};
     _debugLog("[TEXTORO] Controller cache cleared");
 }
 

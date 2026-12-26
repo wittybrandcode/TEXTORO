@@ -415,7 +415,7 @@ function _mogrtCheckDormantAnimators(textLayer) {
     return false;
 }
 
-function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
+function _mogrtBuildLayerControls(comp, textLayer, egpNames, fxMapIn) {
     var controls = [];
     if (!textLayer) return controls;
 
@@ -443,6 +443,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
     // 2. Effect Controls discovered live on the layer (+ auto-provisionable typography controls)
     var fx = null;
     try { fx = textLayer.property("ADBE Effect Parade"); } catch (_eFx) {}
+    var fxMap = fxMapIn || (fx ? getEffectControlMap(fx) : {});
 
     // Auto-provisionable typography controls for plain or TEXTORO-owned text layers
     // Skip fontSize/tracking/leading auto-provisioning if a non-TW layer has a custom user Source Text expression
@@ -450,7 +451,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
     if (textProp) {
         try {
             var existingStExpr = String(textProp.expression || "");
-            var hasTwOnLayer = !!(fx && findEffectControl(fx, "TW Auto"));
+            var hasTwOnLayer = !!fxMap["TW Auto"];
             if (!hasTwOnLayer && existingStExpr.length > 0 &&
                 existingStExpr.indexOf("TEXTORO") === -1 &&
                 existingStExpr.indexOf('"Font Size"') === -1 &&
@@ -470,7 +471,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
         for (var ai = 0; ai < autoTypoSpecs.length; ai++) {
             var aSpec = autoTypoSpecs[ai];
             if (isCustomNonTwExpr && aSpec.kind !== "textColor") continue;
-            if (!fx || !findEffectControl(fx, aSpec.name)) {
+            if (!fxMap[aSpec.name]) {
                 controls.push({
                     id: "fx:" + aSpec.name,
                     layerIndex: textLayer.index,
@@ -490,7 +491,7 @@ function _mogrtBuildLayerControls(comp, textLayer, egpNames) {
         if (!fx) return;
         for (var i = 0; i < catalog.length; i++) {
             var spec = catalog[i];
-            var eff = findEffectControl(fx, spec.name);
+            var eff = fxMap[spec.name] || null;
             if (!eff) continue;
             var param = null;
             try { param = eff.property(1); } catch (_eP1) {}
@@ -1209,11 +1210,15 @@ function inspectCompForMogrt(argsJson) {
         var exprErrorDetails = [];
         var totalExprErrors = 0;
         var dormantAnimatorsOk = true;
+        var fontsSeen = {};
+        var fontsList = [];
+        var fauxStyleCount = 0;
 
         var sugInEnd = 0;
         var sugOutStart = -1;
         var hasInMarkers = false;
         var hasOutMarkers = false;
+        var boxMap = (typeof buildBoxLayerMap === "function") ? buildBoxLayerMap(comp) : null;
 
         for (var i = 1; i <= comp.numLayers; i++) {
             var lyr = comp.layer(i);
@@ -1222,26 +1227,27 @@ function inspectCompForMogrt(argsJson) {
             var status = getLayerStatus(lyr);
             var fx = null;
             try { fx = lyr.property("ADBE Effect Parade"); } catch (_eFx) {}
+            var fxMap = fx ? getEffectControlMap(fx) : {};
 
             var hasLiveCtrl = false;
             var liveVal = true;
             var twAutoVal = true;
             var lockBoxVal = false;
-            var hasTWCtrl = !!(fx && findEffectControl(fx, "TW Auto"));
-            var hasBoxCtrl = !!(fx && (findEffectControl(fx, "Fill Color") || findEffectControl(fx, "Padding Left")));
-            var hasMotCtrl = !!(fx && findEffectControl(fx, "Motion In Start"));
+            var hasTWCtrl = !!fxMap["TW Auto"];
+            var hasBoxCtrl = !!(fxMap["Fill Color"] || fxMap["Padding Left"]);
+            var hasMotCtrl = !!fxMap["Motion In Start"];
 
             if (fx) {
-                var liveEff = findEffectControl(fx, "Live Text");
+                var liveEff = fxMap["Live Text"] || null;
                 if (liveEff) {
                     hasLiveCtrl = true;
                     try { liveVal = (liveEff.property(1).value >= 0.5); } catch (_eLV) {}
                 }
-                var autoEff = findEffectControl(fx, "TW Auto");
+                var autoEff = fxMap["TW Auto"] || null;
                 if (autoEff) {
                     try { twAutoVal = (autoEff.property(1).value >= 0.5); } catch (_eAV) {}
                 }
-                var lockEff = findEffectControl(fx, "Lock Box Size");
+                var lockEff = fxMap["Lock Box Size"] || null;
                 if (lockEff) {
                     try { lockBoxVal = (lockEff.property(1).value >= 0.5); } catch (_eLK) {}
                 }
@@ -1265,18 +1271,37 @@ function inspectCompForMogrt(argsJson) {
             preview = txTrim(preview).replace(/[\r\n]+/g, " ");
             if (preview.length > 36) preview = preview.substring(0, 36) + "...";
 
-            // RTL readiness via Utilities.jsx (Law 3)
+            // RTL readiness via Utilities.jsx (Law 3) + Font Audit for Premiere Pro portability
             var rtlInfo = inspectLayerRtlReadiness(lyr);
+            try {
+                var tpFont = lyr.property("ADBE Text Properties").property("ADBE Text Document");
+                var docFont = tpFont ? tpFont.valueAtTime(comp.time, true) : null;
+                if (docFont) {
+                    var fName = String(docFont.font || "");
+                    if (fName && !fontsSeen[fName]) {
+                        fontsSeen[fName] = true;
+                        fontsList.push(fName);
+                    }
+                    if (docFont.fauxBold || docFont.fauxItalic) {
+                        fauxStyleCount++;
+                    }
+                }
+            } catch (_eFnt) {}
 
             // Dormant animators check for Typewriter layers
             var dormantOk = !isTW || _mogrtCheckDormantAnimators(lyr);
             if (!dormantOk) dormantAnimatorsOk = false;
 
-            // Expression errors on text layer + paired box layer
+            // Expression errors on text layer + paired box layer (single-pass O(N) box map)
             var lyrErrs = _mogrtScanLayerExprErrors(lyr, exprErrorDetails);
-            var boxLayer = null;
-            var baseId = getBaseId(lyr);
-            if (baseId) boxLayer = findBoxLayerById(comp, baseId);
+            var boxLayer = boxMap ? boxMap.getForLayer(lyr) : null;
+            if (!boxLayer && typeof _findAssociatedBoxLayer === "function") {
+                boxLayer = _findAssociatedBoxLayer(lyr, comp);
+            }
+            if (!boxLayer) {
+                var baseId = getBaseId(lyr);
+                if (baseId) boxLayer = findBoxLayerById(comp, baseId);
+            }
             if (boxLayer) {
                 lyrErrs += _mogrtScanLayerExprErrors(boxLayer, exprErrorDetails);
             }
@@ -1294,12 +1319,15 @@ function inspectCompForMogrt(argsJson) {
 
             // Compute marker bounds + Spring Physics settling tail for Broadcast Responsive Design — Time
             var bounds = _mogrtReadLayerMarkerBounds(lyr, compDur);
+            var springSettle = _mogrtEstimateSpringSettle(fx);
+            if (bounds.hasOut && springSettle > 0 && bounds.outStart + springSettle > compDur + frameDur) {
+                bounds.markersOutOfBounds = true;
+            }
             if (bounds.markersOutOfBounds) {
                 outOfBoundsIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
             if (bounds.hasIn) {
                 var layerInEnd = bounds.inEnd;
-                var springSettle = _mogrtEstimateSpringSettle(fx);
                 if (springSettle > 0) {
                     var mStartBase = bounds.hasMInStart ? bounds.mInStart : Math.max(0, bounds.inStart);
                     var settleEnd = mStartBase + springSettle;
@@ -1313,7 +1341,7 @@ function inspectCompForMogrt(argsJson) {
                 hasOutMarkers = true;
             }
 
-            var controls = _mogrtBuildLayerControls(comp, lyr, egpNames);
+            var controls = _mogrtBuildLayerControls(comp, lyr, egpNames, fxMap);
 
             layers.push({
                 index: lyr.index,
@@ -1368,8 +1396,16 @@ function inspectCompForMogrt(argsJson) {
 
         var compIdVal = 0;
         try { compIdVal = comp.id || 0; } catch (_eCID) {}
+        var projectKey = "unsaved";
+        try {
+            if (app.project && app.project.file && app.project.file.name) {
+                projectKey = String(app.project.file.name).replace(/[^A-Za-z0-9_\u0600-\u06FF-]/g, "_");
+            }
+        } catch (_ePK) {}
+        var fontsOk = (fauxStyleCount === 0);
 
         return success("Comp inspected for MOGRT", {
+            projectKey: projectKey,
             compId: compIdVal,
             compName: comp.name,
             templateName: templateName,
@@ -1385,6 +1421,7 @@ function inspectCompForMogrt(argsJson) {
             egpNames: egpNames,
             existingRegions: existingRegions,
             suggestedRegions: suggestedRegions,
+            fonts: fontsList,
             layers: layers,
             preflight: {
                 projectSavedOk: projectSavedOk,
@@ -1400,6 +1437,9 @@ function inspectCompForMogrt(argsJson) {
                 boxBoundsOk: boxBoundsOk,
                 manualLockBoxIssues: manualLockBoxIssues,
                 outOfBoundsIssues: outOfBoundsIssues,
+                fontsOk: fontsOk,
+                fontsList: fontsList,
+                fauxStyleCount: fauxStyleCount,
                 canAutoFix: (!liveTextOk || !rtlOk || !engineJsOk)
             }
         });
@@ -1658,6 +1698,12 @@ function exportCleanMogrt(argsJson) {
             }
             if (!/\.mogrt$/i.test(destFile.fsName)) {
                 destFile = new File(destFile.fsName + ".mogrt");
+            }
+            // Keep Premiere Pro Essential Graphics template display name synced with saved filename
+            var chosenBase = String(destFile.name || "").replace(/\.mogrt$/i, "");
+            if (chosenBase) {
+                safeBase = _mogrtSanitizeFilename(chosenBase);
+                templateName = chosenBase;
             }
         }
 

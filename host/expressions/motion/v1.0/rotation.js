@@ -64,11 +64,11 @@ if (anim == 0) {
                 var pInL = (dInL <= 0) ? 1 : Math.max(0, Math.min(1, (t - inS) / dInL));
                 rv = rF + (rT - rF) * pInL;
             }
+        } else if (t < inS) {
+            rv = rF;
         } else {
             var tSettle = solveSettlingTime(k, c, m, v0);
-            if (t < inS) {
-                rv = rF;
-            } else if (hasOut && t >= outS) {
+            if (hasOut && t >= outS) {
                 var sOutF = outF;
                 if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
                     sOutF = rF + (rT - rF) * solveSpring(outS - inS, k, c, m, v0);

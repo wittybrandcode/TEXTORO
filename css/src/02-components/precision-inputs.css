@@ -27,7 +27,7 @@
     box-shadow: inset 0 0 0 1px #10b981 !important;
 }
 
-/* Scrubbable Drag Label */
+/* Label (ew-resize only on scrubbable numeric boxes initialized by NumberSpinners) */
 .precision-input-box .p-label {
     display: flex !important;
     align-items: center !important;
@@ -35,15 +35,19 @@
     padding: 0 4px 0 8px !important;
     height: 100% !important;
     background: transparent !important;
-    color: #8c8ca0 !important;
+    color: #989cb0 !important;
     font-size: 9.5px !important;
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
     user-select: none !important;
     flex-shrink: 0 !important;
     border-right: none !important;
-    cursor: ew-resize !important;
+    cursor: default !important;
     transition: color 0.12s ease !important;
+}
+
+.precision-input-box[data-spinner-init="true"] .p-label {
+    cursor: ew-resize !important;
 }
 
 .precision-input-box:hover .p-label {
@@ -87,6 +91,7 @@ input[type="number"] {
     font-family: inherit !important;
     font-size: 11px !important;
     font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
     text-align: right !important;
     padding: 0 6px 0 2px !important;
     outline: none !important;
@@ -96,7 +101,7 @@ input[type="number"] {
 .precision-input-box .unit-tag,
 .unit-label {
     font-size: 10px !important;
-    color: #68687a !important;
+    color: var(--text-muted, #8b8fa3) !important;
     padding-right: 4px !important;
     user-select: none !important;
     flex-shrink: 0 !important;
@@ -143,12 +148,12 @@ input[type="number"] {
 
 .step-arrow:hover {
     background: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .step-arrow:active {
-    background: #059669 !important;
-    color: #ffffff !important;
+    background: #34d399 !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 /* Textarea Component */
@@ -166,6 +171,13 @@ textarea.ta {
     outline: none !important;
     resize: vertical !important;
     transition: border-color 0.12s ease, background 0.12s ease !important;
+}
+
+#txtInput[dir="rtl"],
+.studio-textarea[dir="rtl"] {
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+    letter-spacing: 0 !important;
 }
 
 .studio-textarea:focus,

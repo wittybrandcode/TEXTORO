@@ -53,14 +53,30 @@ function _getSettingsFilePath() {
 function _loadSettings() {
     try {
         var settingsFile = new File(_getSettingsFilePath());
+        if (typeof _recoverAtomicFile === "function") {
+            _recoverAtomicFile(settingsFile);
+        }
         if (settingsFile.exists) {
             settingsFile.encoding = "UTF-8";
             settingsFile.open("r");
             var content = settingsFile.read();
             settingsFile.close();
-            return safeJSONParse(content, {});
+            var parsed = safeJSONParse(content, {});
+            // Self-heal legacy double-stringified settings.json
+            if (typeof parsed === "string") {
+                var unwrapped = safeJSONParse(parsed, {});
+                if (unwrapped && typeof unwrapped === "object") {
+                    parsed = unwrapped;
+                    try { _saveSettings(parsed); } catch(_eHealS) {}
+                } else {
+                    parsed = {};
+                }
+            }
+            return (parsed && typeof parsed === "object") ? parsed : {};
         }
-    } catch(e) {}
+    } catch(e) {
+        _debugLog("[TEXTORO] _loadSettings error: " + e.toString());
+    }
     return {};
 }
 
@@ -69,21 +85,23 @@ function _loadSettings() {
  */
 function _saveSettings(settings) {
     try {
+        if (!settings || typeof settings !== "object") return false;
         var textoroFolder = new Folder(_normalizePath(Folder.myDocuments.fsName) + "/TEXTORO/");
         if (!textoroFolder.exists) {
             textoroFolder.create();
         }
         
         var settingsFile = new File(_normalizePath(Folder.myDocuments.fsName) + "/TEXTORO/settings.json");
-        var serialized = JSON.stringify(settings, null, 2);
         if (typeof _atomicWriteJsonFile === "function") {
-            return _atomicWriteJsonFile(settingsFile, serialized);
+            return _atomicWriteJsonFile(settingsFile, settings);
         }
+        var serialized = JSON.stringify(settings, null, 2);
         settingsFile.encoding = "UTF-8";
         if (!settingsFile.open("w")) return false;
         try { settingsFile.write(serialized); } finally { try { settingsFile.close(); } catch(_eSC) {} }
         return true;
     } catch(e) {
+        _debugLog("[TEXTORO] _saveSettings error: " + e.toString());
         return false;
     }
 }
@@ -124,11 +142,18 @@ function clearPresetCache(category) {
 // PRESET PATHS - مسارات البريسات
 // ═══════════════════════════════════════════════════════════════════
 
+var _resolvedPresetsPath = null;
+var _foldersEnsuredForPath = null;
+var _builtinPresetsPathCache = null;
+
 /**
  * الحصول على مسار مجلد الـ Presets المخصصة
  * المجلد الافتراضي الكنسي هو Documents/TEXTORO/Presets لضمان الصلاحيات وسهولة التعديل اليدوي
  */
 function getPresetsPath() {
+    if (_resolvedPresetsPath && _foldersEnsuredForPath === _resolvedPresetsPath) {
+        return _resolvedPresetsPath;
+    }
     var settings = _loadSettings();
     
     if (settings.presetsPath) {
@@ -136,7 +161,11 @@ function getPresetsPath() {
         var customFolder = new Folder(normalizedPath);
         if (customFolder.exists) {
             var pathWithSlash = normalizedPath + (normalizedPath.slice(-1) === "/" ? "" : "/");
-            _ensurePresetsFolders(pathWithSlash);
+            if (_foldersEnsuredForPath !== pathWithSlash) {
+                _ensurePresetsFolders(pathWithSlash);
+                _foldersEnsuredForPath = pathWithSlash;
+            }
+            _resolvedPresetsPath = pathWithSlash;
             return pathWithSlash;
         }
     }
@@ -189,7 +218,11 @@ function getPresetsPath() {
         } catch (_eSentinel) {}
     }
     
-    _ensurePresetsFolders(docPath);
+    if (_foldersEnsuredForPath !== docPath) {
+        _ensurePresetsFolders(docPath);
+        _foldersEnsuredForPath = docPath;
+    }
+    _resolvedPresetsPath = docPath;
     return docPath;
 }
 
@@ -272,10 +305,42 @@ function _ensureIndexFile(folderPath) {
     }
     
     if (needsCreate) {
-        indexFile.encoding = "UTF-8";
-        indexFile.open("w");
-        indexFile.write(JSON.stringify({ presets: [] }, null, 2));
-        indexFile.close();
+        var rebuilt = { presets: [] };
+        // Rebuild entries from valid JSON preset files on disk instead of wiping index to empty
+        try {
+            var dirF = new Folder(folderPath);
+            if (dirF.exists) {
+                var jsonFiles = dirF.getFiles("*.json");
+                for (var jf = 0; jf < jsonFiles.length; jf++) {
+                    var candF = jsonFiles[jf];
+                    if (!(candF instanceof File)) continue;
+                    var cName = String(candF.name || "");
+                    if (cName === "_index.json" || cName.charAt(0) === "_") continue;
+                    var loadedC = loadPresetSafe(candF);
+                    if (loadedC && loadedC.success && loadedC.preset) {
+                        var pr = loadedC.preset;
+                        rebuilt.presets.push({
+                            id: pr.id || cName.replace(/\.json$/i, ""),
+                            file: cName,
+                            name: pr.name,
+                            icon: pr.icon || "📄",
+                            faIcon: pr.faIcon || pr.icon || "ph-bold ph-sparkle",
+                            modules: pr.modules || [],
+                            tags: pr.tags || pr.modules || [],
+                            builtin: false
+                        });
+                    }
+                }
+            }
+        } catch(_eRebIdx) {}
+        if (typeof _atomicWriteJsonFile === "function") {
+            _atomicWriteJsonFile(indexFile, rebuilt);
+        } else {
+            indexFile.encoding = "UTF-8";
+            if (indexFile.open("w")) {
+                try { indexFile.write(JSON.stringify(rebuilt, null, 2)); } finally { try { indexFile.close(); } catch(_eIC) {} }
+            }
+        }
     }
 }
 
@@ -284,12 +349,14 @@ function _ensureIndexFile(folderPath) {
  * يستخدم getExtensionPath() من Utilities.jsx للكشف الديناميكي
  */
 function getBuiltinPresetsPath() {
+    if (_builtinPresetsPathCache) return _builtinPresetsPathCache;
     // Method 1: Use dynamic path detection from Utilities
     var basePath = getExtensionPath();
     if (basePath) {
         var testPath = basePath + "config/presets/";
         var testFolder = new Folder(testPath);
         if (testFolder.exists) {
+            _builtinPresetsPathCache = testPath;
             return testPath;
         }
     }
@@ -304,6 +371,7 @@ function getBuiltinPresetsPath() {
             var testPath2 = _normalizePath(rootDir.fsName) + "/config/presets/";
             var testFolder2 = new Folder(testPath2);
             if (testFolder2.exists) {
+                _builtinPresetsPathCache = testPath2;
                 return testPath2;
             }
         }
@@ -324,7 +392,7 @@ function getBuiltinPresetsPath() {
         }
         for (var i = 0; i < winPaths.length; i++) {
             var folder = new Folder(winPaths[i]);
-            if (folder.exists) return winPaths[i];
+            if (folder.exists) { _builtinPresetsPathCache = winPaths[i]; return winPaths[i]; }
         }
         return winPaths[0];
     } else {
@@ -334,7 +402,7 @@ function getBuiltinPresetsPath() {
         ];
         for (var j = 0; j < macPaths.length; j++) {
             var folder = new Folder(macPaths[j]);
-            if (folder.exists) return macPaths[j];
+            if (folder.exists) { _builtinPresetsPathCache = macPaths[j]; return macPaths[j]; }
         }
         return macPaths[0];
     }
@@ -345,10 +413,41 @@ function getBuiltinPresetsPath() {
 // ═══════════════════════════════════════════════════════════════════
 
 /**
+ * تطبيع وترحيل بنية البريست داخلياً (v1 -> v2) بدون تعديل الملفات المدمجة على القرص
+ */
+function _normalizePresetSchema(preset) {
+    if (!preset || typeof preset !== "object") return preset;
+    if (preset.schemaVersion === undefined || preset.schemaVersion === null) {
+        preset.schemaVersion = 1;
+    }
+    if (preset.category) {
+        var normC = _normalizePresetCategory(preset.category);
+        if (normC) preset.category = normC;
+    }
+    if (!preset.modules || !(preset.modules instanceof Array) || preset.modules.length === 0) {
+        var inferred = [];
+        var vals = preset.values || {};
+        if (preset.category === "type") inferred.push("type");
+        else if (preset.category === "box") inferred.push("box");
+        else if (preset.category === "motion") inferred.push("motion");
+        else {
+            if (vals.type && typeof vals.type === "object") inferred.push("type");
+            if (vals.box && typeof vals.box === "object") inferred.push("box");
+            if (vals.motion && typeof vals.motion === "object") inferred.push("motion");
+        }
+        if (inferred.length > 0) preset.modules = inferred;
+    }
+    return preset;
+}
+
+/**
  * تحميل Preset بشكل آمن مع معالجة الأخطاء
  */
 function loadPresetSafe(file) {
     try {
+        if (typeof _recoverAtomicFile === "function") {
+            _recoverAtomicFile(file);
+        }
         file.encoding = "UTF-8";
         if (!file.open("r")) {
             throw new Error("Cannot open file");
@@ -362,7 +461,19 @@ function loadPresetSafe(file) {
         }
         
         var preset = safeJSONParse(content, null);
-        if (!preset) {
+        // Self-heal legacy double-stringified user preset files
+        if (typeof preset === "string") {
+            var unwrappedP = safeJSONParse(preset, null);
+            if (unwrappedP && typeof unwrappedP === "object" && unwrappedP.name) {
+                preset = unwrappedP;
+                try {
+                    if (typeof _atomicWriteJsonFile === "function") _atomicWriteJsonFile(file, preset);
+                } catch(_eHealP) {}
+            } else {
+                preset = null;
+            }
+        }
+        if (!preset || typeof preset !== "object") {
             throw new Error("Invalid preset JSON");
         }
         
@@ -370,6 +481,7 @@ function loadPresetSafe(file) {
             throw new Error("Missing 'name' field");
         }
         
+        preset = _normalizePresetSchema(preset);
         return { success: true, preset: preset };
         
     } catch(e) {
@@ -633,6 +745,71 @@ function _deleteUserPreset(category, id) {
 }
 
 /**
+ * تحميل مصفوفة البريسات داخلياً بدون تسلسل JSON مزدوج (Zero-Serialization Internal API)
+ */
+function _loadPresetsData(category, forceReload) {
+    if (!category || !_isAllowedPresetCategory(category)) return null;
+    category = _normalizePresetCategory(category) || category;
+
+    if (!forceReload) {
+        var cached = getCachedPresets(category);
+        if (cached) return { presets: cached, fromCache: true };
+    }
+
+    var presets = [];
+    // 1. قراءة البريسات المدمجة
+    var builtinPath = getBuiltinPresetsPath() + category + "/";
+    var builtinFolder = new Folder(builtinPath);
+
+    if (builtinFolder.exists) {
+        var builtinFiles = builtinFolder.getFiles("*.json");
+        for (var i = 0; i < builtinFiles.length; i++) {
+            var file = builtinFiles[i];
+            if (file.name.charAt(0) === '_') continue;
+            var result = loadPresetSafe(file);
+            if (result.success) {
+                result.preset.fileName = file.name;
+                result.preset.filePath = file.fsName;
+                result.preset.source = "builtin";
+                if (result.preset.builtin === undefined) result.preset.builtin = true;
+                presets.push(result.preset);
+            }
+        }
+    }
+
+    // 2. قراءة البريسات المخصصة
+    var userPath = getPresetsPath() + category + "/";
+    var userFolder = new Folder(userPath);
+
+    if (userFolder.exists) {
+        var userFiles = userFolder.getFiles("*.json");
+        for (var j = 0; j < userFiles.length; j++) {
+            var uFile = userFiles[j];
+            if (uFile.name.charAt(0) === '_') continue;
+            var uResult = loadPresetSafe(uFile);
+            if (uResult.success) {
+                uResult.preset.fileName = uFile.name;
+                uResult.preset.filePath = uFile.fsName;
+                uResult.preset.source = "user";
+                if (uResult.preset.builtin === undefined) uResult.preset.builtin = false;
+                presets.push(uResult.preset);
+            }
+        }
+    }
+
+    // 3. ترتيب البريسات
+    presets.sort(function(a, b) {
+        if (a.builtin && !b.builtin) return -1;
+        if (!a.builtin && b.builtin) return 1;
+        return (a.name || "").localeCompare(b.name || "");
+    });
+
+    // 4. حفظ في الـ Cache
+    setCachedPresets(category, presets);
+    return { presets: presets, fromCache: false };
+}
+
+/**
  * تحميل Presets حسب الفئة (Auto-Discovery)
  */
 function loadPresets(optsJSON) {
@@ -643,81 +820,12 @@ function loadPresets(optsJSON) {
         var category = opts.category;
         var forceReload = opts.forceReload || false;
         
-        if (!category) {
-            return error("No category provided");
-        }
-        if (!_isAllowedPresetCategory(category)) {
-            return error("Unsupported preset category: " + category);
-        }
-        category = _normalizePresetCategory(category) || category;
+        if (!category) return error("No category provided");
+        if (!_isAllowedPresetCategory(category)) return error("Unsupported preset category: " + category);
         
-        // التحقق من الـ Cache أولاً
-        if (!forceReload) {
-            var cached = getCachedPresets(category);
-            if (cached) {
-                return success("", { presets: cached, fromCache: true });
-            }
-        }
-        
-        var presets = [];
-        
-        // 1. قراءة البريسات المدمجة
-        var builtinPath = getBuiltinPresetsPath() + category + "/";
-        var builtinFolder = new Folder(builtinPath);
-        
-        if (builtinFolder.exists) {
-            var builtinFiles = builtinFolder.getFiles("*.json");
-            for (var i = 0; i < builtinFiles.length; i++) {
-                var file = builtinFiles[i];
-                if (file.name.charAt(0) === '_') continue;
-                
-                var result = loadPresetSafe(file);
-                if (result.success) {
-                    result.preset.fileName = file.name;
-                    result.preset.filePath = file.fsName;
-                    result.preset.source = "builtin";
-                    if (result.preset.builtin === undefined) {
-                        result.preset.builtin = true;
-                    }
-                    presets.push(result.preset);
-                }
-            }
-        }
-        
-        // 2. قراءة البريسات المخصصة
-        var userPath = getPresetsPath() + category + "/";
-        var userFolder = new Folder(userPath);
-        
-        if (userFolder.exists) {
-            var userFiles = userFolder.getFiles("*.json");
-            for (var j = 0; j < userFiles.length; j++) {
-                var uFile = userFiles[j];
-                if (uFile.name.charAt(0) === '_') continue;
-                
-                var uResult = loadPresetSafe(uFile);
-                if (uResult.success) {
-                    uResult.preset.fileName = uFile.name;
-                    uResult.preset.filePath = uFile.fsName;
-                    uResult.preset.source = "user";
-                    if (uResult.preset.builtin === undefined) {
-                        uResult.preset.builtin = false;
-                    }
-                    presets.push(uResult.preset);
-                }
-            }
-        }
-        
-        // 3. ترتيب البريسات
-        presets.sort(function(a, b) {
-            if (a.builtin && !b.builtin) return -1;
-            if (!a.builtin && b.builtin) return 1;
-            return (a.name || "").localeCompare(b.name || "");
-        });
-        
-        // 4. حفظ في الـ Cache
-        setCachedPresets(category, presets);
-        
-        return success("", { presets: presets, fromCache: false });
+        var data = _loadPresetsData(category, forceReload);
+        if (!data) return error("Failed to load presets");
+        return success("", data);
         
     } catch(e) {
         return error(e.toString());
@@ -869,9 +977,9 @@ function getAllPresets(optsJSON) {
         
         for (var c = 0; c < categories.length; c++) {
             var category = categories[c];
-            var catRes = safeJSONParse(loadPresets(JSON.stringify({ category: category, forceReload: forceReload })), null);
-            if (catRes && catRes.success && catRes.data && catRes.data.presets) {
-                var list = catRes.data.presets;
+            var catData = _loadPresetsData(category, forceReload);
+            if (catData && catData.presets) {
+                var list = catData.presets;
                 for (var i = 0; i < list.length; i++) {
                     list[i].category = category;
                     allPresets.push(list[i]);
@@ -887,80 +995,73 @@ function getAllPresets(optsJSON) {
 }
 
 /**
+ * قراءة Preset كامل داخلياً بدون تسلسل JSON مزدوج (مع فحص الذاكرة المؤقتة أولاً)
+ */
+function _getPresetData(category, id) {
+    if (!_isAllowedPresetCategory(category)) return { error: "Unsupported preset category: " + category };
+    category = _normalizePresetCategory(category) || category;
+    if (!id || typeof id !== "string") return { error: "Preset id required" };
+
+    // 1. Fast path: check already-cached category in RAM (0 disk reads!)
+    var cached = getCachedPresets(category);
+    if (cached && cached.length > 0) {
+        for (var ci = 0; ci < cached.length; ci++) {
+            if (cached[ci] && cached[ci].id === id) return { preset: cached[ci] };
+        }
+    }
+
+    var fileName = null;
+    var presetBasePath = null;
+    var isBuiltin = id.indexOf("_builtin_") !== -1;
+
+    if (isBuiltin) {
+        var builtinList = _discoverBuiltinPresets(category);
+        for (var bi = 0; bi < builtinList.length; bi++) {
+            if (builtinList[bi].id === id) return { preset: builtinList[bi] };
+        }
+    } else {
+        var userIndex = _readUserPresetIndex(category);
+        for (var j = 0; userIndex && userIndex.presets && j < userIndex.presets.length; j++) {
+            if (userIndex.presets[j].id === id) {
+                fileName = userIndex.presets[j].file;
+                presetBasePath = getPresetsPath();
+                break;
+            }
+        }
+        if (!fileName) {
+            var diskHit = _findUserPresetDiskFileById(category, id);
+            if (diskHit && diskHit.preset) return { preset: diskHit.preset };
+        }
+        if (!fileName) {
+            var builtinFallback = _discoverBuiltinPresets(category);
+            for (var bf = 0; bf < builtinFallback.length; bf++) {
+                if (builtinFallback[bf].id === id) return { preset: builtinFallback[bf] };
+            }
+        }
+    }
+
+    if (!fileName || !presetBasePath) return { error: "Preset not found: " + id };
+    if (!_isSafePresetFileName(fileName)) return { error: "Invalid preset file name: " + fileName };
+
+    var presetPath = presetBasePath + category + "/" + fileName;
+    var presetFile = new File(presetPath);
+    if (!presetFile.exists) return { error: "Preset file not found: " + presetPath };
+
+    var loaded = loadPresetSafe(presetFile);
+    if (!loaded || !loaded.success || !loaded.preset) return { error: "Invalid preset JSON" };
+    return { preset: loaded.preset };
+}
+
+/**
  * قراءة Preset كامل
  */
 function getPreset(optsJSON) {
     try {
         var opts = safeJSONParse(optsJSON, null);
         if (!opts) return error("Invalid options JSON");
-        
-        var category = opts.category;
-        if (!_isAllowedPresetCategory(category)) return error("Unsupported preset category: " + category);
-        category = _normalizePresetCategory(category) || category;
-        var id = opts.id;
-        if (!id || typeof id !== "string") return error("Preset id required");
-        
-        var fileName = null;
-        var presetBasePath = null;
-        var isBuiltin = id.indexOf("_builtin_") !== -1;
-        
-        if (isBuiltin) {
-            var builtinList = _discoverBuiltinPresets(category);
-            for (var bi = 0; bi < builtinList.length; bi++) {
-                if (builtinList[bi].id === id) {
-                    return success("", builtinList[bi]);
-                }
-            }
-        } else {
-            var userIndex = _readUserPresetIndex(category);
-            for (var j = 0; userIndex && userIndex.presets && j < userIndex.presets.length; j++) {
-                if (userIndex.presets[j].id === id) {
-                    fileName = userIndex.presets[j].file;
-                    presetBasePath = getPresetsPath();
-                    break;
-                }
-            }
-            // Fallback: check auto-discovered user JSON files on disk (migrated/manual presets)
-            if (!fileName) {
-                var diskHit = _findUserPresetDiskFileById(category, id);
-                if (diskHit && diskHit.preset) {
-                    return success("", diskHit.preset);
-                }
-            }
-            // Fallback: check builtin directory in case a builtin preset ID does not contain "_builtin_"
-            if (!fileName) {
-                var builtinFallback = _discoverBuiltinPresets(category);
-                for (var bf = 0; bf < builtinFallback.length; bf++) {
-                    if (builtinFallback[bf].id === id) {
-                        return success("", builtinFallback[bf]);
-                    }
-                }
-            }
-        }
-        
-        if (!fileName || !presetBasePath) {
-            return error("Preset not found: " + id);
-        }
-        if (!_isSafePresetFileName(fileName)) {
-            return error("Invalid preset file name: " + fileName);
-        }
-        
-        var presetPath = presetBasePath + category + "/" + fileName;
-        var presetFile = new File(presetPath);
-        
-        if (!presetFile.exists) {
-            return error("Preset file not found: " + presetPath);
-        }
-        
-        presetFile.encoding = "UTF-8";
-        presetFile.open("r");
-        var presetContent = presetFile.read();
-        presetFile.close();
-        
-        var preset = safeJSONParse(presetContent, null);
-        if (!preset) return error("Invalid preset JSON");
-        return success("", preset);
-        
+        var res = _getPresetData(opts.category, opts.id);
+        if (res.error) return error(res.error);
+        return success("", res.preset);
     } catch(e) {
         return error(e.toString());
     }
@@ -1001,8 +1102,9 @@ function savePreset(optsJSON) {
         var modules = opts.modules || [category];
         var tags = opts.tags || modules;
         
-        // إنشاء كائن الـ Preset
+        // إنشاء كائن الـ Preset (Schema v2)
         var preset = {
+            schemaVersion: 2,
             id: id,
             name: name,
             icon: icon,
@@ -1275,10 +1377,15 @@ function renamePreset(optsJSON) {
         
         var prevName = preset.name;
         preset.name = newName;
-        var serializedRen = JSON.stringify(preset, null, 2);
-        var wroteOk = (typeof _atomicWriteJsonFile === "function")
-            ? _atomicWriteJsonFile(presetFile, serializedRen)
-            : false;
+        var wroteOk = false;
+        if (typeof _atomicWriteJsonFile === "function") {
+            wroteOk = _atomicWriteJsonFile(presetFile, preset);
+        } else {
+            presetFile.encoding = "UTF-8";
+            if (presetFile.open("w")) {
+                try { wroteOk = (presetFile.write(JSON.stringify(preset, null, 2)) !== false); } finally { try { presetFile.close(); } catch(_eWrc) {} }
+            }
+        }
         if (!wroteOk) return error("Failed to write renamed preset file");
         
         if (presetIndex !== -1) {
@@ -1298,7 +1405,7 @@ function renamePreset(optsJSON) {
         if (!_writeUserPresetIndex(category, index)) {
             // Compensating rollback of preset JSON name on index failure
             preset.name = prevName;
-            try { if (typeof _atomicWriteJsonFile === "function") _atomicWriteJsonFile(presetFile, JSON.stringify(preset, null, 2)); } catch(_eRbRen) {}
+            try { if (typeof _atomicWriteJsonFile === "function") _atomicWriteJsonFile(presetFile, preset); } catch(_eRbRen) {}
             return error("Failed to update preset index");
         }
         
@@ -1393,6 +1500,8 @@ function setPresetsPathSetting(optsJSON) {
         
         var pathWithSlash = path + (path.slice(-1) === "/" ? "" : "/");
         _ensurePresetsFolders(pathWithSlash);
+        _resolvedPresetsPath = pathWithSlash;
+        _foldersEnsuredForPath = pathWithSlash;
         
         var settings = _loadSettings();
         settings.presetsPath = path;
@@ -1470,10 +1579,11 @@ function _extractTypeValues(layer) {
     if (!hasTypewriter(layer)) return null;
     
     var fx = layer.property("ADBE Effect Parade");
+    var fxMap = getEffectControlMap(fx);
     var markers = layer.property("ADBE Marker");
     var inPoint = layer.inPoint;
     
-    var hasTextColor = findEffectControl(fx, "Text Color") !== null;
+    var hasTextColor = !!fxMap["Text Color"];
     var actualFillColor = null;
     try {
         var tpCol = layer.property("ADBE Text Properties").property("ADBE Text Document");
@@ -1485,35 +1595,38 @@ function _extractTypeValues(layer) {
             }
         }
     } catch(_eReadCol) {}
-    var hasTrackingFx = findEffectControl(fx, "Tracking") !== null;
-    var hasLeadingFx = findEffectControl(fx, "Line Spacing") !== null;
+    var hasTrackingFx = !!fxMap["Tracking"];
+    var hasLeadingFx = !!fxMap["Line Spacing"];
+    function _mNum(n, def) { var c = fxMap[n]; if (!c) return def; try { return c.property(1).value; } catch(e) { return def; } }
+    function _mBool(n, def) { var c = fxMap[n]; if (!c) return def; try { return c.property(1).value === 1; } catch(e) { return def; } }
+    function _mCol(n, def) { var c = fxMap[n]; if (!c) return def; try { var v = c.property(1).value; return [v[0], v[1], v[2]]; } catch(e) { return def; } }
     var values = {
-        twProgress: _getSliderValue(fx, "TW Progress", 0),
-        twAuto: _getCheckboxValue(fx, "TW Auto", true),
-        twReverse: _getCheckboxValue(fx, "TW Reverse", false),
-        wordMode: _getCheckboxValue(fx, "Word Mode", false),
-        randomSpeed: _getSliderValue(fx, "Random Speed", 0),
-        fontSize: _getSliderValue(fx, "Font Size", 0),
-        tracking: hasTrackingFx ? _getSliderValue(fx, "Tracking", 0) : null,
-        lineSpacing: hasLeadingFx ? _getSliderValue(fx, "Line Spacing", 0) : 0,
-        typeBlur: _getSliderValue(fx, "Type Blur", 0),
-        blurOut: _getCheckboxValue(fx, "Blur Out", true),
-        showCursor: _getCheckboxValue(fx, "Show Cursor", true),
-        cursorBefore: _getCheckboxValue(fx, "Cursor Before Text", false),
-        cursorType: _getSliderValue(fx, "Cursor Type", 0),
+        twProgress: _mNum("TW Progress", 0),
+        twAuto: _mBool("TW Auto", true),
+        twReverse: _mBool("TW Reverse", false),
+        wordMode: _mBool("Word Mode", false),
+        randomSpeed: _mNum("Random Speed", 0),
+        fontSize: _mNum("Font Size", 0),
+        tracking: hasTrackingFx ? _mNum("Tracking", 0) : null,
+        lineSpacing: hasLeadingFx ? _mNum("Line Spacing", 0) : 0,
+        typeBlur: _mNum("Type Blur", 0),
+        blurOut: _mBool("Blur Out", true),
+        showCursor: _mBool("Show Cursor", true),
+        cursorBefore: _mBool("Cursor Before Text", false),
+        cursorType: _mNum("Cursor Type", 0),
         customCursor: "",
-        cursorColor: _getColorValue(fx, "Cursor Color", [1, 1, 1]),
-        cursorSpacing: _getSliderValue(fx, "Cursor Spacing", 0),
-        blinkSpeed: _getSliderValue(fx, "Blink Speed", 2),
-        blinkInHold: _getCheckboxValue(fx, "Blink In Hold", true),
-        boxRTL: _getCheckboxValue(fx, "Box RTL", false),
-        liveText: _getCheckboxValue(fx, "Live Text", true), // N-04
+        cursorColor: _mCol("Cursor Color", [1, 1, 1]),
+        cursorSpacing: _mNum("Cursor Spacing", 0),
+        blinkSpeed: _mNum("Blink Speed", 2),
+        blinkInHold: _mBool("Blink In Hold", true),
+        boxRTL: _mBool("Box RTL", false),
+        liveText: _mBool("Live Text", true), // N-04
         applyTextColor: hasTextColor,
-        textColor: hasTextColor ? _getColorValue(fx, "Text Color", [1, 1, 1]) : actualFillColor,
+        textColor: hasTextColor ? _mCol("Text Color", [1, 1, 1]) : actualFillColor,
         applyTypography: false,
         typography: (typeof extractLayerTypography === "function") ? extractLayerTypography(layer) : null,
-        easingType: _getSliderValue(fx, "Easing Type", 1),
-        easingStrength: _getSliderValue(fx, "Easing Strength", 100),
+        easingType: _mNum("Easing Type", 1),
+        easingStrength: _mNum("Easing Strength", 100),
         inStart: null,
         inEnd: null,
         outStart: null,
@@ -1551,38 +1664,43 @@ function _extractBoxValues(layer, comp) {
     if (!hasBox(layer, comp)) return null;
     
     var fx = layer.property("ADBE Effect Parade");
+    var fxMap = getEffectControlMap(fx);
+    function _bNum(n, def) { var c = fxMap[n]; if (!c) return def; try { return c.property(1).value; } catch(e) { return def; } }
+    function _bBool(n, def) { var c = fxMap[n]; if (!c) return def; try { return c.property(1).value === 1; } catch(e) { return def; } }
+    function _bCol(n, def) { var c = fxMap[n]; if (!c) return def; try { var v = c.property(1).value; return [v[0], v[1], v[2]]; } catch(e) { return def; } }
     
-    var hasCornerTL = findEffectControl(fx, "Corner TL") !== null;
+    var hasCornerTL = !!fxMap["Corner TL"];
     var use4Corners = hasCornerTL;
+    var isLocked = _bBool("Lock Box Size", false);
     
     var values = {
-        paddingLeft: _getSliderValue(fx, "Padding Left", 40),
-        paddingRight: _getSliderValue(fx, "Padding Right", 40),
-        paddingTop: _getSliderValue(fx, "Padding Top", 20),
-        paddingBottom: _getSliderValue(fx, "Padding Bottom", 20),
+        paddingLeft: _bNum("Padding Left", 40),
+        paddingRight: _bNum("Padding Right", 40),
+        paddingTop: _bNum("Padding Top", 20),
+        paddingBottom: _bNum("Padding Bottom", 20),
         use4Corners: use4Corners,
-        strokeWidth: _getSliderValue(fx, "Stroke Width", 2),
-        strokeOpacity: _getSliderValue(fx, "Stroke Opacity", 100),
-        strokeColor: _getColorValue(fx, "Stroke Color", [1, 1, 1]),
-        strokeTop: _getCheckboxValue(fx, "Stroke Top", true),
-        strokeRight: _getCheckboxValue(fx, "Stroke Right", true),
-        strokeBottom: _getCheckboxValue(fx, "Stroke Bottom", true),
-        strokeLeft: _getCheckboxValue(fx, "Stroke Left", true),
-        strokeAlign: Math.round(_getSliderValue(fx, "Stroke Align", 0)),
-        strokeCap: Math.round(_getSliderValue(fx, "Stroke Cap", 1)),
-        strokeJoin: Math.round(_getSliderValue(fx, "Stroke Join", 1)),
-        strokeDash: _getSliderValue(fx, "Stroke Dash", 0),
-        strokeGap: _getSliderValue(fx, "Stroke Gap", 0),
-        boxOpacity: _getSliderValue(fx, "Box Opacity", 100),
-        fillOpacity: _getSliderValue(fx, "Fill Opacity", 100),
-        fillColor: _getColorValue(fx, "Fill Color", [0.2, 0.4, 0.9]),
-        trimStart: _getSliderValue(fx, "Trim Start", 0),
-        trimEnd: _getSliderValue(fx, "Trim End", 100),
-        trimOffset: _getSliderValue(fx, "Trim Offset", 0),
-        pathOffset: _getSliderValue(fx, "Path Offset", 0),
-        lockBoxSize: _getCheckboxValue(fx, "Lock Box Size", false),
+        strokeWidth: _bNum("Stroke Width", 2),
+        strokeOpacity: _bNum("Stroke Opacity", 100),
+        strokeColor: _bCol("Stroke Color", [1, 1, 1]),
+        strokeTop: _bBool("Stroke Top", true),
+        strokeRight: _bBool("Stroke Right", true),
+        strokeBottom: _bBool("Stroke Bottom", true),
+        strokeLeft: _bBool("Stroke Left", true),
+        strokeAlign: Math.round(_bNum("Stroke Align", 0)),
+        strokeCap: Math.round(_bNum("Stroke Cap", 1)),
+        strokeJoin: Math.round(_bNum("Stroke Join", 1)),
+        strokeDash: _bNum("Stroke Dash", 0),
+        strokeGap: _bNum("Stroke Gap", 0),
+        boxOpacity: _bNum("Box Opacity", 100),
+        fillOpacity: _bNum("Fill Opacity", 100),
+        fillColor: _bCol("Fill Color", [0.2, 0.4, 0.9]),
+        trimStart: _bNum("Trim Start", 0),
+        trimEnd: _bNum("Trim End", 100),
+        trimOffset: _bNum("Trim Offset", 0),
+        pathOffset: _bNum("Path Offset", 0),
+        lockBoxSize: isLocked,
         parentToText: true,
-        autoResize: !_getCheckboxValue(fx, "Lock Box Size", false),
+        autoResize: !isLocked,
         hideWhenEmpty: true
     };
     try {
@@ -1614,12 +1732,12 @@ function _extractBoxValues(layer, comp) {
     } catch(_eExP) {}
     
     if (use4Corners) {
-        values.cornerTL = _getSliderValue(fx, "Corner TL", 15);
-        values.cornerTR = _getSliderValue(fx, "Corner TR", 15);
-        values.cornerBR = _getSliderValue(fx, "Corner BR", 15);
-        values.cornerBL = _getSliderValue(fx, "Corner BL", 15);
+        values.cornerTL = _bNum("Corner TL", 15);
+        values.cornerTR = _bNum("Corner TR", 15);
+        values.cornerBR = _bNum("Corner BR", 15);
+        values.cornerBL = _bNum("Corner BL", 15);
     } else {
-        values.cornerRadius = _getSliderValue(fx, "Corner Radius", 15);
+        values.cornerRadius = _bNum("Corner Radius", 15);
     }
     
     return values;
@@ -1681,20 +1799,14 @@ function _extractMotionValues(layer) {
     try {
         var fx = layer.property("ADBE Effect Parade");
         if (!fx) return null;
-        var hasMotionEffect = false;
-        for (var i = 1; i <= fx.numProperties; i++) {
-            var propName = fx.property(i).name;
-            if (propName === "Motion In Start" || propName === "Animate Position") {
-                hasMotionEffect = true;
-                break;
-            }
-        }
-        if (!hasMotionEffect) return null;
-        var mInS = _getEffectValue(fx, "Motion In Start", 0);
-        var mInE = _getEffectValue(fx, "Motion In End", 1);
-        var mOutS = _getEffectValue(fx, "Motion Out Start", -1);
-        var mOutE = _getEffectValue(fx, "Motion Out End", -1);
-        var mSync = Math.round(_getEffectValue(fx, "Motion Sync Mode", 0));
+        var fxMap = getEffectControlMap(fx);
+        if (!fxMap["Motion In Start"] && !fxMap["Animate Position"]) return null;
+        function _mv(n, def) { var c = fxMap[n]; if (!c) return def; try { return c.property(1).value; } catch(e) { return def; } }
+        var mInS = _mv("Motion In Start", 0);
+        var mInE = _mv("Motion In End", 1);
+        var mOutS = _mv("Motion Out Start", -1);
+        var mOutE = _mv("Motion Out End", -1);
+        var mSync = Math.round(_mv("Motion Sync Mode", 0));
         if ((mSync === 1 || mSync === 2) && typeof txReadLayerMarkers === "function") {
             var mkRead = txReadLayerMarkers(layer, (mSync === 2) ? "M_" : "");
             if (mkRead.hasInStart || mkRead.hasInEnd || mkRead.hasOutStart || mkRead.hasOutEnd) {
@@ -1717,48 +1829,48 @@ function _extractMotionValues(layer) {
             syncMode: mSync,
             
             // Position IN & OUT
-            animatePosition: _getEffectValue(fx, "Animate Position", 0) == 1,
-            posFromX: _getEffectValue(fx, "Pos From X", 0),
-            posFromY: _getEffectValue(fx, "Pos From Y", 0),
-            posToX: _getEffectValue(fx, "Pos To X", 0),
-            posToY: _getEffectValue(fx, "Pos To Y", 0),
-            posLinkMode: _getEffectValue(fx, "Pos Link Mode", 0),
-            posOutFromX: _getEffectValue(fx, "Pos Out From X", 0),
-            posOutFromY: _getEffectValue(fx, "Pos Out From Y", 0),
-            posOutToX: _getEffectValue(fx, "Pos Out To X", 0),
-            posOutToY: _getEffectValue(fx, "Pos Out To Y", 0),
+            animatePosition: _mv("Animate Position", 0) == 1,
+            posFromX: _mv("Pos From X", 0),
+            posFromY: _mv("Pos From Y", 0),
+            posToX: _mv("Pos To X", 0),
+            posToY: _mv("Pos To Y", 0),
+            posLinkMode: _mv("Pos Link Mode", 0),
+            posOutFromX: _mv("Pos Out From X", 0),
+            posOutFromY: _mv("Pos Out From Y", 0),
+            posOutToX: _mv("Pos Out To X", 0),
+            posOutToY: _mv("Pos Out To Y", 0),
             
             // Scale IN & OUT
-            animateScale: _getEffectValue(fx, "Animate Scale", 0) == 1,
-            scaleFrom: _getEffectValue(fx, "Scale From", 100),
-            scaleTo: _getEffectValue(fx, "Scale To", 100),
-            scaleLinkMode: _getEffectValue(fx, "Scale Link Mode", 0),
-            scaleOutFrom: _getEffectValue(fx, "Scale Out From", 100),
-            scaleOutTo: _getEffectValue(fx, "Scale Out To", 100),
+            animateScale: _mv("Animate Scale", 0) == 1,
+            scaleFrom: _mv("Scale From", 100),
+            scaleTo: _mv("Scale To", 100),
+            scaleLinkMode: _mv("Scale Link Mode", 0),
+            scaleOutFrom: _mv("Scale Out From", 100),
+            scaleOutTo: _mv("Scale Out To", 100),
             
             // Rotation IN & OUT
-            animateRotation: _getEffectValue(fx, "Animate Rotation", 0) == 1,
-            rotFrom: _getEffectValue(fx, "Rot From", 0),
-            rotTo: _getEffectValue(fx, "Rot To", 0),
-            rotLinkMode: _getEffectValue(fx, "Rot Link Mode", 0),
-            rotOutFrom: _getEffectValue(fx, "Rot Out From", 0),
-            rotOutTo: _getEffectValue(fx, "Rot Out To", 0),
+            animateRotation: _mv("Animate Rotation", 0) == 1,
+            rotFrom: _mv("Rot From", 0),
+            rotTo: _mv("Rot To", 0),
+            rotLinkMode: _mv("Rot Link Mode", 0),
+            rotOutFrom: _mv("Rot Out From", 0),
+            rotOutTo: _mv("Rot Out To", 0),
             
             // Opacity IN & OUT
-            animateOpacity: _getEffectValue(fx, "Animate Opacity", 0) == 1,
-            opacityFrom: _getEffectValue(fx, "Opacity From", 0),
-            opacityTo: _getEffectValue(fx, "Opacity To", 100),
-            opacityLinkMode: _getEffectValue(fx, "Opacity Link Mode", 0),
-            opacityOutFrom: _getEffectValue(fx, "Opacity Out From", 100),
-            opacityOutTo: _getEffectValue(fx, "Opacity Out To", 0),
+            animateOpacity: _mv("Animate Opacity", 0) == 1,
+            opacityFrom: _mv("Opacity From", 0),
+            opacityTo: _mv("Opacity To", 100),
+            opacityLinkMode: _mv("Opacity Link Mode", 0),
+            opacityOutFrom: _mv("Opacity Out From", 100),
+            opacityOutTo: _mv("Opacity Out To", 0),
             
             // Easing & Physics
-            easingType: _getEffectValue(fx, "Motion Easing Type", 1),
-            easingStrength: _getEffectValue(fx, "Motion Easing Strength", 100),
-            springStiffness: _getEffectValue(fx, "Spring Stiffness", 180),
-            springDamping: _getEffectValue(fx, "Spring Damping", 18),
-            springMass: _getEffectValue(fx, "Spring Mass", 1.0),
-            springVelocityBoost: _getEffectValue(fx, "Spring Velocity Boost", 0)
+            easingType: _mv("Motion Easing Type", 1),
+            easingStrength: _mv("Motion Easing Strength", 100),
+            springStiffness: _mv("Spring Stiffness", 180),
+            springDamping: _mv("Spring Damping", 18),
+            springMass: _mv("Spring Mass", 1.0),
+            springVelocityBoost: _mv("Spring Velocity Boost", 0)
         };
     } catch(e) {
         return null;
@@ -1914,7 +2026,9 @@ function _captureLayerPresetSnapshot(layer, comp) {
         opExprEnabled: false,
         effectNames: [],
         animatorNames: [],
-        prevBoxValues: null
+        prevTypeValues: null,
+        prevBoxValues: null,
+        prevMotionValues: null
     };
     if (!layer) return snap;
     try { snap.name = layer.name; } catch(_e1) {}
@@ -1967,8 +2081,14 @@ function _captureLayerPresetSnapshot(layer, comp) {
         }
     } catch(_e7) {}
     try {
+        if (typeof hasTypewriter === "function" && hasTypewriter(layer)) snap.prevTypeValues = _extractTypeValues(layer);
+    } catch(_e8t) {}
+    try {
         if (comp && hasBox(layer, comp)) snap.prevBoxValues = _extractBoxValues(layer, comp);
     } catch(_e8) {}
+    try {
+        if (typeof hasMotion === "function" && hasMotion(layer)) snap.prevMotionValues = _extractMotionValues(layer);
+    } catch(_e8m) {}
     return snap;
 }
 
@@ -2046,10 +2166,39 @@ function _restoreLayerPresetSnapshot(snap, comp) {
         if (opPR) { opPR.expression = snap.opExpr || ""; if (snap.opExpr) opPR.expressionEnabled = !!snap.opExprEnabled; }
     } catch(_r5) {}
     try {
+        if (snap.prevTypeValues && typeof _applyTypePreset === "function") {
+            _applyTypePreset(layer, snap.prevTypeValues, null);
+        }
+    } catch(_r6t) {}
+    try {
+        if (snap.prevMotionValues && typeof _applyMotionPreset === "function") {
+            _applyMotionPreset(layer, snap.prevMotionValues, null);
+        }
+    } catch(_r6m) {}
+    try {
         if (comp && snap.prevBoxValues && !hasBox(layer, comp) && typeof _createBox === "function") {
             _createBox(layer, comp, snap.prevBoxValues);
         }
     } catch(_r6) {}
+    // Re-apply exact original name, comment, markers & SourceText/Transform expressions last so custom expressions survive rollback
+    try { layer.name = snap.name; } catch(_r1b) {}
+    try { layer.comment = snap.comment; } catch(_r2b) {}
+    try {
+        var mkB = layer.property("ADBE Marker");
+        if (mkB) {
+            for (var ib = mkB.numKeys; ib >= 1; ib--) mkB.removeKey(ib);
+            for (var jb = 0; jb < snap.markers.length; jb++) {
+                mkB.setValueAtTime(snap.markers[jb].time, snap.markers[jb].value);
+            }
+        }
+    } catch(_r3b2) {}
+    try {
+        var tpB = layer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (tpB) {
+            tpB.expression = snap.sourceTextExpr || "";
+            if (snap.sourceTextExpr) tpB.expressionEnabled = !!snap.sourceTextExprEnabled;
+        }
+    } catch(_r4b) {}
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -2084,11 +2233,11 @@ function applyPreset(optsJSON) {
                 return error("Preset file not found: " + fileName);
             }
         } else if (id) {
-            var presetResult = safeJSONParse(getPreset(JSON.stringify({ category: category, id: id })), null);
-            if (!presetResult || !presetResult.success) {
-                return error((presetResult && presetResult.error) || "Failed to load preset");
+            var presetRes = _getPresetData(category, id);
+            if (!presetRes || presetRes.error || !presetRes.preset) {
+                return error((presetRes && presetRes.error) || "Failed to load preset");
             }
-            preset = presetResult.data;
+            preset = presetRes.preset;
         } else {
             return error("No preset identifier provided (id or fileName)");
         }
@@ -2147,9 +2296,10 @@ function applyPreset(optsJSON) {
         var withTypewriter = (onlyModule === "box") ? false : (opts.withTypewriter === true);
         var snapshots = [];
         var validLayers = [];
-        var preExistingLayers = {};
+        // Track pre-existing comp layers by object reference (AE 17.0 CC 2020 compatible — does not rely on AE 22+ Layer.id)
+        var preExistingLayers = [];
         for (var ciPre = 1; ciPre <= comp.numLayers; ciPre++) {
-            try { preExistingLayers[comp.layer(ciPre).name + "|" + comp.layer(ciPre).id] = true; } catch(_ePL) {}
+            try { preExistingLayers.push(comp.layer(ciPre)); } catch(_ePL) {}
         }
         for (var pIdx = 0; pIdx < layers.length; pIdx++) {
             var pLayer = layers[pIdx];
@@ -2178,8 +2328,11 @@ function applyPreset(optsJSON) {
             for (var ciPost = comp.numLayers; ciPost >= 1; ciPost--) {
                 try {
                     var cand = comp.layer(ciPost);
-                    var key = cand.name + "|" + cand.id;
-                    if (!preExistingLayers[key] && cand.name && cand.name.indexOf("_Box") !== -1) {
+                    var wasPreExisting = false;
+                    for (var pei = 0; pei < preExistingLayers.length; pei++) {
+                        if (preExistingLayers[pei] === cand) { wasPreExisting = true; break; }
+                    }
+                    if (!wasPreExisting && cand.name && cand.name.indexOf("_Box") !== -1) {
                         var wasL = cand.locked;
                         if (wasL) cand.locked = false;
                         cand.remove();
@@ -2408,7 +2561,7 @@ function _updateTypewriterMarkers(layer, values) {
         }
     }
     
-    var GAP = 0.04;
+    var GAP = (typeof txGetCompFrameStep === "function" && layer && layer.containingComp) ? txGetCompFrameStep(layer.containingComp) : (1 / 24);
     var inStartTime = (values.inStart != null && values.inStart !== "") ? parseFloat(values.inStart) : 2;
     var inEndTime = (values.inEnd != null && values.inEnd !== "") ? parseFloat(values.inEnd) : 3;
     var outStartTime = (values.outStart != null && values.outStart !== "") ? parseFloat(values.outStart) : -1;

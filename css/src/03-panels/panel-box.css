@@ -16,17 +16,18 @@
 #btnAlignRight.active {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
 #btnAlignLeft.active i,
 #btnAlignCenter.active i,
 #btnAlignRight.active i {
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
 }
 
-/* Link Button for Padding Constraints */
-.link-btn {
+/* Link Button for Padding Constraints (Scoped to Box & Inspector headers) */
+#panel-box .link-btn,
+#panel-inspector .link-btn {
     width: 22px !important;
     height: 22px !important;
     background: #1a1a24 !important;
@@ -39,15 +40,17 @@
     cursor: pointer !important;
 }
 
-.link-btn i {
+#panel-box .link-btn i,
+#panel-inspector .link-btn i {
     font-size: var(--icon-sm, 14.5px) !important;
     line-height: 1 !important;
 }
 
-.link-btn.unlinked {
+#panel-box .link-btn.unlinked,
+#panel-inspector .link-btn.unlinked {
     background: #16161d !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
-    color: #64748b !important;
+    color: #8b8fa3 !important;
 }
 
 /* Inline numeric input inside opacity slider row */

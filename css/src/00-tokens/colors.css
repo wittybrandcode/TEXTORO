@@ -18,27 +18,42 @@
     --border-medium:    rgba(255, 255, 255, 0.08);
     --border-highlight: rgba(255, 255, 255, 0.16);
 
-    /* Accents */
+    /* Accents & WCAG AAA Ink on Accent Surfaces (7.5:1+ contrast) */
     --accent:           #10b981;
     --accent-primary:   #10b981;
     --accent-h:         #34d399;
     --accent-active:    #059669;
+    --accent-ink:       #07140f;
     --accent-danger:    #ef4444;
     --accent-danger-bg: #261619;
     --accent-danger-fg: #f87171;
 
-    /* Text */
+    /* Text (WCAG AA+ >= 4.6:1 on #16161f / #181822) */
     --text-primary:     #ffffff;
     --text-bright:      #e2e2ec;
-    --text-secondary:   #9898aa;
-    --text-muted:       #68687a;
+    --text-secondary:   #a2a5b8;
+    --text-muted:       #8b8fa3;
     --t1:               #ffffff;
-    --t2:               #9898aa;
-    --t3:               #68687a;
+    --t2:               #a2a5b8;
+    --t3:               #8b8fa3;
 
     /* Statuses */
     --pos:              #10b981;
     --neg:              #ef4444;
     --warn:             #f59e0b;
     --info:             #378ef0;
+}
+
+/* After Effects Host Brightness Harmonization */
+:root[data-ae-skin="darkest"] {
+    --bg-base:          #09090d;
+    --bg-card:          #13131b;
+    --bg-header:        #0e0e13;
+}
+
+:root[data-ae-skin="medium"],
+:root[data-ae-skin="light"] {
+    --bg-base:          #1a1b22;
+    --bg-card:          #232530;
+    --bg-header:        #1f2029;
 }

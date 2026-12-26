@@ -540,21 +540,30 @@ function _createBox(textLayer, comp, opts) {
     rectGroup.name = "Box";
     var rectContents = rectGroup.property("ADBE Vectors Group");
 
+    var _boxOpts = {
+        use4Corners: !!opts.use4Corners,
+        hideWhenEmpty: opts.hideWhenEmpty,
+        strokeCap: opts.strokeCap,
+        strokeJoin: opts.strokeJoin
+    };
+
+    var _zeroThrowSrc = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
+
     // 1. مجموعتا الحدود أولاً (فوق التعبئة كي يظهر الحد الداخلي Inside والوسط Center بوضوح تام)
-    _createStrokeRunGroup(rectContents, "Stroke Primary", 1, opts);
-    _createStrokeRunGroup(rectContents, "Stroke Secondary", 2, opts);
+    _createStrokeRunGroup(rectContents, "Stroke Primary", 1, _boxOpts);
+    _createStrokeRunGroup(rectContents, "Stroke Secondary", 2, _boxOpts);
 
     // 2. مجموعة التعبئة (المسار المغلق + Path Offset + Fill)
     var fillGroup = rectContents.addProperty("ADBE Vector Group");
     fillGroup.name = "Fill";
     var fillContents = fillGroup.property("ADBE Vectors Group");
     if (opts.use4Corners) {
-        _create4CornersBox(fillContents, opts);
+        _create4CornersBox(fillContents, _boxOpts);
     } else {
-        _createSimpleBox(fillContents, opts);
+        _createSimpleBox(fillContents, _boxOpts);
     }
     var offsetPaths = fillContents.addProperty("ADBE Vector Filter - Offset");
-    offsetPaths.property("ADBE Vector Offset Amount").expression = 'var p = null; try { if (parent != null && parent.name != "") p = parent; } catch(e) {} if (!p) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") p = _tt; } catch(eT) {} } (p && p.name != "") ? p.effect("Path Offset")(1) : value;';
+    offsetPaths.property("ADBE Vector Offset Amount").expression = _zeroThrowSrc + '(p && p.name != "") ? p.effect("Path Offset")(1) : value;';
     offsetPaths.property("ADBE Vector Offset Line Join").setValue(2);
     
     // ─────────────────────────────────────────────────────────────
@@ -568,18 +577,20 @@ function _createBox(textLayer, comp, opts) {
     // مزامنة شفافية الصندوق مع طبقة النص + متحكم الشفافية الرئيسي للصندوق (Box Opacity) للوضعين Parented و Unparented
     try {
         shapeLayer.transform.opacity.expression =
-            'var hasParent = false; try { hasParent = (parent != null && parent.name != ""); } catch(e) {}\n' +
-            'var _src = hasParent ? parent : null;\n' +
+            'var _hasP = (typeof hasParent !== "undefined") ? hasParent : false;\n' +
+            'var _src = _hasP ? parent : null;\n' +
             'if (!_src) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") _src = _tt; } catch(eT) {} }\n' +
             'if (!_src || _src.name == "") { value; } else {\n' +
-            '    var boxOp = 100; try { boxOp = hasParent ? clamp(parent.effect("Box Opacity")(1).value, 0, 100) : clamp(_src.effect("Box Opacity")(1).value, 0, 100); } catch(eB) {}\n' +
-            '    hasParent ? (value * (parent.transform.opacity / 100) * (boxOp / 100)) : (value * (_src.transform.opacity / 100) * (boxOp / 100));\n' +
+            '    var boxOp = 100; try { boxOp = _hasP ? clamp(parent.effect("Box Opacity")(1).value, 0, 100) : clamp(_src.effect("Box Opacity")(1).value, 0, 100); } catch(eB) {}\n' +
+            '    _hasP ? (value * (parent.transform.opacity / 100) * (boxOp / 100)) : (value * (_src.transform.opacity / 100) * (boxOp / 100));\n' +
             '}';
     } catch(_eOp) {}
     shapeLayer.moveAfter(textLayer);
     try { shapeLayer.selected = false; } catch(_eDs) {}
     shapeLayer.locked = true;
-    try { textLayer.selected = true; } catch(_eRs) {}
+    if (!opts || !opts._preserveSelection) {
+        try { textLayer.selected = true; } catch(_eRs) {}
+    }
     
     return shapeLayer;
 }
@@ -607,10 +618,11 @@ function syncBoxLayerSpan(textLayer, comp) {
 
 function _create4CornersBox(rectContents, opts) {
     opts = opts || {};
-    rectContents.addProperty("ADBE Vector Shape - Group");
+    var shapePathGrp = rectContents.addProperty("ADBE Vector Shape - Group");
+    shapePathGrp.name = "Path";
     
     var fill = rectContents.addProperty("ADBE Vector Graphic - Fill");
-    var srcRes = 'var p = null; try { if (parent != null && parent.name != "") p = parent; } catch(e) {} if (!p) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") p = _tt; } catch(eT) {} } ';
+    var srcRes = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
     fill.property("ADBE Vector Fill Color").expression = srcRes + '(p && p.name != "") ? p.effect("Fill Color")(1) : value;';
     fill.property("ADBE Vector Fill Opacity").expression = (opts.hideWhenEmpty === false)
         ? srcRes + 'if (!p || p.name == "") { value; } else { var _vis = true; try { _vis = (time >= p.inPoint && time < p.outPoint); } catch(eV) {} _vis ? clamp(p.effect("Fill Opacity")(1).value, 0, 100) : 0; }'
@@ -629,7 +641,7 @@ function _createSimpleBox(rectContents, opts) {
     rectPath.name = "Path";
     
     var fill = rectContents.addProperty("ADBE Vector Graphic - Fill");
-    var srcRes = 'var p = null; try { if (parent != null && parent.name != "") p = parent; } catch(e) {} if (!p) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") p = _tt; } catch(eT) {} } ';
+    var srcRes = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
     fill.property("ADBE Vector Fill Color").expression = srcRes + '(p && p.name != "") ? p.effect("Fill Color")(1) : value;';
     fill.property("ADBE Vector Fill Opacity").expression = (opts.hideWhenEmpty === false)
         ? srcRes + 'if (!p || p.name == "") { value; } else { var _vis = true; try { _vis = (time >= p.inPoint && time < p.outPoint); } catch(eV) {} _vis ? clamp(p.effect("Fill Opacity")(1).value, 0, 100) : 0; }'
@@ -651,7 +663,7 @@ function _createStrokeRunGroup(parentContents, groupName, runIdx, opts) {
     var pathExpr = (typeof _buildStrokePathExpr === "function") ? _buildStrokePathExpr(runIdx) : "";
     shapePathGroup.property("ADBE Vector Shape").expression = pathExpr;
 
-    var srcRes = 'var p = null; try { if (parent != null && parent.name != "") p = parent; } catch(e) {} if (!p) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") p = _tt; } catch(eT) {} } ';
+    var srcRes = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
     var trimPaths = sContents.addProperty("ADBE Vector Filter - Trim");
     trimPaths.property("ADBE Vector Trim Start").expression = srcRes + '(p && p.name != "") ? p.effect("Trim Start")(1) : value;';
     trimPaths.property("ADBE Vector Trim End").expression = srcRes + '(p && p.name != "") ? p.effect("Trim End")(1) : value;';
@@ -740,7 +752,7 @@ function _createStrokeRunGroup(parentContents, groupName, runIdx, opts) {
 }
 
 function _addStrokeDashes(stroke) {
-    var srcRes = 'var p = null; try { if (parent != null && parent.name != "") p = parent; } catch(e) {} if (!p) { try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "") p = _tt; } catch(eT) {} } ';
+    var srcRes = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
     var dashes = stroke.property("ADBE Vector Stroke Dashes");
     var dash1 = dashes.addProperty("ADBE Vector Stroke Dash 1");
     dash1.expression = srcRes + '(p && p.name != "") ? p.effect("Stroke Dash")(1).value : value;';

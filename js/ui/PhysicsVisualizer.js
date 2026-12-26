@@ -102,14 +102,16 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
 
     function resizeCanvas() {
         if (!canvas || !ctx) return;
+        var motionPanel = document.getElementById('panel-motion');
+        if (motionPanel && !motionPanel.classList.contains('active')) return;
         var rect = canvas.getBoundingClientRect();
         var dpr = window.devicePixelRatio || 1;
-        var width = rect.width || canvas.parentElement.clientWidth || 260;
+        var width = rect.width || (canvas.parentElement ? canvas.parentElement.clientWidth : 0) || 260;
         var height = 80;
 
         canvas.width = width * dpr;
         canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         render();
     }
 
@@ -228,7 +230,6 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
 
         // Draw Impulse Curve
         var samples = 140;
-        var points = [];
         var maxPeakVal = 1.0;
         var maxPeakX = 0;
         var maxPeakY = yTarget;
@@ -251,7 +252,6 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
             } else {
                 ctx.lineTo(x, y);
             }
-            points.push({ x: x, y: y });
         }
 
         // Gradient Stroke for Curve
@@ -287,6 +287,8 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         updateTelemetry(tSettle, maxPeakVal, freq);
     }
 
+    var _suppressEvents = false;
+
     /**
      * Apply a Curated Preset
      */
@@ -299,16 +301,21 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         currentParams.mass = preset.mass;
         currentParams.boost = preset.boost;
 
-        // Update UI input fields
+        // Update UI input fields without triggering 4x intermediate render/simulation storms
         var kEl = document.getElementById('motionSpringStiffness');
         var cEl = document.getElementById('motionSpringDamping');
         var mEl = document.getElementById('motionSpringMass');
         var vEl = document.getElementById('motionSpringVelocityBoost');
 
-        if (kEl) { kEl.value = preset.stiffness; kEl.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (cEl) { cEl.value = preset.damping; cEl.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (mEl) { mEl.value = preset.mass; mEl.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (vEl) { vEl.value = preset.boost; vEl.dispatchEvent(new Event('change', { bubbles: true })); }
+        _suppressEvents = true;
+        try {
+            if (kEl) { kEl.value = preset.stiffness; kEl.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (cEl) { cEl.value = preset.damping; cEl.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (mEl) { mEl.value = preset.mass; mEl.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (vEl) { vEl.value = preset.boost; vEl.dispatchEvent(new Event('change', { bubbles: true })); }
+        } finally {
+            _suppressEvents = false;
+        }
 
         // Highlight active preset button
         var btns = document.querySelectorAll('.physics-preset-pill');
@@ -340,12 +347,12 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
 
         testSimActive = true;
         testSimStartTime = performance.now();
+        var cachedSettle = solveSettlingTime(currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
+        var maxSimDur = isFinite(cachedSettle) ? Math.min(10.0, cachedSettle) : 3.0;
 
         function simLoop(now) {
             if (!testSimActive) return;
             var elapsedSec = (now - testSimStartTime) / 1000;
-            var tSettle = solveSettlingTime(currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
-            var maxSimDur = isFinite(tSettle) ? Math.min(10.0, tSettle) : 3.0;
 
             if (elapsedSec > maxSimDur + 0.2) {
                 testSimActive = false;
@@ -389,12 +396,14 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
             if (!el) return;
 
             el.addEventListener('input', function() {
+                if (_suppressEvents) return;
                 clearActivePresetPills();
                 readParamsFromUI();
                 render();
             });
 
             el.addEventListener('change', function() {
+                if (_suppressEvents) return;
                 readParamsFromUI();
                 render();
                 triggerTestSimulation();

@@ -30,7 +30,67 @@ TEXTORO.UI.Modals = (function() {
     var currentSat = 0;       // 0 - 1
     var currentVal = 1;       // 0 - 1
     var isDraggingSv = false;
+    var _svDragRaf = null;
+    var _pendingSvEvent = null;
+    var _lastOpenerEl = null;
     var _initialized = false;
+
+    function _getFocusableIn(modalEl) {
+        if (!modalEl) return [];
+        var list = modalEl.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].offsetParent !== null) out.push(list[i]);
+        }
+        return out;
+    }
+
+    function _bindModalA11y(modalEl, closeFn) {
+        if (!modalEl || modalEl._txA11yBound) return;
+        modalEl._txA11yBound = true;
+        modalEl.setAttribute('aria-hidden', 'true');
+        modalEl.addEventListener('mousedown', function(e) {
+            if (e.target === modalEl) closeFn();
+        });
+        modalEl.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                var focusables = _getFocusableIn(modalEl);
+                if (focusables.length === 0) return;
+                var first = focusables[0];
+                var last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !modalEl.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else {
+                    if (document.activeElement === last || !modalEl.contains(document.activeElement)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+        });
+    }
+
+    function _openModalEl(modalEl) {
+        if (!modalEl) return;
+        _lastOpenerEl = document.activeElement;
+        modalEl.style.display = 'flex';
+        modalEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function _closeModalEl(modalEl) {
+        if (!modalEl) return;
+        var wasOpen = modalEl.style.display && modalEl.style.display !== 'none';
+        modalEl.style.display = 'none';
+        modalEl.setAttribute('aria-hidden', 'true');
+        if (wasOpen && _lastOpenerEl && typeof _lastOpenerEl.focus === 'function' && document.contains(_lastOpenerEl)) {
+            var target = _lastOpenerEl;
+            _lastOpenerEl = null;
+            try { target.focus(); } catch (_eRF) {}
+        }
+    }
 
     var STUDIO_PALETTE = [
         { hex: '#10B981', name: 'Emerald' },
@@ -140,9 +200,12 @@ TEXTORO.UI.Modals = (function() {
     }
 
     /**
-     * استرجاع قائمة الألوان المستخدمة مؤخراً من التخزين المحلي
+     * استرجاع قائمة الألوان المستخدمة مؤخراً عبر StateManager (UXP-ready Storage seam)
      */
     function getRecentColors() {
+        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.getRecentColors === 'function') {
+            return TEXTORO.State.Manager.getRecentColors();
+        }
         try {
             var raw = localStorage.getItem('textoro_recent_colors');
             if (raw) {
@@ -159,6 +222,10 @@ TEXTORO.UI.Modals = (function() {
     function saveRecentColor(hex) {
         var norm = normalizeHex(hex);
         if (!norm) return;
+        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.saveRecentColor === 'function') {
+            TEXTORO.State.Manager.saveRecentColor(norm);
+            return;
+        }
         var list = getRecentColors();
         list = list.filter(function(item) { return item.toUpperCase() !== norm.toUpperCase(); });
         list.unshift(norm);
@@ -172,9 +239,11 @@ TEXTORO.UI.Modals = (function() {
      * مسح قائمة الألوان الأخيرة
      */
     function clearRecentColors() {
-        try {
-            localStorage.removeItem('textoro_recent_colors');
-        } catch(e) {}
+        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.clearRecentColors === 'function') {
+            TEXTORO.State.Manager.clearRecentColors();
+        } else {
+            try { localStorage.removeItem('textoro_recent_colors'); } catch(e) {}
+        }
         renderRecentColors();
     }
 
@@ -222,6 +291,7 @@ TEXTORO.UI.Modals = (function() {
         
         // Input Modal events
         if (inputModal) {
+            _bindModalA11y(inputModal, closeInputModal);
             var okBtn = document.getElementById('btnInputOK');
             var cancelBtn = document.getElementById('btnInputCancel');
             var closeBtn = document.getElementById('btnCloseInput');
@@ -240,6 +310,7 @@ TEXTORO.UI.Modals = (function() {
         
         // Confirm Modal events
         if (confirmModal) {
+            _bindModalA11y(confirmModal, closeConfirmModal);
             var confirmOk = document.getElementById('btnConfirmOK');
             var confirmCancel = document.getElementById('btnConfirmCancel');
             var confirmClose = document.getElementById('btnCloseConfirm');
@@ -340,6 +411,7 @@ TEXTORO.UI.Modals = (function() {
     function initColorModal() {
         colorModal = document.getElementById('colorModal');
         if (!colorModal) return;
+        _bindModalA11y(colorModal, closeColorModal);
 
         var okBtn = document.getElementById('btnColorOK');
         var cancelBtn = document.getElementById('btnColorCancel');
@@ -416,34 +488,46 @@ TEXTORO.UI.Modals = (function() {
             });
         }
 
-        // 2D Saturation / Value Canvas interaction
+        // 2D Saturation / Value Canvas interaction (on-demand window listeners + rAF coalescing)
+        function onSvMove(e) {
+            if (!isDraggingSv) return;
+            _pendingSvEvent = e;
+            if (!_svDragRaf) {
+                _svDragRaf = requestAnimationFrame(function() {
+                    _svDragRaf = null;
+                    if (isDraggingSv && _pendingSvEvent) {
+                        handleSvDrag(_pendingSvEvent);
+                        _pendingSvEvent = null;
+                    }
+                });
+            }
+        }
+        function stopSvDrag() {
+            isDraggingSv = false;
+            _pendingSvEvent = null;
+            if (_svDragRaf) { cancelAnimationFrame(_svDragRaf); _svDragRaf = null; }
+            window.removeEventListener('mousemove', onSvMove);
+            window.removeEventListener('touchmove', onSvMove);
+            window.removeEventListener('mouseup', stopSvDrag);
+            window.removeEventListener('touchend', stopSvDrag);
+            window.removeEventListener('blur', stopSvDrag);
+        }
         if (svContainer) {
             svContainer.addEventListener('mousedown', function(e) {
                 e.preventDefault();
                 isDraggingSv = true;
                 handleSvDrag(e);
+                window.addEventListener('mousemove', onSvMove);
+                window.addEventListener('mouseup', stopSvDrag);
+                window.addEventListener('blur', stopSvDrag);
             });
             svContainer.addEventListener('touchstart', function(e) {
                 isDraggingSv = true;
                 handleSvDrag(e);
+                window.addEventListener('touchmove', onSvMove, { passive: true });
+                window.addEventListener('touchend', stopSvDrag);
+                window.addEventListener('blur', stopSvDrag);
             }, { passive: true });
-
-            window.addEventListener('mousemove', function(e) {
-                if (isDraggingSv) handleSvDrag(e);
-            });
-            window.addEventListener('touchmove', function(e) {
-                if (isDraggingSv) handleSvDrag(e);
-            }, { passive: true });
-
-            window.addEventListener('mouseup', function() {
-                isDraggingSv = false;
-            });
-            window.addEventListener('touchend', function() {
-                isDraggingSv = false;
-            });
-            window.addEventListener('blur', function() {
-                isDraggingSv = false;
-            });
         }
 
         // Hue rainbow slider interaction
@@ -664,7 +748,7 @@ TEXTORO.UI.Modals = (function() {
         updateCurrentColor(currentColor, true);
         renderRecentColors();
 
-        colorModal.style.display = 'flex';
+        _openModalEl(colorModal);
 
         setTimeout(function() {
             drawSvCanvas();
@@ -681,9 +765,9 @@ TEXTORO.UI.Modals = (function() {
      */
     function closeColorModal() {
         isDraggingSv = false;
-        if (colorModal) {
-            colorModal.style.display = 'none';
-        }
+        if (_svDragRaf) { cancelAnimationFrame(_svDragRaf); _svDragRaf = null; }
+        _pendingSvEvent = null;
+        _closeModalEl(colorModal);
         currentColorCallback = null;
         currentColorTargetInput = null;
     }
@@ -916,7 +1000,7 @@ TEXTORO.UI.Modals = (function() {
         currentInputCallback = options.onOK || options.onConfirm || null;
         currentInputAllowEmpty = !!options.allowEmpty;
         
-        inputModal.style.display = 'flex';
+        _openModalEl(inputModal);
         if (input) {
             input.focus();
             if (typeof input.select === 'function') input.select();
@@ -927,9 +1011,7 @@ TEXTORO.UI.Modals = (function() {
      * إغلاق نافذة الإدخال
      */
     function closeInputModal() {
-        if (inputModal) {
-            inputModal.style.display = 'none';
-        }
+        _closeModalEl(inputModal);
         currentInputCallback = null;
         currentInputAllowEmpty = false;
     }
@@ -968,11 +1050,12 @@ TEXTORO.UI.Modals = (function() {
         
         currentConfirmCallback = options.onConfirm || null;
         
-        confirmModal.style.display = 'flex';
-        var confirmOkFocus = document.getElementById('btnConfirmOK');
-        if (confirmOkFocus) {
+        _openModalEl(confirmModal);
+        // Focus safe Cancel button by default so accidental Enter never triggers destructive Delete
+        var confirmSafeFocus = document.getElementById('btnConfirmCancel') || document.getElementById('btnConfirmOK');
+        if (confirmSafeFocus) {
             setTimeout(function() {
-                try { confirmOkFocus.focus(); } catch(_eCF) {}
+                try { confirmSafeFocus.focus(); } catch(_eCF) {}
             }, 20);
         }
     }
@@ -981,9 +1064,7 @@ TEXTORO.UI.Modals = (function() {
      * إغلاق نافذة التأكيد
      */
     function closeConfirmModal() {
-        if (confirmModal) {
-            confirmModal.style.display = 'none';
-        }
+        _closeModalEl(confirmModal);
         currentConfirmCallback = null;
     }
     
@@ -1003,6 +1084,7 @@ TEXTORO.UI.Modals = (function() {
     function initPresetSaveModal() {
         presetSaveModal = document.getElementById('presetSaveModal');
         if (!presetSaveModal) return;
+        _bindModalA11y(presetSaveModal, closePresetSaveModal);
 
         var okBtn = document.getElementById('btnPresetSaveOK');
         var cancelBtn = document.getElementById('btnPresetSaveCancel');
@@ -1260,7 +1342,7 @@ TEXTORO.UI.Modals = (function() {
 
         updatePresetSaveCategory();
 
-        presetSaveModal.style.display = 'flex';
+        _openModalEl(presetSaveModal);
         if (nameInput) {
             setTimeout(function() {
                 nameInput.focus();
@@ -1329,7 +1411,13 @@ TEXTORO.UI.Modals = (function() {
         if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.stopAnimations === 'function') {
             TEXTORO.Panels.Presets.stopAnimations();
         }
-        if (presetSaveModal) presetSaveModal.style.display = 'none';
+        var hostEl = document.getElementById('presetSavePreviewWrap');
+        if (hostEl) {
+            hostEl.onmouseenter = null;
+            hostEl.onmouseleave = null;
+            hostEl.textContent = '';
+        }
+        _closeModalEl(presetSaveModal);
         currentPresetSaveCallback = null;
         presetSaveData = null;
     }

@@ -874,12 +874,12 @@ function applyMotionPreset(optsJSON) {
         
         // Check if using JSON preset (by fileName)
         if (opts.fileName) {
-            // البحث في الفئة المحددة
-            var result = safeJSONParse(loadPresets(JSON.stringify({ category: category })), null);
-            if (result && result.success && result.data && result.data.presets) {
-                for (var i = 0; i < result.data.presets.length; i++) {
-                    if (result.data.presets[i].fileName === opts.fileName) {
-                        preset = result.data.presets[i];
+            // البحث في الفئة المحددة (بدون تسلسل JSON مزدوج)
+            var listData = (typeof _loadPresetsData === "function") ? _loadPresetsData(category, false) : null;
+            if (listData && listData.presets) {
+                for (var i = 0; i < listData.presets.length; i++) {
+                    if (listData.presets[i].fileName === opts.fileName) {
+                        preset = listData.presets[i];
                         break;
                     }
                 }
@@ -887,20 +887,20 @@ function applyMotionPreset(optsJSON) {
             
             // إذا لم نجد في motion-full، نبحث في motion
             if (!preset && category === 'motion-full') {
-                result = safeJSONParse(loadPresets(JSON.stringify({ category: 'motion' })), null);
-                if (result && result.success && result.data && result.data.presets) {
-                    for (var j = 0; j < result.data.presets.length; j++) {
-                        if (result.data.presets[j].fileName === opts.fileName) {
-                            preset = result.data.presets[j];
+                listData = (typeof _loadPresetsData === "function") ? _loadPresetsData('motion', false) : null;
+                if (listData && listData.presets) {
+                    for (var j = 0; j < listData.presets.length; j++) {
+                        if (listData.presets[j].fileName === opts.fileName) {
+                            preset = listData.presets[j];
                             break;
                         }
                     }
                 }
             }
-        } else if (opts.id && typeof getPreset === "function") {
-            var idRes = safeJSONParse(getPreset(JSON.stringify({ category: category, id: opts.id })), null);
-            if (idRes && idRes.success && idRes.data) {
-                preset = idRes.data;
+        } else if (opts.id && typeof _getPresetData === "function") {
+            var idRes = _getPresetData(category, opts.id);
+            if (idRes && idRes.preset) {
+                preset = idRes.preset;
             }
         } else if (opts.presetIndex !== undefined) {
             // Legacy: use index from MOTION_PRESETS array
@@ -1099,10 +1099,10 @@ function getMotionPresets() {
     try {
         var presets = [];
         
-        var result = safeJSONParse(loadPresets(JSON.stringify({ category: 'motion' })), null);
-        if (result && result.success && result.data && result.data.presets && result.data.presets.length > 0) {
-            for (var i = 0; i < result.data.presets.length; i++) {
-                var p = result.data.presets[i];
+        var listM = (typeof _loadPresetsData === "function") ? _loadPresetsData('motion', false) : null;
+        if (listM && listM.presets && listM.presets.length > 0) {
+            for (var i = 0; i < listM.presets.length; i++) {
+                var p = listM.presets[i];
                 presets.push({
                     name: p.name,
                     icon: p.icon || "🎬",
@@ -1229,30 +1229,30 @@ function applyMotionPresetMulti(optsJSON) {
         
         // Check if using JSON preset (by fileName)
         if (opts.fileName) {
-            var result = safeJSONParse(loadPresets(JSON.stringify({ category: catMulti })), null);
-            if (result && result.success && result.data && result.data.presets) {
-                for (var i = 0; i < result.data.presets.length; i++) {
-                    if (result.data.presets[i].fileName === opts.fileName) {
-                        preset = result.data.presets[i];
+            var listMulti = (typeof _loadPresetsData === "function") ? _loadPresetsData(catMulti, false) : null;
+            if (listMulti && listMulti.presets) {
+                for (var i = 0; i < listMulti.presets.length; i++) {
+                    if (listMulti.presets[i].fileName === opts.fileName) {
+                        preset = listMulti.presets[i];
                         break;
                     }
                 }
             }
             if (!preset && catMulti !== 'motion') {
-                result = safeJSONParse(loadPresets(JSON.stringify({ category: 'motion' })), null);
-                if (result && result.success && result.data && result.data.presets) {
-                    for (var j = 0; j < result.data.presets.length; j++) {
-                        if (result.data.presets[j].fileName === opts.fileName) {
-                            preset = result.data.presets[j];
+                listMulti = (typeof _loadPresetsData === "function") ? _loadPresetsData('motion', false) : null;
+                if (listMulti && listMulti.presets) {
+                    for (var j = 0; j < listMulti.presets.length; j++) {
+                        if (listMulti.presets[j].fileName === opts.fileName) {
+                            preset = listMulti.presets[j];
                             break;
                         }
                     }
                 }
             }
-        } else if (opts.id && typeof getPreset === "function") {
-            var idRes = safeJSONParse(getPreset(JSON.stringify({ category: catMulti, id: opts.id })), null);
-            if (idRes && idRes.success && idRes.data) {
-                preset = idRes.data;
+        } else if (opts.id && typeof _getPresetData === "function") {
+            var idRes = _getPresetData(catMulti, opts.id);
+            if (idRes && idRes.preset) {
+                preset = idRes.preset;
             }
         } else if (opts.presetIndex !== undefined) {
             // Legacy: use index from MOTION_PRESETS array

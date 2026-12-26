@@ -38,13 +38,19 @@ const vJsx = cfgJsx.match(/VERSION:\s*"([^"]+)"/);
 if (!vJsx) errors.push('Config.jsx: VERSION not found');
 else versions['Config.jsx'] = vJsx[1];
 
-// 4. index.html cache busters (only OUR js/ scripts - skip vendor assets) + visible labels
+// 4. index.html cache busters (our js/, css/style.css, host/expressions/shared/easing.js) + visible labels
 const html = read('index.html');
-const busters = [...html.matchAll(/src="js\/[^"]*\?v=([\d.]+)"/g)].map(m => m[1]);
+const busters = [...html.matchAll(/(?:src|href)="(?:js\/[^"]*|css\/style\.css|host\/expressions\/shared\/easing\.js)\?v=([\d.]+)"/g)].map(m => m[1]);
 const uniqBusters = [...new Set(busters)];
-if (busters.length === 0) errors.push('index.html: no cache-busters found (expected ?v= on js/ scripts)');
+if (busters.length === 0) errors.push('index.html: no cache-busters found (expected ?v= on local scripts/css)');
 else if (uniqBusters.length > 1) errors.push(`index.html: mixed cache-busters [${uniqBusters.join(', ')}]`);
 if (uniqBusters.length === 1) versions['cache-buster'] = uniqBusters[0];
+const cssBuster = html.match(/href="css\/style\.css\?v=([\d.]+)"/);
+if (!cssBuster) errors.push('index.html: css/style.css?v= cache-buster missing');
+else versions['index.css-buster'] = cssBuster[1];
+const easingBuster = html.match(/src="host\/expressions\/shared\/easing\.js\?v=([\d.]+)"/);
+if (!easingBuster) errors.push('index.html: host/expressions/shared/easing.js?v= cache-buster missing');
+else versions['index.easing-buster'] = easingBuster[1];
 const badge = html.match(/id="verBadge"[^>]*>v([^<]+)</);
 if (badge) versions['verBadge'] = badge[1];
 
@@ -57,6 +63,37 @@ if (vHostIdx) versions['host.index'] = vHostIdx[1];
 const mainEntry = read(path.join('js', 'main-entry.js'));
 const vMainEntry = mainEntry.match(/@version\s+([\d\.]+)/);
 if (vMainEntry) versions['main-entry.js'] = vMainEntry[1];
+
+// 7. Additional SSOT version sources (Controller Registry, HostBridge, Build tools, README badges)
+try {
+    const regJson = JSON.parse(read(path.join('config', 'controllers', '_registry.json')));
+    if (regJson && regJson.version) versions['controllers._registry'] = String(regJson.version);
+    else errors.push('config/controllers/_registry.json: version not found');
+} catch (eReg) {
+    errors.push('config/controllers/_registry.json: invalid JSON (' + eReg.message + ')');
+}
+const hbJs = read(path.join('js', 'core', 'HostBridge.js'));
+const vHb = hbJs.match(/bridgeBuild\s*=\s*['"]([\d.]+)['"]/);
+if (!vHb) errors.push('js/core/HostBridge.js: bridgeBuild version not found');
+else versions['HostBridge.js'] = vHb[1];
+
+const buildCssJs = read(path.join('tools', 'build-css.js'));
+const vBuildCss = buildCssJs.match(/@version\s+([\d.]+)/);
+if (vBuildCss) versions['tools/build-css.js'] = vBuildCss[1];
+
+const genContractsJs = read(path.join('tools', 'gen-contracts.js'));
+const vGenContracts = genContractsJs.match(/@version\s+([\d.]+)/);
+if (vGenContracts) versions['tools/gen-contracts.js'] = vGenContracts[1];
+
+const readmeEn = read('README.md');
+const vReadmeEn = readmeEn.match(/badge\/Version-([\d.]+)-/);
+if (!vReadmeEn) errors.push('README.md: Version badge not found');
+else versions['README.md'] = vReadmeEn[1];
+
+const readmeAr = read('README.ar.md');
+const vReadmeAr = readmeAr.match(/badge\/[^/\s]+-([\d.]+)-10b981/);
+if (!vReadmeAr) errors.push('README.ar.md: Version badge not found');
+else versions['README.ar.md'] = vReadmeAr[1];
 
 // 4b. CONFIG_MODULE_VERSION must equal CONFIG.VERSION (internal drift)
 const cfgModuleVer = cfgJsx.match(/CONFIG_MODULE_VERSION\s*=\s*"([^"]+)"/);

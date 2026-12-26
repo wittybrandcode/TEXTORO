@@ -31,9 +31,12 @@ function scanDir(dir) {
 
 scanDir(path.join(root, 'js'));
 
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const missingInCss = [];
 jsClasses.forEach(c => {
-    if (!compiledCss.includes('.' + c)) {
+    if (c.endsWith('-')) return;
+    const boundaryRe = new RegExp('\\.' + escRe(c) + '(?![A-Za-z0-9_-])');
+    if (!boundaryRe.test(compiledCss)) {
         missingInCss.push(c);
     }
 });

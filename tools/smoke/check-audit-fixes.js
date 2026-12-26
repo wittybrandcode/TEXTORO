@@ -297,7 +297,7 @@ assert(blurRangeStartExpr.includes('.replace(/[\\r\\n\\u0003]/g, "")') && blurRa
 // 5. InspectorManager recovery & safety checks
 assert(inspMgr.includes('_createCursorAnimator(aBlink)'), 'InspectorManager recreates Cursor Blink animator when cursor is re-enabled after Blur');
 assert(inspMgr.includes('setOriginalText(layer, tw.customText)'), 'InspectorManager syncs Layer Comment via setOriginalText when customText updates');
-assert(inspMgr.includes('var GAP = 0.04;'), 'InspectorManager._updateTypewriterTimingMarkers enforces GAP separation');
+assert(inspMgr.includes('txGetCompFrameStep('), 'InspectorManager._updateTypewriterTimingMarkers enforces comp-frame GAP separation');
 
 // 6. Arabic / RTL text creation & stale synced txtInput guard
 const twPanel = readText('js/panels/TypewriterPanel.js');

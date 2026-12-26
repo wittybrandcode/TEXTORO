@@ -15,33 +15,43 @@ var LAYEROPERATIONS_MODULE_LOADED = true;
 // LAYER OPERATIONS - عمليات على الطبقات
 // ═══════════════════════════════════════════════════════════════════
 
-function _collectLinkedBoxIndices(comp, selectedLayers) {
+function _collectLinkedBoxIndices(comp, selectedLayers, boxMap) {
     var linkedMap = {};
-    if (!comp || !selectedLayers || typeof parseLayerName !== "function" || typeof findBoxLayerById !== "function") {
+    if (!comp || !selectedLayers) {
         return linkedMap;
     }
+    var bMap = boxMap || ((typeof buildBoxLayerMap === "function") ? buildBoxLayerMap(comp) : null);
     for (var i = 0; i < selectedLayers.length; i++) {
         var ly = selectedLayers[i];
         if (!ly || ly.locked) continue;
         try {
-            var parsed = parseLayerName(ly.name);
-            if (parsed && parsed.isTextoro && parsed.hasB) {
-                var bx = findBoxLayerById(comp, parsed.baseId);
-                if (bx) linkedMap[bx.index] = true;
+            var bx = bMap ? bMap.getForLayer(ly) : null;
+            if (!bx && typeof _findAssociatedBoxLayer === "function") {
+                bx = _findAssociatedBoxLayer(ly, comp);
             }
+            if (!bx && typeof parseLayerName === "function" && typeof findBoxLayerById === "function") {
+                var parsed = parseLayerName(ly.name);
+                if (parsed && parsed.isTextoro && parsed.hasB) bx = findBoxLayerById(comp, parsed.baseId);
+            }
+            if (bx) linkedMap[bx.index] = true;
         } catch(_eCollect) {}
     }
     return linkedMap;
 }
 
-function _syncLinkedBoxStartTime(comp, textLayer, targetStartTime) {
-    if (!comp || !textLayer || typeof parseLayerName !== "function" || typeof findBoxLayerById !== "function") return;
+function _syncLinkedBoxStartTime(comp, textLayer, targetStartTime, boxMap) {
+    if (!comp || !textLayer) return;
     var boxLayer = null;
     var wasLocked = false;
     try {
-        var parsed = parseLayerName(textLayer.name);
-        if (!parsed || !parsed.isTextoro || !parsed.hasB) return;
-        boxLayer = findBoxLayerById(comp, parsed.baseId);
+        if (boxMap) boxLayer = boxMap.getForLayer(textLayer);
+        if (!boxLayer && typeof _findAssociatedBoxLayer === "function") {
+            boxLayer = _findAssociatedBoxLayer(textLayer, comp);
+        }
+        if (!boxLayer && typeof parseLayerName === "function" && typeof findBoxLayerById === "function") {
+            var parsed = parseLayerName(textLayer.name);
+            if (parsed && parsed.isTextoro && parsed.hasB) boxLayer = findBoxLayerById(comp, parsed.baseId);
+        }
         if (!boxLayer) return;
         wasLocked = boxLayer.locked;
         if (wasLocked) boxLayer.locked = false;
@@ -75,13 +85,14 @@ function offsetSelectedLayers(optsJSON) {
         app.beginUndoGroup("TEXTORO - Offset Layers");
         undoStarted = true;
 
-        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers);
+        var boxMapOff = (typeof buildBoxLayerMap === "function") ? buildBoxLayerMap(comp) : null;
+        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers, boxMapOff);
         var count = 0;
         for (var i = 0; i < selectedLayers.length; i++) {
             var layer = selectedLayers[i];
             if (layer.locked || linkedBoxMap.hasOwnProperty(String(layer.index))) continue;
             var newStart = layer.startTime + offset;
-            _syncLinkedBoxStartTime(comp, layer, newStart);
+            _syncLinkedBoxStartTime(comp, layer, newStart, boxMapOff);
             layer.startTime = newStart;
             count++;
         }
@@ -118,7 +129,8 @@ function staggerSelectedLayers(optsJSON) {
         if (selectedLayers.length === 0) return error("Select layers first");
         
         // نسخ الطبقات لمصفوفة
-        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers);
+        var boxMapStag = (typeof buildBoxLayerMap === "function") ? buildBoxLayerMap(comp) : null;
+        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers, boxMapStag);
         var layers = [];
         for (var i = 0; i < selectedLayers.length; i++) {
             if (linkedBoxMap.hasOwnProperty(String(selectedLayers[i].index))) continue;
@@ -155,7 +167,7 @@ function staggerSelectedLayers(optsJSON) {
             var targetLayer = layers[i].layer;
             if (targetLayer.locked) continue;
             var stagStart = baseTime + (delay * step);
-            _syncLinkedBoxStartTime(comp, targetLayer, stagStart);
+            _syncLinkedBoxStartTime(comp, targetLayer, stagStart, boxMapStag);
             targetLayer.startTime = stagStart;
             step++;
         }
@@ -192,11 +204,12 @@ function alignSelectedLayers(optsJSON) {
         app.beginUndoGroup("TEXTORO - Align Layers");
         undoStarted = true;
 
-        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers);
+        var boxMapAln = (typeof buildBoxLayerMap === "function") ? buildBoxLayerMap(comp) : null;
+        var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers, boxMapAln);
         var count = 0;
         for (var i = 0; i < selectedLayers.length; i++) {
             if (selectedLayers[i].locked || linkedBoxMap.hasOwnProperty(String(selectedLayers[i].index))) continue;
-            _syncLinkedBoxStartTime(comp, selectedLayers[i], targetTime);
+            _syncLinkedBoxStartTime(comp, selectedLayers[i], targetTime, boxMapAln);
             selectedLayers[i].startTime = targetTime;
             count++;
         }
@@ -773,6 +786,58 @@ function getSelectionInfo() {
         });
         
     } catch(e) {
+        return error(e.toString());
+    }
+}
+
+/**
+ * لقطة موحدة لحالة مساحة العمل في نداء IPC واحد (Comp + Selection + Text Layer Count)
+ */
+function getWorkspaceSnapshot() {
+    try {
+        var comp = getActiveComp();
+        if (!comp) {
+            return success("", {
+                hasComp: false,
+                comp: null,
+                selection: { hasComp: false, selectedCount: 0, textLayerCount: 0, textLayers: [] },
+                multiTextCount: 0
+            });
+        }
+
+        var sel = comp.selectedLayers;
+        var resolvedTextLayers = getSelectedTextLayers(comp);
+        var textLayers = [];
+        for (var i = 0; i < resolvedTextLayers.length; i++) {
+            textLayers.push({
+                index: resolvedTextLayers[i].index,
+                name: resolvedTextLayers[i].name
+            });
+        }
+        var compId = 0;
+        try { compId = comp.id || 0; } catch (_eCID) {}
+
+        return success("", {
+            hasComp: true,
+            comp: {
+                id: compId,
+                name: comp.name,
+                fps: comp.frameRate,
+                frameDuration: comp.frameDuration,
+                duration: comp.duration,
+                width: comp.width,
+                height: comp.height
+            },
+            selection: {
+                hasComp: true,
+                compName: comp.name,
+                selectedCount: sel.length,
+                textLayerCount: textLayers.length,
+                textLayers: textLayers
+            },
+            multiTextCount: textLayers.length
+        });
+    } catch (e) {
         return error(e.toString());
     }
 }

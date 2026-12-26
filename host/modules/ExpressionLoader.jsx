@@ -33,13 +33,17 @@ var EXPR_CACHE_LIMIT = 50;
  * يستخدم getExtensionPath() من Utilities.jsx للكشف الديناميكي
  * @returns {string} - المسار الكامل
  */
+var _exprPathCache = null;
+
 function getExpressionsPath() {
+    if (_exprPathCache) return _exprPathCache;
     // Method 1: Use dynamic path detection from Utilities
     var basePath = getExtensionPath();
     if (basePath) {
         var testPath = basePath + "host/expressions/";
         var testFolder = new Folder(testPath);
         if (testFolder.exists) {
+            _exprPathCache = testPath;
             return testPath;
         }
     }
@@ -54,6 +58,7 @@ function getExpressionsPath() {
             var testPath2 = holderFolder.fsName.replace(/\\/g, "/") + "/expressions/";
             var testFolder2 = new Folder(testPath2);
             if (testFolder2.exists) {
+                _exprPathCache = testPath2;
                 return testPath2;
             }
         }
@@ -71,7 +76,7 @@ function getExpressionsPath() {
         ];
         for (var i = 0; i < winPaths.length; i++) {
             var folder = new Folder(winPaths[i]);
-            if (folder.exists) return winPaths[i];
+            if (folder.exists) { _exprPathCache = winPaths[i]; return winPaths[i]; }
         }
         return winPaths[0];
     } else {
@@ -81,7 +86,7 @@ function getExpressionsPath() {
         ];
         for (var j = 0; j < macPaths.length; j++) {
             var folder = new Folder(macPaths[j]);
-            if (folder.exists) return macPaths[j];
+            if (folder.exists) { _exprPathCache = macPaths[j]; return macPaths[j]; }
         }
         return macPaths[0];
     }
@@ -217,6 +222,9 @@ function loadExpression(category, name, version) {
             if (exprFile.open("r")) {
                 var content = exprFile.read();
                 exprFile.close();
+                if (typeof _minifyExpression === "function") {
+                    content = _minifyExpression(content);
+                }
 
                 _debugLog("[TEXTORO] File loaded, length: " + content.length);
 
@@ -316,21 +324,23 @@ function buildBlurAmountExpr() {
 }
 
 function buildBlurRangeAmountExpr() {
-    return 'var b = 0; try { b = effect("Type Blur")(1).value; } catch(e) { b = 0; }; ' +
+    return 'var b = 0; try { b = effect("Type Blur")(1).value; } catch(e) { b = 0; } ' +
         'if (b <= 0) { 0; } else { ' +
-        'var auto = 1; try { auto = effect("TW Auto")(1).value; } catch(e) { auto = 1; }; ' +
-        'var blurOut = 1; try { blurOut = effect("Blur Out")(1).value; } catch(e) { blurOut = 1; }; ' +
+        'var cb = -1; try { var _ab = text.animator("Type Blur").property.blur; if (_ab && _ab.length >= 1) cb = _ab[0]; } catch(_eC) { cb = -1; } ' +
+        'if (cb >= 0) { cb > 0 ? 100 : 0; } else { ' +
+        'var auto = 1; try { auto = effect("TW Auto")(1).value; } catch(e) { auto = 1; } ' +
+        'var blurOut = 1; try { blurOut = effect("Blur Out")(1).value; } catch(e) { blurOut = 1; } ' +
         'if (auto == 1) { ' +
         'var inStart = 0, inEnd = 0, outStart = 0, outEnd = 0; var hasInStart = false, hasInEnd = false, hasOutStart = false, hasOutEnd = false; var m = thisLayer.marker; ' +
-        'if (m && m.numKeys > 0) { for (var i = 1; i <= m.numKeys; i++) { var c = m.key(i).comment; var mt = m.key(i).time - inPoint; if (c == "IN_START") { inStart = mt; hasInStart = true; } else if (c == "IN_END") { inEnd = mt; hasInEnd = true; } else if (c == "OUT_START") { outStart = mt; hasOutStart = true; } else if (c == "OUT_END") { outEnd = mt; hasOutEnd = true; } } }; ' +
+        'if (m && m.numKeys > 0) { for (var i = 1; i <= m.numKeys; i++) { var c = m.key(i).comment; var mt = m.key(i).time - inPoint; if (c == "IN_START") { inStart = mt; hasInStart = true; } else if (c == "IN_END") { inEnd = mt; hasInEnd = true; } else if (c == "OUT_START") { outStart = mt; hasOutStart = true; } else if (c == "OUT_END") { outEnd = mt; hasOutEnd = true; } } } ' +
         'if (!hasInStart && hasInEnd && inEnd > 0) { inStart = 0; hasInStart = true; } var curT = time - inPoint; ' +
         'var effInS = hasInStart ? inStart : 0; var effInE = (hasInEnd && inEnd > effInS) ? inEnd : (effInS + 2); ' +
         'var effOutE = (hasOutStart && hasOutEnd && outEnd > outStart) ? outEnd : (hasOutStart ? (outStart + 2) : -1); ' +
         'var inActive = (curT >= effInS && curT < effInE); ' +
         'var outActive = (blurOut == 1 && hasOutStart && effOutE > outStart && curT >= outStart && curT < effOutE); ' +
         '(inActive || outActive) ? 100 : 0; ' +
-        '} else { var p = 0; try { p = effect("TW Progress")(1).value; } catch(e) { p = 0; }; (p > 0 && p < 100) ? 100 : 0; } ' +
-        '};';
+        '} else { var p = 0; try { p = effect("TW Progress")(1).value; } catch(e) { p = 0; } (p > 0 && p < 100) ? 100 : 0; } ' +
+        '} }';
 }
 
 function buildCursorBlinkExpr() {
@@ -396,7 +406,7 @@ function _buildHideWhenEmptyExpr(opacityControl, strokeRun) {
     var expr = loadExpression("box", "hideWhenEmpty");
     expr = expr.replace("{{OPACITY_CONTROL}}", opacityControl);
     var _srPrefix =
-        'var _srcS=null;try{if(parent!=null&&parent.name!="")_srcS=parent;}catch(_eP){}' +
+        'var _srcS=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);' +
         'if(!_srcS){try{var _ttS=effect("Target Text")(1);if(_ttS&&!_ttS.name&&_ttS.value)_ttS=_ttS.value;if(_ttS!=null&&_ttS.name!="")_srcS=_ttS;}catch(_eT){}}' +
         'var _sT=1,_sR=1,_sB=1,_sL=1;' +
         'if(_srcS){' +

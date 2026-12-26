@@ -25,7 +25,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 | `host/expressions/` | Versioned AE expressions (`box`, `typewriter`, `cursor`, `motion`, `shared`) | **Strict ES3 + Dual Engine (`javascript-1.0` & `extendscript`)** with `0` expression errors. |
 | `js/` | CEP panel logic (`core`, `state`, `time`, `panels`, `operations`, `ui`, `legacy`) | Safe DOM construction (`textContent`, never untrusted `innerHTML`); use `HostBridge.run`. |
 | `tools/` | Build, smoke QA (`tools/smoke/`), AE harness (`tools/ae-harness/`) | Never shipped in `dist/TEXTORO/`. |
-| `.agents/` | Guardian hooks & skills | Never shipped in `dist/TEXTORO/`. |
+| `.agents/` / `.githooks/` | Guardian hooks, skills & local pre-commit hook | Never shipped in `dist/TEXTORO/`. |
 
 ---
 
@@ -42,6 +42,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
   - `"ADBE Text Range Amount"` → USE `"ADBE Text Selector Max Amount"`.
   - `thisLayer.threeDLayer` inside AE expressions → USE `(value.length > 2)`.
   - `content("Rect")` → USE `content("Box").content("Fill").content("Path")`.
+  - `setMotionGraphicsTemplateControllerName` → USE `setMotionGraphicsControllerName`.
 - Always enforce `ComposerEngine.UNIVERSAL_TYPE_ENGINE` (`10413`) for Arabic / RTL text.
 - **AE Universal Type Engine RTL Anchor & Cursor Truth (verified in AE 25.3.2):**
   - Under `ParagraphDirection.DIRECTION_RIGHT_TO_LEFT` (`10213`), `ParagraphJustification.LEFT_JUSTIFY` (`7413`) means **Logical Start = Visually Right-Aligned** (`r.right ≈ 0`, growing Right → Left); `RIGHT_JUSTIFY` (`7414`) anchors visually Left!

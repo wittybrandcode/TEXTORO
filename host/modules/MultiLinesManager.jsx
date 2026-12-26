@@ -392,6 +392,9 @@ function createBoxMulti(optsJSON) {
             if (opts.lockBoxSize === undefined && hasTW) {
                 layerOpts.lockBoxSize = false;
             }
+            if (layers.length > 1) {
+                layerOpts._preserveSelection = true;
+            }
             
             _removeBox(layer, comp);
             _createBox(layer, comp, layerOpts);

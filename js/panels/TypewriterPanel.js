@@ -20,6 +20,7 @@ TEXTORO.Panels.Typewriter = (function() {
     var _forceDirectionApply = false;
     var _forceFontSizeApply = false;
     var _txtInputFromSync = false;
+    var _manualDirectionLock = false;
 
     function cancelPendingUpdates() {
         if (_updateTimer) {
@@ -96,6 +97,7 @@ TEXTORO.Panels.Typewriter = (function() {
         
         if (btnLTR) {
             btnLTR.addEventListener('click', function() {
+                _manualDirectionLock = true;
                 setDirection('ltr');
                 if (!_isUpdatingFromHost) {
                     _forceDirectionApply = true;
@@ -108,6 +110,7 @@ TEXTORO.Panels.Typewriter = (function() {
         }
         if (btnRTL) {
             btnRTL.addEventListener('click', function() {
+                _manualDirectionLock = true;
                 setDirection('rtl');
                 if (!_isUpdatingFromHost) {
                     _forceDirectionApply = true;
@@ -230,17 +233,20 @@ TEXTORO.Panels.Typewriter = (function() {
                 _txtInputFromSync = false;
 
                 var rawVal = txtInput.value || '';
-                var arabicHits = (rawVal.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g) || []).length;
-                var latinHits = (rawVal.match(/[A-Za-z\u00C0-\u024F\u0370-\u04FF]/g) || []).length;
-                if (arabicHits > 0 && arabicHits >= latinHits) {
-                    txtInput.dir = 'rtl';
-                    if (getDirection() !== 'rtl') {
-                        setDirection('rtl');
-                    }
-                } else if (latinHits > arabicHits) {
-                    txtInput.dir = 'ltr';
-                    if (!_layerSnapshot && getDirection() !== 'ltr') {
-                        setDirection('ltr');
+                if (!rawVal.trim()) _manualDirectionLock = false;
+                if (!_manualDirectionLock) {
+                    var arabicHits = (rawVal.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g) || []).length;
+                    var latinHits = (rawVal.match(/[A-Za-z\u00C0-\u024F\u0370-\u04FF]/g) || []).length;
+                    if (arabicHits > 0 && arabicHits >= latinHits) {
+                        txtInput.dir = 'rtl';
+                        if (getDirection() !== 'rtl') {
+                            setDirection('rtl');
+                        }
+                    } else if (latinHits > arabicHits) {
+                        txtInput.dir = 'ltr';
+                        if (!_layerSnapshot && getDirection() !== 'ltr') {
+                            setDirection('ltr');
+                        }
                     }
                 }
 

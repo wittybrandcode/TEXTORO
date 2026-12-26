@@ -9,7 +9,7 @@
     width: 100% !important;
 }
 
-@media (min-width: 350px) {
+@media (min-width: 410px) {
     .metrics-grid-4 {
         grid-template-columns: repeat(4, 1fr) !important;
     }

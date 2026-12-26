@@ -8,32 +8,59 @@
     'use strict';
     
     /**
+     * مزامنة سطوع واجهة After Effects مع سمة اللوحة
+     */
+    function syncAESkin() {
+        try {
+            var cs = TEXTORO.HostBridge && TEXTORO.HostBridge.getCS ? TEXTORO.HostBridge.getCS() : null;
+            if (!cs) return;
+            var env = cs.getHostEnvironment ? cs.getHostEnvironment() : cs.hostEnvironment;
+            var bg = env && env.appSkinInfo && env.appSkinInfo.panelBackgroundColor && env.appSkinInfo.panelBackgroundColor.color;
+            if (!bg) return;
+            var lum = 0.299 * (bg.red || 0) + 0.587 * (bg.green || 0) + 0.114 * (bg.blue || 0);
+            var skin = 'dark';
+            if (lum < 34) skin = 'darkest';
+            else if (lum < 65) skin = 'dark';
+            else if (lum < 140) skin = 'medium';
+            else skin = 'light';
+            document.documentElement.setAttribute('data-ae-skin', skin);
+        } catch (_eSkin) {}
+    }
+
+    /**
      * تهيئة التطبيق عند تحميل الصفحة
      */
     function initApp() {
         TEXTORO.log('=== TEXTORO Initializing ===');
         
-        // 1. تهيئة HostBridge أولاً
+        // 1. تهيئة HostBridge أولاً ومزامنة سمة After Effects
         TEXTORO.HostBridge.init();
+        syncAESkin();
+        try {
+            var csSkin = TEXTORO.HostBridge.getCS ? TEXTORO.HostBridge.getCS() : null;
+            if (csSkin && typeof csSkin.addEventListener === 'function') {
+                csSkin.addEventListener('com.adobe.csxs.events.ThemeColorChanged', syncAESkin);
+            }
+        } catch (_eSkinEvt) {}
         
-        // 2. تحديث FPS من الكومبوزيشن
-        updateCompFPS();
-        
-        // 3. تهيئة UI Components
+        // 2. تهيئة UI Components + مزامنة حدود المدخلات من عقود المتحكمات (SSOT)
+        if (TEXTORO.Contracts && typeof TEXTORO.Contracts.applyBoundsToDOM === 'function') {
+            TEXTORO.Contracts.applyBoundsToDOM();
+        }
         initUIComponents();
         
-        // 4. تهيئة Panels
+        // 3. تهيئة Panels (التبويبات غير النشطة تُحمَّل كسولاً عند أول زيارة)
         initPanels();
 
-        // 4.5 استعادة التبويب المحفوظ بعد تهيئة جميع اللوحات والمكونات
+        // 3.5 استعادة التبويب المحفوظ بعد تهيئة جميع اللوحات والمكونات
         if (TEXTORO.UI && TEXTORO.UI.TabManager && typeof TEXTORO.UI.TabManager.restoreSavedTab === 'function') {
             TEXTORO.UI.TabManager.restoreSavedTab();
         }
         
-        // 5. تهيئة Event Listeners
+        // 4. تهيئة Event Listeners + حراس الأخطاء العامة
         initEventListeners();
         
-        // 6. بدء مراقبة التحديد
+        // 5. بدء مراقبة التحديد (getWorkspaceSnapshot يزامن FPS وعدد الطبقات في نداء واحد)
         if (TEXTORO.State && TEXTORO.State.SelectionMonitor) {
             TEXTORO.State.SelectionMonitor.start();
             
@@ -84,9 +111,6 @@
                         TEXTORO.Panels.Mogrt.refresh(true);
                     }
                 }
-
-                // Resync FPS when selection changes
-                syncCompFPS(false);
             });
 
             // F-12: مزامنة FPS عند تبديل التبويبات أيضاً
@@ -109,10 +133,7 @@
             }
         }
         
-        // 7. تحميل الإعدادات المحفوظة
-        loadSavedSettings();
-
-        // 8. مزامنة عرض الإصدار من المصدر المركزي
+        // 6. مزامنة عرض الإصدار من المصدر المركزي
         syncVersionLabels();
         
         TEXTORO.log('=== TEXTORO Ready ===');
@@ -312,6 +333,19 @@
     function initEventListeners() {
         // Keyboard shortcuts
         document.addEventListener('keydown', handleKeyboard);
+
+        // Global unhandled error safety net
+        window.addEventListener('error', function(ev) {
+            if (TEXTORO.ErrorHandler && typeof TEXTORO.ErrorHandler.logError === 'function') {
+                TEXTORO.ErrorHandler.logError('Unhandled UI error: ' + (ev && ev.message ? ev.message : 'Unknown'), ev && ev.error);
+            }
+        });
+        window.addEventListener('unhandledrejection', function(ev) {
+            if (TEXTORO.ErrorHandler && typeof TEXTORO.ErrorHandler.logError === 'function') {
+                var reason = ev && ev.reason;
+                TEXTORO.ErrorHandler.logError('Unhandled Promise rejection', reason instanceof Error ? reason : new Error(String(reason || 'Rejected')));
+            }
+        });
     }
 
     /**
@@ -334,18 +368,28 @@
         
         switch(activeTab) {
             case 'type':
-                if (TEXTORO.Panels.Typewriter) {
-                    TEXTORO.Panels.Typewriter.apply();
-                }
+                if (TEXTORO.Panels.Typewriter) TEXTORO.Panels.Typewriter.apply();
                 break;
             case 'box':
-                if (TEXTORO.Panels.Box) {
-                    TEXTORO.Panels.Box.apply();
-                }
+                if (TEXTORO.Panels.Box) TEXTORO.Panels.Box.apply();
                 break;
             case 'motion':
-                if (TEXTORO.Panels.Motion) {
-                    TEXTORO.Panels.Motion.apply();
+                if (TEXTORO.Panels.Motion) TEXTORO.Panels.Motion.apply();
+                break;
+            case 'inspector':
+            case 'soga':
+                if (TEXTORO.Panels.Inspector && typeof TEXTORO.Panels.Inspector.applyChanges === 'function') {
+                    TEXTORO.Panels.Inspector.applyChanges();
+                }
+                break;
+            case 'presets':
+                if (TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.applySelected === 'function') {
+                    TEXTORO.Panels.Presets.applySelected();
+                }
+                break;
+            case 'mogrt':
+                if (TEXTORO.Panels.Mogrt && typeof TEXTORO.Panels.Mogrt.pushToEgp === 'function') {
+                    TEXTORO.Panels.Mogrt.pushToEgp();
                 }
                 break;
             default:
@@ -380,24 +424,52 @@
         }
     }
     
+    var TAB_SHORTCUT_ORDER = ['type', 'box', 'presets', 'inspector', 'markers', 'motion', 'mogrt', 'settings'];
+
     /**
      * معالجة اختصارات لوحة المفاتيح
      */
     function handleKeyboard(e) {
-        // Ctrl+Enter = Apply (معطّل عندما تكون نافذة حوارية مفتوحة)
-        if (e.ctrlKey && e.key === 'Enter') {
-            if (TEXTORO.UI && TEXTORO.UI.Modals && typeof TEXTORO.UI.Modals.isAnyOpen === 'function' && TEXTORO.UI.Modals.isAnyOpen()) {
-                return;
-            }
-            e.preventDefault();
-            handleApply();
-        }
-        
+        var modalOpen = !!(TEXTORO.UI && TEXTORO.UI.Modals && typeof TEXTORO.UI.Modals.isAnyOpen === 'function' && TEXTORO.UI.Modals.isAnyOpen());
+
         // Escape = Close modals
         if (e.key === 'Escape') {
             if (TEXTORO.UI && TEXTORO.UI.Modals) {
                 TEXTORO.UI.Modals.closeAll();
             }
+            return;
+        }
+
+        if (modalOpen) return;
+
+        // Ctrl+1..8 = Switch studio tab
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key >= '1' && e.key <= '8') {
+            var tabIdx = parseInt(e.key, 10) - 1;
+            var targetTab = TAB_SHORTCUT_ORDER[tabIdx];
+            if (targetTab && TEXTORO.UI && TEXTORO.UI.TabManager && typeof TEXTORO.UI.TabManager.switchTo === 'function') {
+                e.preventDefault();
+                TEXTORO.UI.TabManager.switchTo(targetTab);
+            }
+            return;
+        }
+
+        // Ctrl+F on Presets tab = focus preset search
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F')) {
+            if (TEXTORO.UI && TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('presets')) {
+                var searchEl = document.getElementById('presetsSearchInput');
+                if (searchEl) {
+                    e.preventDefault();
+                    searchEl.focus();
+                    searchEl.select();
+                }
+            }
+            return;
+        }
+
+        // Ctrl+Enter = Apply active tab action
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            handleApply();
         }
     }
     

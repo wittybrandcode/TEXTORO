@@ -28,9 +28,13 @@ TEXTORO.UI.TabManager = (function() {
      * @param {string} tabName
      */
     function switchTo(tabName) {
+        // Normalize alias for inspector / soga BEFORE checking background rAF cleanup
+        var canonicalTab = (tabName === 'soga') ? 'inspector' : tabName;
+
         // إخفاء أي تلميح نشط فوراً
-        if (typeof Tooltip !== 'undefined' && Tooltip.hide) Tooltip.hide();
-        if (typeof TEXTORO !== 'undefined' && TEXTORO.UI && TEXTORO.UI.Tooltip && TEXTORO.UI.Tooltip.hide) {
+        if (typeof Tooltip !== 'undefined' && Tooltip.hide) {
+            Tooltip.hide();
+        } else if (typeof TEXTORO !== 'undefined' && TEXTORO.UI && TEXTORO.UI.Tooltip && TEXTORO.UI.Tooltip.hide) {
             TEXTORO.UI.Tooltip.hide();
         }
 
@@ -50,13 +54,10 @@ TEXTORO.UI.TabManager = (function() {
         document.querySelectorAll('.panel').forEach(function(p) {
             p.classList.remove('active');
         });
-        
-        // Normalize alias for inspector / soga
-        var canonicalTab = (tabName === 'soga') ? 'inspector' : tabName;
 
         // إظهار التبويب المطلوب
         var tab = document.querySelector('.tab[data-tab="' + canonicalTab + '"]') || document.querySelector('.tab[data-tab="' + tabName + '"]');
-        var panel = document.getElementById('panel-' + canonicalTab) || document.getElementById('panel-' + tabName) || document.getElementById('panel-inspector') || document.getElementById('panel-soga');
+        var panel = document.getElementById('panel-' + canonicalTab) || document.getElementById('panel-' + tabName);
         
         if (tab) {
             tab.classList.add('active');
@@ -123,18 +124,28 @@ TEXTORO.UI.TabManager = (function() {
                 break;
                 
             case 'presets':
-                // إعادة قياس SVG للصناديق التي رُسمت أثناء إخفاء التبويب
-                if (TEXTORO.Panels && TEXTORO.Panels.Presets && typeof TEXTORO.Panels.Presets.resyncVisibleBoxes === 'function') {
-                    requestAnimationFrame(function() {
-                        TEXTORO.Panels.Presets.resyncVisibleBoxes();
-                    });
+                if (TEXTORO.Panels && TEXTORO.Panels.Presets) {
+                    if (typeof TEXTORO.Panels.Presets.ensureLoaded === 'function') {
+                        TEXTORO.Panels.Presets.ensureLoaded();
+                    }
+                    // إعادة قياس SVG للصناديق التي رُسمت أثناء إخفاء التبويب
+                    if (typeof TEXTORO.Panels.Presets.resyncVisibleBoxes === 'function') {
+                        requestAnimationFrame(function() {
+                            TEXTORO.Panels.Presets.resyncVisibleBoxes();
+                        });
+                    }
                 }
                 break;
                 
             case 'motion':
-                // F-01: تحديث عدد الطبقات المحددة لإظهار خيار Multi-layer
-                if (TEXTORO.Panels && TEXTORO.Panels.Motion && typeof TEXTORO.Panels.Motion.updateLayerCount === 'function') {
-                    TEXTORO.Panels.Motion.updateLayerCount();
+                if (TEXTORO.Panels && TEXTORO.Panels.Motion) {
+                    if (typeof TEXTORO.Panels.Motion.ensureLoaded === 'function') {
+                        TEXTORO.Panels.Motion.ensureLoaded();
+                    }
+                    // F-01: تحديث عدد الطبقات المحددة لإظهار خيار Multi-layer
+                    if (typeof TEXTORO.Panels.Motion.updateLayerCount === 'function') {
+                        TEXTORO.Panels.Motion.updateLayerCount();
+                    }
                 }
                 break;
 
@@ -162,7 +173,9 @@ TEXTORO.UI.TabManager = (function() {
                 
             case 'settings':
                 // تحديث الإعدادات
-                if (typeof refreshSettingsPanel === 'function') {
+                if (TEXTORO.Panels && TEXTORO.Panels.Settings && typeof TEXTORO.Panels.Settings.refresh === 'function') {
+                    TEXTORO.Panels.Settings.refresh();
+                } else if (typeof refreshSettingsPanel === 'function') {
                     refreshSettingsPanel();
                 }
                 break;
@@ -189,10 +202,22 @@ TEXTORO.UI.TabManager = (function() {
      * @param {boolean} [deferSwitch] - تأجيل التبديل حتى انتهاء تهيئة اللوحات
      */
     function init(deferSwitch) {
-        // ربط أحداث النقر
-        document.querySelectorAll('.tab').forEach(function(tab) {
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+        tabs.forEach(function(tab, idx) {
             tab.addEventListener('click', function() {
                 switchTo(this.dataset.tab);
+            });
+            tab.addEventListener('keydown', function(e) {
+                var targetIdx = -1;
+                if (e.key === 'ArrowRight') targetIdx = (idx + 1) % tabs.length;
+                else if (e.key === 'ArrowLeft') targetIdx = (idx - 1 + tabs.length) % tabs.length;
+                else if (e.key === 'Home') targetIdx = 0;
+                else if (e.key === 'End') targetIdx = tabs.length - 1;
+                if (targetIdx !== -1 && tabs[targetIdx]) {
+                    e.preventDefault();
+                    tabs[targetIdx].focus();
+                    switchTo(tabs[targetIdx].dataset.tab);
+                }
             });
         });
         

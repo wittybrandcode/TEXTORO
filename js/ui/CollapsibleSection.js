@@ -82,11 +82,11 @@ TEXTORO.UI.CollapsibleSection = (function() {
             : undefined;
         var isCollapsed = savedState !== undefined ? (savedState === true) : section.defaultCollapsed;
         
-        // تطبيق الحالة الأولية بدون حركة (instant)
+        // تطبيق الحالة الأولية بدون حركة وبدون إعادة كتابة localStorage (0 writes on boot)
         if (isCollapsed) {
-            collapse(config.id, false);
+            collapse(config.id, false, false);
         } else {
-            expand(config.id, false);
+            expand(config.id, false, false);
         }
     }
     
@@ -99,9 +99,9 @@ TEXTORO.UI.CollapsibleSection = (function() {
         if (!section) return;
         
         if (section.header.classList.contains('collapsed')) {
-            expand(id, true);
+            expand(id, true, true);
         } else {
-            collapse(id, true);
+            collapse(id, true, true);
         }
     }
     
@@ -109,10 +109,12 @@ TEXTORO.UI.CollapsibleSection = (function() {
      * توسيع القسم
      * @param {string} id
      * @param {boolean} animate
+     * @param {boolean} [persist=true]
      */
-    function expand(id, animate) {
+    function expand(id, animate, persist) {
         var section = sections[id];
         if (!section) return;
+        var shouldPersist = (persist !== false);
         
         if (section._timer) {
             clearTimeout(section._timer);
@@ -127,54 +129,47 @@ TEXTORO.UI.CollapsibleSection = (function() {
             chevron.style.transform = 'rotate(0deg)';
         }
         
-        // حفظ الحالة
-        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
-            TEXTORO.State.Manager.set('collapsedSections.' + id, false);
-        }
-        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
-            TEXTORO.UI.SubBar.syncExpandAllButtons();
+        if (shouldPersist) {
+            if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
+                TEXTORO.State.Manager.set('collapsedSections.' + id, false);
+            }
+            if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
+                TEXTORO.UI.SubBar.syncExpandAllButtons();
+            }
         }
         
         section.content.classList.remove('collapsed');
         section.content.style.display = '';
-        
+        section.content.style.maxHeight = '';
+        section.content.style.overflow = '';
         if (animate === false) {
-            section.content.style.maxHeight = '';
             section.content.style.opacity = '';
-            section.content.style.overflow = '';
             section.content.style.transition = '';
             return;
         }
-        
-        // توسيع متحرك وسلس
-        section.content.style.overflow = 'hidden';
         section.content.style.opacity = '0';
-        section.content.style.maxHeight = '0';
-        section.content.offsetHeight; // Force reflow
-        
-        var targetHeight = section.content.scrollHeight;
-        section.content.style.transition = 'max-height 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease';
-        section.content.style.maxHeight = targetHeight + 'px';
-        section.content.style.opacity = '1';
-        
-        section._timer = setTimeout(function() {
+        requestAnimationFrame(function() {
             if (!section.header.classList.contains('collapsed')) {
-                section.content.style.maxHeight = '';
-                section.content.style.opacity = '';
-                section.content.style.overflow = '';
-                section.content.style.transition = '';
+                section.content.style.transition = 'opacity 0.14s ease';
+                section.content.style.opacity = '1';
+                section._timer = setTimeout(function() {
+                    section.content.style.opacity = '';
+                    section.content.style.transition = '';
+                }, 160);
             }
-        }, 200);
+        });
     }
     
     /**
-     * طي القسم (إخفاء تام بنسبة 100% يمنع أي تداخل)
+     * طي القسم (إخفاء تام بنسبة 100% بدون Forced Reflow)
      * @param {string} id
      * @param {boolean} animate
+     * @param {boolean} [persist=true]
      */
-    function collapse(id, animate) {
+    function collapse(id, animate, persist) {
         var section = sections[id];
         if (!section) return;
+        var shouldPersist = (persist !== false);
         
         if (section._timer) {
             clearTimeout(section._timer);
@@ -189,41 +184,21 @@ TEXTORO.UI.CollapsibleSection = (function() {
             chevron.style.transform = 'rotate(-90deg)';
         }
         
-        // حفظ الحالة
-        if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
-            TEXTORO.State.Manager.set('collapsedSections.' + id, true);
-        }
-        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
-            TEXTORO.UI.SubBar.syncExpandAllButtons();
-        }
-        
-        if (animate === false) {
-            section.content.classList.add('collapsed');
-            section.content.style.display = 'none';
-            section.content.style.maxHeight = '0';
-            section.content.style.overflow = 'hidden';
-            return;
-        }
-        
-        // طي متحرك وسلس
-        section.content.style.overflow = 'hidden';
-        section.content.style.maxHeight = section.content.scrollHeight + 'px';
-        section.content.offsetHeight; // Force reflow
-        
-        section.content.style.transition = 'max-height 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease';
-        section.content.style.maxHeight = '0';
-        section.content.style.opacity = '0';
-        
-        section._timer = setTimeout(function() {
-            if (section.header.classList.contains('collapsed')) {
-                section.content.classList.add('collapsed');
-                section.content.style.display = 'none';
-                section.content.style.maxHeight = '';
-                section.content.style.opacity = '';
-                section.content.style.overflow = '';
-                section.content.style.transition = '';
+        if (shouldPersist) {
+            if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
+                TEXTORO.State.Manager.set('collapsedSections.' + id, true);
             }
-        }, 190);
+            if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
+                TEXTORO.UI.SubBar.syncExpandAllButtons();
+            }
+        }
+        
+        section.content.classList.add('collapsed');
+        section.content.style.display = 'none';
+        section.content.style.maxHeight = '';
+        section.content.style.opacity = '';
+        section.content.style.overflow = '';
+        section.content.style.transition = '';
     }
     
     /**
@@ -390,13 +365,22 @@ TEXTORO.UI.CollapsibleSection = (function() {
             }
         });
         
+        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
+            TEXTORO.UI.SubBar.syncExpandAllButtons();
+        }
         TEXTORO.log('CollapsibleSections initialized');
     }
     
     function resetAll() {
         Object.keys(sections).forEach(function(id) {
-            expand(id, true);
+            expand(id, false, false);
+            if (TEXTORO.State && TEXTORO.State.Manager && typeof TEXTORO.State.Manager.set === 'function') {
+                TEXTORO.State.Manager.set('collapsedSections.' + id, false);
+            }
         });
+        if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncExpandAllButtons === 'function') {
+            TEXTORO.UI.SubBar.syncExpandAllButtons();
+        }
     }
 
     // Public API

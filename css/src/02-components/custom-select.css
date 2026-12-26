@@ -49,7 +49,8 @@
     min-width: 0 !important;
 }
 
-.custom-select-wrap select {
+.custom-select-wrap select,
+.custom-select-wrap select.sel {
     display: none !important;
 }
 

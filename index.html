@@ -69,7 +69,7 @@
         </div>
         <div class="precision-input-box" style="flex:1;min-width:68px;max-width:98px;" title="Font Size (px) — 0 = Auto (MOGRT-ready)">
             <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-            <input type="number" id="numFontSize" class="ni" value="0" step="2" min="0" max="500" title="Font Size (px)">
+            <input type="number" id="numFontSize" class="ni" value="0" step="2" min="0" max="2000" title="Font Size (px)">
             <span class="unit-tag">px</span>
             <div class="stepper-actions">
                 <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -165,7 +165,7 @@
             </div>
         </div>
         <div class="metrics-grid-2 mt-6">
-            <div class="precision-input-box" title="Cursor Spacing (px)">
+            <div class="precision-input-box" title="Cursor Spacing (spaces)">
                 <span class="p-label" title="Cursor Spacing (spaces)"><i class="ph-bold ph-arrows-horizontal"></i></span>
                 <input type="number" id="numCursorSpacing" class="ni" value="0" step="1" min="0">
                 <span class="unit-tag">sp</span>
@@ -223,7 +223,7 @@
             </div>
             <span class="sv slider-val-badge" id="valRandom">0%</span>
         </div>
-        <div class="studio-slider-row mt-6" title="Kinetic Blur Reveal (0-50px)">
+        <div class="studio-slider-row mt-6" title="Kinetic Blur Reveal (0-100px)">
             <span class="slider-label"><i class="ph-bold ph-drop" style="margin-right:3px;"></i>TYPE BLUR</span>
             <div class="slider-track-wrap">
                 <input type="range" id="rangeTypeBlur" class="sl" value="0" min="0" max="100" step="1">
@@ -733,7 +733,7 @@
         <div class="studio-combo-row" style="gap:5px;">
             <div class="precision-input-box" style="width:82px;" title="Font Size (px)">
                 <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-                <input type="number" id="inspStandaloneFontSize" class="ni" value="60" step="2" min="1" max="500" title="Font Size (px)">
+                <input type="number" id="inspStandaloneFontSize" class="ni" value="60" step="2" min="1" max="2000" title="Font Size (px)">
                 <span class="unit-tag">px</span>
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -800,7 +800,7 @@
         <div class="studio-combo-row mb-6">
             <div class="precision-input-box" style="flex: 1;" title="Font Size (px) — 0 = Layer Default (MOGRT-ready)">
                 <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-                <input type="number" id="inspFontSize" class="ni" value="0" step="2" min="0" max="500">
+                <input type="number" id="inspFontSize" class="ni" value="0" step="2" min="0" max="2000">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -859,7 +859,7 @@
                     <button type="button" class="step-arrow step-down" tabindex="-1" title="Decrease">▼</button>
                 </div>
             </div>
-            <div class="precision-input-box" style="flex: 1;" title="Kinetic Blur Reveal (0-50px)">
+            <div class="precision-input-box" style="flex: 1;" title="Kinetic Blur Reveal (0-100px)">
                 <span class="p-label" title="Type Blur (px)"><i class="ph-bold ph-drop"></i></span>
                 <input type="number" id="inspTypeBlur" class="ni" value="0" step="5" min="0" max="100">
                 <span class="unit-tag">px</span>
@@ -2486,6 +2486,7 @@
             <button type="button" class="btn-s" id="btnClearCache" title="Clear cached data and settings" style="flex:1;height:28px;"><i class="ph-bold ph-trash" style="margin-right:4px;"></i> CLEAR CACHE</button>
             <button type="button" class="btn-s" id="btnReloadPanel" title="Reload the panel interface" style="flex:1;height:28px;"><i class="ph-bold ph-arrow-counter-clockwise" style="margin-right:4px;"></i> RELOAD PANEL</button>
         </div>
+        <button type="button" class="btn-s mt-6" id="btnRepairPresetIndex" title="Scan user preset folder and rebuild _index.json safely with automatic backup" style="width:100%;height:28px;"><i class="ph-bold ph-shield-check" style="margin-right:4px;"></i> REPAIR PRESET INDEX</button>
     </div>
 </div>
 
@@ -2537,7 +2538,7 @@
 <div id="tooltip" class="tt" role="tooltip"></div>
 
 <!-- MODALS -->
-<div class="modal-overlay" id="inputModal" style="display:none">
+<div class="modal-overlay" id="inputModal" role="dialog" aria-modal="true" aria-labelledby="inputModalTitle" style="display:none">
 <div class="modal modal-small">
 <div class="modal-header"><span id="inputModalTitle">Enter Value</span><button class="btn-close" id="btnCloseInput" title="Close dialog"><i class="ph-bold ph-x"></i></button></div>
 <div class="modal-content">
@@ -2551,7 +2552,7 @@
 </div>
 </div>
 
-<div class="modal-overlay" id="confirmModal" style="display:none">
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="display:none">
 <div class="modal modal-small">
 <div class="modal-header"><span id="confirmModalTitle">Confirm</span><button class="btn-close" id="btnCloseConfirm" title="Close dialog"><i class="ph-bold ph-x"></i></button></div>
 <div class="modal-content"><p id="confirmModalMessage" class="confirm-message">Are you sure?</p></div>
@@ -2563,7 +2564,7 @@
 </div>
 
 <!-- SMART PRESET SAVE MODAL -->
-<div class="modal-overlay" id="presetSaveModal" style="display:none">
+<div class="modal-overlay" id="presetSaveModal" role="dialog" aria-modal="true" aria-labelledby="presetSaveModalTitle" style="display:none">
 <div class="modal preset-save-modal">
 <div class="modal-header">
     <span id="presetSaveModalTitle"><i class="ph-bold ph-floppy-disk"></i> SAVE NEW PRESET</span>
@@ -2626,7 +2627,7 @@
 </div>
 
 <!-- STUDIO COLOR MODAL -->
-<div class="modal-overlay" id="colorModal" style="display:none">
+<div class="modal-overlay" id="colorModal" role="dialog" aria-modal="true" aria-labelledby="colorModalTitle" style="display:none">
 <div class="modal color-modal">
     <!-- Modal Header -->
     <div class="modal-header">
@@ -2741,6 +2742,7 @@
 
 <!-- State Modules -->
 <script src="js/state/Defaults.js?v=1.1.0"></script>
+<script src="js/generated/ControllerContracts.js?v=1.1.0"></script>
 <script src="js/state/StateManager.js?v=1.1.0"></script>
 <script src="js/state/SelectionMonitor.js?v=1.1.0"></script>
 

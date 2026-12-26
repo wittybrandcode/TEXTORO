@@ -213,6 +213,7 @@ function getLayerEffectValues() {
         _debugLog("[TEXTORO getLayerEffectValues] Layer: " + layer.name);
         
         var fx = layer.property("ADBE Effect Parade");
+        var fxMap = getEffectControlMap(fx);
         var hasTW = hasTypewriter(layer);
         var hasBX = hasBox(layer, comp);
         var hasMT = typeof hasMotion === "function" ? hasMotion(layer) : false;
@@ -220,32 +221,32 @@ function getLayerEffectValues() {
         _debugLog("[TEXTORO getLayerEffectValues] hasTW=" + hasTW + ", hasBX=" + hasBX + ", hasMT=" + hasMT);
         
         var status = getLayerStatus(layer);
+        var cachedTextDoc = null;
+        try {
+            cachedTextDoc = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
+        } catch(_eTD) {}
         
         var textLayerColor = [1, 1, 1];
         var hasTextColorCtrl = false;
         try {
-            var tcCtrl = findEffectControl(fx, "Text Color");
+            var tcCtrl = fxMap["Text Color"] || null;
             if (tcCtrl) {
                 hasTextColorCtrl = true;
                 var tcVal = tcCtrl.property(1).value;
                 textLayerColor = [tcVal[0], tcVal[1], tcVal[2]];
-            } else {
-                var tDoc = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
-                if (tDoc && tDoc.applyFill !== false && tDoc.fillColor) {
-                    textLayerColor = [tDoc.fillColor[0], tDoc.fillColor[1], tDoc.fillColor[2]];
-                }
+            } else if (cachedTextDoc && cachedTextDoc.applyFill !== false && cachedTextDoc.fillColor) {
+                textLayerColor = [cachedTextDoc.fillColor[0], cachedTextDoc.fillColor[1], cachedTextDoc.fillColor[2]];
             }
         } catch(_eTLC) {}
 
         var textDirection = (typeof getLayerTextDirection === "function") ? getLayerTextDirection(layer) : "ltr";
         var textFontSize = 0;
         try {
-            var fsCtrlRead = findEffectControl(fx, "Font Size");
+            var fsCtrlRead = fxMap["Font Size"] || null;
             if (fsCtrlRead && Number(fsCtrlRead.property(1).value) > 0) {
                 textFontSize = Math.round(Number(fsCtrlRead.property(1).value));
-            } else {
-                var fsDocRead = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
-                if (fsDocRead && fsDocRead.fontSize > 0) textFontSize = Math.round(fsDocRead.fontSize);
+            } else if (cachedTextDoc && cachedTextDoc.fontSize > 0) {
+                textFontSize = Math.round(cachedTextDoc.fontSize);
             }
         } catch(_eTFS) {}
 
@@ -265,11 +266,11 @@ function getLayerEffectValues() {
             motion: null
         };
         
-        if (hasTW) result.typewriter = _readTypewriterValues(fx);
-        if (hasBX) result.box = _readBoxValues(fx);
+        if (hasTW) result.typewriter = _readTypewriterValues(fx, fxMap, cachedTextDoc);
+        if (hasBX) result.box = _readBoxValues(fx, fxMap);
         if (hasMT) {
             _debugLog("[TEXTORO getLayerEffectValues] Reading Motion values...");
-            result.motion = _readMotionValues(fx);
+            result.motion = _readMotionValues(fx, fxMap);
             _debugLog("[TEXTORO getLayerEffectValues] Motion values read successfully");
         }
         
@@ -282,8 +283,9 @@ function getLayerEffectValues() {
     }
 }
 
-function _readTypewriterValues(fx) {
+function _readTypewriterValues(fx, fxMap, cachedDoc) {
     var d = _getDefaultsWithFallback("typewriter");
+    var map = fxMap || getEffectControlMap(fx);
     var layer = null;
     try { layer = fx.propertyGroup(1); } catch(_eGrp) {}
     
@@ -292,7 +294,7 @@ function _readTypewriterValues(fx) {
     var timing = { inStart: 2, inEnd: 3, outStart: 6, outEnd: 7, blinkStart: 1, blinkEnd: 10, noOut: false };
 
     if (layer && layer instanceof TextLayer) {
-        var isLiveRead = _getCheckboxValue(fx, "Live Text", d["Live Text"] !== false);
+        var isLiveRead = _getCheckboxValueFast(map, "Live Text", d["Live Text"] !== false);
         var compRead = null;
         try { compRead = layer.containingComp; } catch(_eCR) {}
         var sampleReadT = compRead ? compRead.time : (layer.inPoint || 0);
@@ -319,9 +321,9 @@ function _readTypewriterValues(fx) {
                 var origFromMarker = (typeof getTextFromMarker === "function") ? getTextFromMarker(markers) : null;
                 if (origFromMarker && origFromMarker.length > 0) {
                     currentText = origFromMarker;
-                } else if (textPropRead) {
+                } else if (cachedDoc || textPropRead) {
                     try {
-                        var doc = textPropRead.value;
+                        var doc = cachedDoc || textPropRead.value;
                         currentText = (typeof txStripCursor === "function") ? txStripCursor(doc.text || "") : (doc.text || "");
                     } catch(_eDoc) {}
                 }
@@ -348,109 +350,122 @@ function _readTypewriterValues(fx) {
         }
     }
 
+    var wmVal = _getCheckboxValueFast(map, "Word Mode", d["Word Mode"]);
+    var tcEff = map["Text Color"] || null;
+    var resolvedTextColor = d["Text Color"] || [1, 1, 1];
+    if (tcEff) {
+        try {
+            var col = tcEff.property(1).value;
+            resolvedTextColor = [col[0], col[1], col[2]];
+        } catch(e) {}
+    } else if (cachedDoc && cachedDoc.applyFill !== false && cachedDoc.fillColor) {
+        resolvedTextColor = [cachedDoc.fillColor[0], cachedDoc.fillColor[1], cachedDoc.fillColor[2]];
+    } else if (layer && layer instanceof TextLayer) {
+        try {
+            var doc2 = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
+            if (doc2 && doc2.applyFill !== false && doc2.fillColor) resolvedTextColor = [doc2.fillColor[0], doc2.fillColor[1], doc2.fillColor[2]];
+        } catch(e2) {}
+    }
+
+    var resolvedFontSize = 0;
+    var fsEff = map["Font Size"] || null;
+    if (fsEff) {
+        try {
+            var fsV = Number(fsEff.property(1).value);
+            if (!isNaN(fsV) && fsV > 0) resolvedFontSize = Math.round(fsV);
+        } catch(_eFsR) {}
+    }
+    if (resolvedFontSize === 0) {
+        if (cachedDoc && cachedDoc.fontSize > 0) {
+            resolvedFontSize = Math.round(cachedDoc.fontSize);
+        } else if (layer && layer instanceof TextLayer) {
+            try {
+                var docFs = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
+                if (docFs && docFs.fontSize > 0) resolvedFontSize = Math.round(docFs.fontSize);
+            } catch(_eFsD) {}
+        }
+    }
+
+    var curColVal = _getColorValueFast(map, "Cursor Color", d["Cursor Color"]);
+    if (curColVal && curColVal.length >= 3) curColVal = [curColVal[0], curColVal[1], curColVal[2]];
+
     return {
         text: currentText,
-        twProgress: _getSliderValue(fx, "TW Progress", d["TW Progress"]),
-        twAuto: _getCheckboxValue(fx, "TW Auto", d["TW Auto"]),
-        twReverse: _getCheckboxValue(fx, "TW Reverse", d["TW Reverse"]),
-        wordMode: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
-        twWordByWord: _getCheckboxValue(fx, "Word Mode", d["Word Mode"]),
-        randomSpeed: _getSliderValue(fx, "Random Speed", d["Random Speed"]),
-        tracking: (findEffectControl(fx, "Tracking") !== null) ? _getSliderValue(fx, "Tracking", 0) : null,
-        lineSpacing: (findEffectControl(fx, "Line Spacing") !== null) ? _getSliderValue(fx, "Line Spacing", 0) : 0,
-        fontSize: (function() {
-            var fsEff = findEffectControl(fx, "Font Size");
-            if (fsEff) {
-                try {
-                    var fsV = Number(fsEff.property(1).value);
-                    if (!isNaN(fsV) && fsV > 0) return Math.round(fsV);
-                } catch(_eFsR) {}
-            }
-            try {
-                if (layer && layer instanceof TextLayer) {
-                    var docFs = layer.property("ADBE Text Properties").property("ADBE Text Document").value;
-                    if (docFs && docFs.fontSize > 0) return Math.round(docFs.fontSize);
-                }
-            } catch(_eFsD) {}
-            return 0;
-        })(),
-        typeBlur: _getSliderValue(fx, "Type Blur", 0),
-        blurOut: _getCheckboxValue(fx, "Blur Out", d["Blur Out"] !== false),
-        showCursor: _getCheckboxValue(fx, "Show Cursor", d["Show Cursor"]),
-        cursorBefore: _getCheckboxValue(fx, "Cursor Before Text", d["Cursor Before Text"]),
-        cursorType: _getSliderValue(fx, "Cursor Type", 0),
+        twProgress: _getSliderValueFast(map, "TW Progress", d["TW Progress"]),
+        twAuto: _getCheckboxValueFast(map, "TW Auto", d["TW Auto"]),
+        twReverse: _getCheckboxValueFast(map, "TW Reverse", d["TW Reverse"]),
+        wordMode: wmVal,
+        twWordByWord: wmVal,
+        randomSpeed: _getSliderValueFast(map, "Random Speed", d["Random Speed"]),
+        tracking: map["Tracking"] ? _getSliderValueFast(map, "Tracking", 0) : null,
+        lineSpacing: map["Line Spacing"] ? _getSliderValueFast(map, "Line Spacing", 0) : 0,
+        fontSize: resolvedFontSize,
+        typeBlur: _getSliderValueFast(map, "Type Blur", 0),
+        blurOut: _getCheckboxValueFast(map, "Blur Out", d["Blur Out"] !== false),
+        showCursor: _getCheckboxValueFast(map, "Show Cursor", d["Show Cursor"]),
+        cursorBefore: _getCheckboxValueFast(map, "Cursor Before Text", d["Cursor Before Text"]),
+        cursorType: _getSliderValueFast(map, "Cursor Type", 0),
         customCursor: customCursor,
-        cursorColor: _getColorValue(fx, "Cursor Color", d["Cursor Color"]),
-        cursorSpacing: _getSliderValue(fx, "Cursor Spacing", d["Cursor Spacing"]),
-        blinkSpeed: _getSliderValue(fx, "Blink Speed", d["Blink Speed"]),
-        blinkInHold: _getCheckboxValue(fx, "Blink In Hold", d["Blink In Hold"]),
-        boxRTL: _getCheckboxValue(fx, "Box RTL", d["Box RTL"]),
-        liveText: _getCheckboxValue(fx, "Live Text", d["Live Text"] !== false),
-        applyTextColor: findEffectControl(fx, "Text Color") !== null,
-        textColor: (function() {
-            var tc = findEffectControl(fx, "Text Color");
-            if (tc) {
-                try {
-                    var col = tc.property(1).value;
-                    return [col[0], col[1], col[2]];
-                } catch(e) {}
-            }
-            try {
-                var lytxt = fx.propertyGroup(1);
-                if (lytxt && lytxt instanceof TextLayer) {
-                    var doc = lytxt.property("ADBE Text Properties").property("ADBE Text Document").value;
-                    if (doc && doc.applyFill !== false && doc.fillColor) return [doc.fillColor[0], doc.fillColor[1], doc.fillColor[2]];
-                }
-            } catch(e2) {}
-            return d["Text Color"] || [1, 1, 1];
-        })(),
-        easingType: _getSliderValue(fx, "Easing Type", d["Easing Type"]),
-        easingStrength: _getSliderValue(fx, "Easing Strength", d["Easing Strength"]),
+        cursorColor: curColVal,
+        cursorSpacing: _getSliderValueFast(map, "Cursor Spacing", d["Cursor Spacing"]),
+        blinkSpeed: _getSliderValueFast(map, "Blink Speed", d["Blink Speed"]),
+        blinkInHold: _getCheckboxValueFast(map, "Blink In Hold", d["Blink In Hold"]),
+        boxRTL: _getCheckboxValueFast(map, "Box RTL", d["Box RTL"]),
+        liveText: _getCheckboxValueFast(map, "Live Text", d["Live Text"] !== false),
+        applyTextColor: tcEff !== null,
+        textColor: resolvedTextColor,
+        easingType: _getSliderValueFast(map, "Easing Type", d["Easing Type"]),
+        easingStrength: _getSliderValueFast(map, "Easing Strength", d["Easing Strength"]),
         timing: timing
     };
 }
 
-function _readBoxValues(fx) {
+function _readBoxValues(fx, fxMap) {
     var d = _getDefaultsWithFallback("box");
-    var has4Corners = findEffectControl(fx, "Corner TL") !== null;
+    var map = fxMap || getEffectControlMap(fx);
+    var has4Corners = !!map["Corner TL"];
+    var stCol = _getColorValueFast(map, "Stroke Color", d["Stroke Color"]);
+    if (stCol && stCol.length >= 3) stCol = [stCol[0], stCol[1], stCol[2]];
+    var flCol = _getColorValueFast(map, "Fill Color", d["Fill Color"]);
+    if (flCol && flCol.length >= 3) flCol = [flCol[0], flCol[1], flCol[2]];
     
     return {
-        paddingLeft: _getSliderValue(fx, "Padding Left", d["Padding Left"]),
-        paddingRight: _getSliderValue(fx, "Padding Right", d["Padding Right"]),
-        paddingTop: _getSliderValue(fx, "Padding Top", d["Padding Top"]),
-        paddingBottom: _getSliderValue(fx, "Padding Bottom", d["Padding Bottom"]),
+        paddingLeft: _getSliderValueFast(map, "Padding Left", d["Padding Left"]),
+        paddingRight: _getSliderValueFast(map, "Padding Right", d["Padding Right"]),
+        paddingTop: _getSliderValueFast(map, "Padding Top", d["Padding Top"]),
+        paddingBottom: _getSliderValueFast(map, "Padding Bottom", d["Padding Bottom"]),
         use4Corners: has4Corners,
-        cornerRadius: has4Corners ? null : _getSliderValue(fx, "Corner Radius", d["Corner Radius"]),
-        cornerTL: has4Corners ? _getSliderValue(fx, "Corner TL", d["Corner TL"]) : null,
-        cornerTR: has4Corners ? _getSliderValue(fx, "Corner TR", d["Corner TR"]) : null,
-        cornerBR: has4Corners ? _getSliderValue(fx, "Corner BR", d["Corner BR"]) : null,
-        cornerBL: has4Corners ? _getSliderValue(fx, "Corner BL", d["Corner BL"]) : null,
-        strokeWidth: _getSliderValue(fx, "Stroke Width", d["Stroke Width"]),
-        strokeOpacity: _getSliderValue(fx, "Stroke Opacity", d["Stroke Opacity"]),
-        strokeColor: _getColorValue(fx, "Stroke Color", d["Stroke Color"]),
-        strokeTop: _getCheckboxValue(fx, "Stroke Top", true),
-        strokeRight: _getCheckboxValue(fx, "Stroke Right", true),
-        strokeBottom: _getCheckboxValue(fx, "Stroke Bottom", true),
-        strokeLeft: _getCheckboxValue(fx, "Stroke Left", true),
-        strokeAlign: Math.round(_getSliderValue(fx, "Stroke Align", 0)),
-        strokeCap: Math.round(_getSliderValue(fx, "Stroke Cap", 1)),
-        strokeJoin: Math.round(_getSliderValue(fx, "Stroke Join", 1)),
-        strokeDash: _getSliderValue(fx, "Stroke Dash", d["Stroke Dash"]),
-        strokeGap: _getSliderValue(fx, "Stroke Gap", d["Stroke Gap"]),
-        boxOpacity: _getSliderValue(fx, "Box Opacity", (d["Box Opacity"] !== undefined ? d["Box Opacity"] : 100)),
-        fillOpacity: _getSliderValue(fx, "Fill Opacity", d["Fill Opacity"]),
-        fillColor: _getColorValue(fx, "Fill Color", d["Fill Color"]),
-        trimStart: _getSliderValue(fx, "Trim Start", d["Trim Start"]),
-        trimEnd: _getSliderValue(fx, "Trim End", d["Trim End"]),
-        trimOffset: _getSliderValue(fx, "Trim Offset", d["Trim Offset"]),
-        pathOffset: _getSliderValue(fx, "Path Offset", d["Path Offset"]),
-        lockBoxSize: _getCheckboxValue(fx, "Lock Box Size", d["Lock Box Size"])
+        cornerRadius: has4Corners ? null : _getSliderValueFast(map, "Corner Radius", d["Corner Radius"]),
+        cornerTL: has4Corners ? _getSliderValueFast(map, "Corner TL", d["Corner TL"]) : null,
+        cornerTR: has4Corners ? _getSliderValueFast(map, "Corner TR", d["Corner TR"]) : null,
+        cornerBR: has4Corners ? _getSliderValueFast(map, "Corner BR", d["Corner BR"]) : null,
+        cornerBL: has4Corners ? _getSliderValueFast(map, "Corner BL", d["Corner BL"]) : null,
+        strokeWidth: _getSliderValueFast(map, "Stroke Width", d["Stroke Width"]),
+        strokeOpacity: _getSliderValueFast(map, "Stroke Opacity", d["Stroke Opacity"]),
+        strokeColor: stCol,
+        strokeTop: _getCheckboxValueFast(map, "Stroke Top", true),
+        strokeRight: _getCheckboxValueFast(map, "Stroke Right", true),
+        strokeBottom: _getCheckboxValueFast(map, "Stroke Bottom", true),
+        strokeLeft: _getCheckboxValueFast(map, "Stroke Left", true),
+        strokeAlign: Math.round(_getSliderValueFast(map, "Stroke Align", 0)),
+        strokeCap: Math.round(_getSliderValueFast(map, "Stroke Cap", 1)),
+        strokeJoin: Math.round(_getSliderValueFast(map, "Stroke Join", 1)),
+        strokeDash: _getSliderValueFast(map, "Stroke Dash", d["Stroke Dash"]),
+        strokeGap: _getSliderValueFast(map, "Stroke Gap", d["Stroke Gap"]),
+        boxOpacity: _getSliderValueFast(map, "Box Opacity", (d["Box Opacity"] !== undefined ? d["Box Opacity"] : 100)),
+        fillOpacity: _getSliderValueFast(map, "Fill Opacity", d["Fill Opacity"]),
+        fillColor: flCol,
+        trimStart: _getSliderValueFast(map, "Trim Start", d["Trim Start"]),
+        trimEnd: _getSliderValueFast(map, "Trim End", d["Trim End"]),
+        trimOffset: _getSliderValueFast(map, "Trim Offset", d["Trim Offset"]),
+        pathOffset: _getSliderValueFast(map, "Path Offset", d["Path Offset"]),
+        lockBoxSize: _getCheckboxValueFast(map, "Lock Box Size", d["Lock Box Size"])
     };
 }
 
-function _readMotionValues(fx) {
+function _readMotionValues(fx, fxMap) {
     var d = _getDefaultsWithFallback("motion");
-    var map = getEffectControlMap(fx);
+    var map = fxMap || getEffectControlMap(fx);
     var syncModeVal = Math.round(_getSliderValueFast(map, "Motion Sync Mode", d["Motion Sync Mode"]));
     var inStartVal = _getSliderValueFast(map, "Motion In Start", d["Motion In Start"]);
     var inEndVal = _getSliderValueFast(map, "Motion In End", d["Motion In End"]);
@@ -591,11 +606,10 @@ function _updateTypewriterTimingMarkers(layer, tw) {
     var markers = layer.property("ADBE Marker");
     if (!markers) return;
     var inPoint = layer.inPoint;
-    var GAP = 0.04;
-    if (typeof txGetCompFrameStep === "function" && layer.containingComp) {
-        var compStep = txGetCompFrameStep(layer.containingComp);
-        if (isFinite(compStep) && compStep > GAP) GAP = compStep;
-    }
+    var GAP = (typeof txGetCompFrameStep === "function" && layer.containingComp)
+        ? txGetCompFrameStep(layer.containingComp)
+        : (1 / 24);
+    if (!isFinite(GAP) || GAP <= 0) GAP = 1 / 24;
 
     var existingTW = (typeof txReadLayerMarkers === "function") ? txReadLayerMarkers(layer, "") : null;
     var hasBlinkS = (tw.blinkStart !== undefined);
@@ -1025,8 +1039,8 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
             }
             var oldBoxL = null;
             try {
-                oldBoxL = (typeof findBoxLayerById === "function" && typeof getBaseId === "function") ? findBoxLayerById(compRef, getBaseId(layerRef)) : null;
-                if (!oldBoxL && typeof _findAssociatedBoxLayer === "function") oldBoxL = _findAssociatedBoxLayer(layerRef, compRef);
+                if (typeof _findAssociatedBoxLayer === "function") oldBoxL = _findAssociatedBoxLayer(layerRef, compRef);
+                if (!oldBoxL && typeof findBoxLayerById === "function" && typeof getBaseId === "function") oldBoxL = findBoxLayerById(compRef, getBaseId(layerRef));
             } catch(_eOldB) {}
             if (mergedBox.parentToText === undefined) {
                 mergedBox.parentToText = oldBoxL ? (oldBoxL.parent === layerRef) : true;
@@ -1178,8 +1192,8 @@ function _writeMotionValues(fx, mt, layerRef) {
                     try { posPropM.dimensionsSeparated = false; } catch(_eUnsep) {}
                 }
                 if (!posPropM.dimensionsSeparated && (!posPropM.expression || posPropM.expression === "")) {
-                    var posExprM = (typeof _getMotionPositionExpr === "function") ? _getMotionPositionExpr()
-                        : ((typeof buildMotionExpression === "function") ? buildMotionExpression("position", ["easing", "timing"]) : "");
+                    var posExprM = (typeof buildMotionExpression === "function") ? buildMotionExpression("position", ["easing", "timing"]) : "";
+                    if (!posExprM && typeof _getMotionPositionExprV2 === "function") posExprM = _getMotionPositionExprV2();
                     if (posExprM) posPropM.expression = posExprM;
                 }
             }

@@ -84,7 +84,7 @@
 
 .studio-layer-badge {
     font-size: 9px !important;
-    color: #64748b !important;
+    color: var(--text-muted, #8b8fa3) !important;
     text-transform: uppercase !important;
     letter-spacing: 0.5px !important;
     font-weight: 600 !important;
@@ -96,7 +96,7 @@
     font-weight: 700 !important;
     letter-spacing: 0.6px !important;
     text-transform: uppercase !important;
-    color: #64748b !important;
+    color: var(--text-muted, #8b8fa3) !important;
     margin: 8px 0 4px 0 !important;
     display: flex !important;
     align-items: center !important;
@@ -158,7 +158,7 @@
 .studio-empty-state .empty-state-desc,
 .inspector-empty .empty-state-desc, .soga-empty .empty-state-desc {
     font-size: 10px !important; 
-    color: #64748b !important; 
+    color: var(--text-muted, #8b8fa3) !important; 
     line-height: 1.5 !important; 
     max-width: 250px !important; 
     margin: 0 auto !important; 
@@ -189,7 +189,6 @@
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
-    outline: none !important;
 }
 
 .inspector-motion-tab svg,
@@ -217,7 +216,12 @@
 .soga-motion-tab[data-tab="out"].active {
     background: #10b981 !important;
     border-color: #10b981 !important;
-    color: #ffffff !important;
+    color: var(--accent-ink, #07140f) !important;
+}
+
+.inspector-motion-tab.active i,
+.soga-motion-tab.active i {
+    color: var(--accent-ink, #07140f) !important;
 }
 
 .inspector-motion-content, .soga-motion-content {
