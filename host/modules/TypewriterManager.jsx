@@ -164,7 +164,9 @@ function getLayerText() {
         // 0. Live Text: قراءة النص الحر المباشر قبل تطبيق التعبير حتى تظهر تعديلات التايملاين فوراً (بما فيها النص الفارغ "")
         if (isLiveRead && textProp) {
             try {
-                var livePreDoc = textProp.valueAtTime(comp.time, true);
+                var livePreDoc = (typeof readPreExpressionTextDoc === "function")
+                    ? readPreExpressionTextDoc(textProp, comp.time)
+                    : textProp.valueAtTime(comp.time, true);
                 if (livePreDoc && livePreDoc.text !== undefined && livePreDoc.text !== null) {
                     return success("Success", String(livePreDoc.text));
                 }
@@ -406,8 +408,11 @@ function _applyTypewriter(textLayer, opts) {
     var markers = textLayer.property("ADBE Marker");
     var animators = textLayer.property("ADBE Text Properties").property("ADBE Text Animators");
     
-    // الحصول على النص الأصلي
-    var originalText = textProp.value.text;
+    // الحصول على النص الأصلي (Pre-Expression دائماً)
+    var rawPreDoc = (typeof readPreExpressionTextDoc === "function")
+        ? readPreExpressionTextDoc(textProp, textLayer.containingComp ? textLayer.containingComp.time : 0)
+        : textProp.value;
+    var originalText = rawPreDoc ? String(rawPreDoc.text || "") : "";
     
     // تخزين النص في Layer Comment
     setOriginalText(textLayer, originalText);

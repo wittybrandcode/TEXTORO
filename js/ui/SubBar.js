@@ -46,6 +46,9 @@ TEXTORO.UI.SubBar = (function() {
         // Toggle Cursor Before Text
         bindToggle('subTypeCursorBefore', 'chkCursorBefore');
 
+        // Toggle Blink In Hold (Stop/Resume cursor between IN and OUT)
+        bindToggle('subTypeBlinkInHold', 'chkBlinkInHold');
+
         // Toggle Reverse
         bindToggle('subTypeReverse', 'chkReverse');
 
@@ -78,6 +81,7 @@ TEXTORO.UI.SubBar = (function() {
                     // Mutual exclusivity: deactivate cursor
                     var subCur = document.getElementById('subTypeCursor');
                     var subCurBefore = document.getElementById('subTypeCursorBefore');
+                    var subBlinkHold = document.getElementById('subTypeBlinkInHold');
                     var chkCur = document.getElementById('chkCursor');
                     if (subCur) {
                         subCur.classList.remove('active');
@@ -89,6 +93,11 @@ TEXTORO.UI.SubBar = (function() {
                         subCurBefore.setAttribute('disabled', 'true');
                         subCurBefore.style.opacity = '0.35';
                         subCurBefore.style.pointerEvents = 'none';
+                    }
+                    if (subBlinkHold) {
+                        subBlinkHold.setAttribute('disabled', 'true');
+                        subBlinkHold.style.opacity = '0.35';
+                        subBlinkHold.style.pointerEvents = 'none';
                     }
                     if (chkCur) {
                         chkCur.checked = false;
@@ -154,6 +163,22 @@ TEXTORO.UI.SubBar = (function() {
                 chkCur.disabled = false;
                 var chip = chkCur.closest('.studio-toggle-chip');
                 if (chip) chip.classList.remove('disabled-by-blur');
+            }
+        }
+        var chkHold = document.getElementById('chkBlinkInHold');
+        var btnHold = document.getElementById('subTypeBlinkInHold');
+        var holdDisabled = isBlurOn || (chkCur ? !chkCur.checked : false);
+        syncBtnState('subTypeBlinkInHold', 'chkBlinkInHold');
+        if (chkHold) chkHold.disabled = holdDisabled;
+        if (btnHold) {
+            if (holdDisabled) {
+                btnHold.setAttribute('disabled', 'true');
+                btnHold.style.opacity = '0.35';
+                btnHold.style.pointerEvents = 'none';
+            } else {
+                btnHold.removeAttribute('disabled');
+                btnHold.style.opacity = '';
+                btnHold.style.pointerEvents = '';
             }
         }
     }

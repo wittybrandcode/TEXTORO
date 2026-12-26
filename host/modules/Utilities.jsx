@@ -605,6 +605,38 @@ function _normalizeColorToRgb01(textColor) {
 }
 
 /**
+ * قراءة TextDocument الأصلي (Pre-Expression) بأمان تام في AE 2020-2025
+ * يعطّل expressionEnabled مؤقتاً داخل try/finally لأن AE يعيد أحياناً النص المقيّم (مع المؤشر "|")
+ * من valueAtTime(t, true) عندما يستخدم التعبير style.setText(...)!
+ * @param {Property} textProp - خاصية ADBE Text Document
+ * @param {number} [sampleT] - الزمن عند وجود Keyframes
+ * @returns {TextDocument|null}
+ */
+function readPreExpressionTextDoc(textProp, sampleT) {
+    if (!textProp) return null;
+    var wasExpr = false;
+    try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
+    if (wasExpr) {
+        try { textProp.expressionEnabled = false; } catch(_eOff) {}
+    }
+    var doc = null;
+    try {
+        if (sampleT !== undefined && sampleT !== null && textProp.numKeys > 0) {
+            doc = textProp.valueAtTime(sampleT, true);
+        } else {
+            doc = textProp.value;
+        }
+    } catch(_eRd) {
+        try { doc = textProp.value; } catch(_eRd2) { doc = null; }
+    } finally {
+        if (wasExpr) {
+            try { textProp.expressionEnabled = true; } catch(_eOn) {}
+        }
+    }
+    return doc;
+}
+
+/**
  * قراءة اتجاه الفقرة الفعلي لطبقة نصية من TextDocument.direction أو المحاذاة/محتوى النص
  * @param {Layer} textLayer
  * @returns {string} "rtl" | "ltr"
@@ -616,8 +648,7 @@ function getLayerTextDirection(textLayer) {
         if (!tp) return "ltr";
         var sampleT = 0;
         try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eT) {}
-        var doc = null;
-        try { doc = tp.valueAtTime(sampleT, true); } catch(_eVT) { doc = tp.value; }
+        var doc = readPreExpressionTextDoc(tp, sampleT);
         if (doc) {
             var rtlVal = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
                 ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
@@ -660,16 +691,21 @@ function enforceTextDocumentProperties(textLayer, opts) {
 
     var wasExpr = false;
     try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
+    // CRITICAL (Verified AE 25.3.2): Always disable expressionEnabled BEFORE reading & writing Source Text!
+    // When sourceText.js returns style.setFontSize(...).setText(outText), AE's valueAtTime(t, true)
+    // can return the post-expression evaluated text (with cursor "|"), baking extra cursors into Source Text!
+    if (wasExpr) {
+        try { textProp.expressionEnabled = false; } catch(_eDisE) {}
+    }
 
+    try {
     var doc = null;
-    try { doc = textProp.valueAtTime(sampleT, true); } catch(_ePre) {
-        try {
-            if (wasExpr) textProp.expressionEnabled = false;
-            doc = textProp.value;
-        } catch(_eVal) { doc = null; }
+    try {
+        doc = (textProp.numKeys > 0) ? textProp.valueAtTime(sampleT, true) : textProp.value;
+    } catch(_ePre) {
+        try { doc = textProp.value; } catch(_eVal) { doc = null; }
     }
     if (!doc) {
-        if (wasExpr) { try { textProp.expressionEnabled = true; } catch(_eRe0) {} }
         return result;
     }
 
@@ -828,9 +864,10 @@ function enforceTextDocumentProperties(textLayer, opts) {
             result.applied = true;
         } catch(_eSetDoc) {}
     }
-
-    if (wasExpr) {
-        try { textProp.expressionEnabled = true; } catch(_eRe1) {}
+    } finally {
+        if (wasExpr) {
+            try { textProp.expressionEnabled = true; } catch(_eRe1) {}
+        }
     }
     return result;
 }
@@ -847,8 +884,7 @@ function extractLayerTypography(textLayer) {
         if (!tp) return null;
         var sampleT = 0;
         try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eT) {}
-        var doc = null;
-        try { doc = tp.valueAtTime(sampleT, true); } catch(_eVT) { doc = tp.value; }
+        var doc = readPreExpressionTextDoc(tp, sampleT);
         if (!doc) return null;
         var justStr = "left";
         try {
@@ -912,10 +948,7 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
 
     if (!rgbValue) {
         try {
-            var readDoc = null;
-            if (textProp) {
-                try { readDoc = textProp.valueAtTime(sampleT, true); } catch(_eRVT) { readDoc = textProp.value; }
-            }
+            var readDoc = textProp ? readPreExpressionTextDoc(textProp, sampleT) : null;
             if (readDoc && readDoc.applyFill !== false && readDoc.fillColor) {
                 rgbValue = readDoc.fillColor;
             }
@@ -926,8 +959,7 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
     // مزامنة fillColor وتفعيل applyFill على TextDocument (مع حماية الطبقات ذات Keyframes على Source Text)
     if (textProp) {
         try {
-            var doc = null;
-            try { doc = textProp.valueAtTime(sampleT, true); } catch(_eDocVT) { doc = textProp.value; }
+            var doc = readPreExpressionTextDoc(textProp, sampleT);
             var needFillSync = doc && (doc.applyFill === false || textProp.numKeys === 0);
             if (needFillSync) {
                 var wasExpr = false;
@@ -1579,16 +1611,25 @@ function setTextDocumentSafe(textProp, doc, timeOpt) {
 }
 
 function setLayerText(layer, text) {
+    var textProp = null;
+    var wasExpr = false;
     try {
-        var textProp = layer.property("ADBE Text Properties").property("ADBE Text Document");
-        var doc = textProp.value;
-        doc.text = text;
+        textProp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+        if (!textProp) return false;
+        try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
+        if (wasExpr) { try { textProp.expressionEnabled = false; } catch(_eOff) {} }
         var t = 0;
         try { if (layer.containingComp) t = layer.containingComp.time; } catch(_eT) {}
+        var doc = (textProp.numKeys > 0) ? textProp.valueAtTime(t, true) : textProp.value;
+        doc.text = text;
         setTextDocumentSafe(textProp, doc, t);
         return true;
     } catch(e) {
         return false;
+    } finally {
+        if (wasExpr && textProp) {
+            try { textProp.expressionEnabled = true; } catch(_eOn) {}
+        }
     }
 }
 
@@ -1606,8 +1647,7 @@ function inspectLayerRtlReadiness(textLayer) {
         if (!textProp) return out;
         var sampleT = 0;
         try { if (textLayer.containingComp) sampleT = textLayer.containingComp.time; } catch(_eSt) {}
-        var doc = null;
-        try { doc = textProp.valueAtTime(sampleT, true); } catch(_eDt) { doc = textProp.value; }
+        var doc = readPreExpressionTextDoc(textProp, sampleT);
         if (!doc) return out;
         var probe = "";
         try {

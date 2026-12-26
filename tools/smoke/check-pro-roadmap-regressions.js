@@ -372,6 +372,65 @@ console.log('[SMOKE][pro-roadmap] Running Phases 0-5 behavioral & architectural 
         Math.abs(capturedPts.pts[0][0] - 400) < 0.01 && Math.abs(capturedPts.pts[1][0] - 800) < 0.01 &&
         Math.abs(capturedPts.inT[0][0] - (-600 * 0.55228475)) < 0.05,
         'Smart Pill VM: 1600x1200 box computes exact 600px semicircular Bezier arcs even beyond 500px slider max');
+
+    // Cursor Duplication Fix (Font Size scaling) + Hold Cursor Blink Toggle
+    const utilsSrc2 = readText('host/modules/Utilities.jsx');
+    const cfgSrc2 = readText('host/modules/Config.jsx');
+    const blinkSrc2 = readText('host/expressions/cursor/v1.0/blink.js');
+    const twPanelSrc2 = readText('js/panels/TypewriterPanel.js');
+
+    // VM test: simulate AE 25.3.2 bug where valueAtTime(t, true) returns post-expression "Text|" while expressionEnabled===true
+    const uCtx = vm.createContext({
+        $: { global: {}, fileName: '/ext/host/modules/Utilities.jsx', writeln: function() {} },
+        Math, Number, String, Array, Object, Boolean, RegExp, Date, Error, parseInt, parseFloat, isNaN, isFinite
+    });
+    vm.runInContext(cfgSrc2 + '\n' + utilsSrc2, uCtx);
+    let storedRawText = 'Unleash the Text';
+    let storedFontSize = 40;
+    const mockTextProp = {
+        numKeys: 0,
+        expressionEnabled: true,
+        get value() {
+            return { text: this.expressionEnabled ? (storedRawText + '|') : storedRawText, fontSize: storedFontSize };
+        },
+        valueAtTime: function() {
+            // Reproduces AE style.setText() quirk: returns evaluated cursor text if expressionEnabled is still true!
+            return { text: this.expressionEnabled ? (storedRawText + '|') : storedRawText, fontSize: storedFontSize };
+        },
+        setValue: function(doc) {
+            storedRawText = doc.text;
+            storedFontSize = doc.fontSize;
+        }
+    };
+    const mockLayer = {
+        containingComp: { time: 3.5 },
+        property: () => ({ property: () => mockTextProp })
+    };
+    for (const fs of [44, 48, 52, 56, 60]) {
+        uCtx.enforceTextDocumentProperties(mockLayer, { applyTypography: true, typography: { fontSize: fs }, applyTextColor: false });
+    }
+    assert(storedRawText === 'Unleash the Text' && storedFontSize === 60 && mockTextProp.expressionEnabled === true,
+        'Cursor Leak VM: 5x enforceTextDocumentProperties(fontSize) preserves exact raw text ("' + storedRawText + '") with 0 leaked "|" and re-enables expression');
+
+    // VM test: cursor/v1.0/blink.js stops & hides cursor during Hold (t=4.0s) when Blink In Hold == 0, while blinking during IN/OUT
+    function evalBlink(t, blinkInHold) {
+        const effMap = { 'Show Cursor': 1, 'Type Blur': 0, 'Blink Speed': 2, 'Blink In Hold': blinkInHold, 'TW Auto': 1, 'TW Progress': 0, 'TW Reverse': 0 };
+        const mks = [
+            { comment: 'BLINK_START', time: 1 }, { comment: 'IN_START', time: 2 },
+            { comment: 'IN_END', time: 3 }, { comment: 'OUT_START', time: 6 },
+            { comment: 'OUT_END', time: 7 }, { comment: 'BLINK_END', time: 9 }
+        ];
+        const bCtx = vm.createContext({
+            time: t, inPoint: 0, Math,
+            effect: (n) => () => ({ value: effMap[n] }),
+            thisLayer: { marker: { numKeys: mks.length, key: (i) => mks[i - 1] } }
+        });
+        return vm.runInContext(blinkSrc2, bCtx);
+    }
+    assert(evalBlink(4.0, 0) === 0 && evalBlink(4.0, 1) === 100 && evalBlink(2.5, 0) === 100 && evalBlink(6.5, 0) === 100,
+        'Hold Blink VM: blink.js hides cursor during Hold when Blink In Hold=0 (0%) while keeping IN/OUT active (100%) and Hold=100% when enabled');
+    assert(html.includes('id="subTypeBlinkInHold"') && html.includes('id="chkBlinkInHold"') && html.includes('id="inspBlinkInHold"') && !twPanelSrc2.includes('blinkInHold: true,'),
+        'Hold Blink UI: subTypeBlinkInHold (top SubBar), chkBlinkInHold & inspBlinkInHold wired dynamically (no hardcoded blinkInHold: true)');
 })();
 
 if (fails > 0) {

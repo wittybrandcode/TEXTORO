@@ -57,7 +57,7 @@ TEXTORO.Panels.Inspector = (function() {
             twProgress: 'inspTwProgress', twAuto: 'inspTwAuto', twReverse: 'inspTwReverse',
             wordMode: 'inspWordMode', randomSpeed: 'inspRandomSpeed', fontSize: 'inspFontSize',
             showCursor: 'inspShowCursor',
-            cursorBefore: 'inspCursorBefore', cursorColor: 'inspCursorColor',
+            cursorBefore: 'inspCursorBefore', blinkInHold: 'inspBlinkInHold', cursorColor: 'inspCursorColor',
             cursorSpacing: 'inspCursorSpacing', blinkSpeed: 'inspBlinkSpeed',
             textColor: 'inspTextColor',
             easingType: 'inspEasingType', easingStrength: 'inspEasingStrength',
@@ -139,7 +139,7 @@ TEXTORO.Panels.Inspector = (function() {
             // Typewriter
             'inspTwProgress', 'inspTwAuto', 'inspTwReverse', 'inspWordMode', 'inspRandomSpeed',
             'inspFontSize', 'inspStandaloneFontSize',
-            'inspShowCursor', 'inspCursorBefore', 'inspCursorColor',
+            'inspShowCursor', 'inspCursorBefore', 'inspBlinkInHold', 'inspCursorColor',
             'inspCursorSpacing', 'inspBlinkSpeed',
             'inspTextColor', 'inspStandaloneTextColor', 'inspEasingType', 'inspEasingStrength', 'inspTypeBlur', 'inspBlurOut',
             // Box
@@ -353,6 +353,13 @@ TEXTORO.Panels.Inspector = (function() {
         // Mutual exclusivity between Type Blur and Cursor
         var inspTypeBlurEl = getDom('inspTypeBlur');
         var inspShowCursorEl = getDom('inspShowCursor');
+        var inspBlinkHoldEl = getDom('inspBlinkInHold');
+        function syncInspHoldDisabled(disabled) {
+            if (!inspBlinkHoldEl) return;
+            inspBlinkHoldEl.disabled = !!disabled;
+            var hChip = inspBlinkHoldEl.closest('.studio-toggle-chip');
+            if (hChip) hChip.classList.toggle('disabled-by-blur', !!disabled);
+        }
         if (inspTypeBlurEl) {
             inspTypeBlurEl.addEventListener('input', function() {
                 var v = parseFloat(this.value) || 0;
@@ -362,10 +369,12 @@ TEXTORO.Panels.Inspector = (function() {
                     inspShowCursorEl.disabled = true;
                     var chip = inspShowCursorEl.closest('.studio-toggle-chip');
                     if (chip) chip.classList.add('disabled-by-blur');
+                    syncInspHoldDisabled(true);
                 } else if (v <= 0 && inspShowCursorEl) {
                     inspShowCursorEl.disabled = false;
                     var chip = inspShowCursorEl.closest('.studio-toggle-chip');
                     if (chip) chip.classList.remove('disabled-by-blur');
+                    syncInspHoldDisabled(!inspShowCursorEl.checked);
                 }
             });
         }
@@ -375,6 +384,7 @@ TEXTORO.Panels.Inspector = (function() {
                     if (parseFloat(inspTypeBlurEl.value) !== 0) _forceChangedIds['inspTypeBlur'] = true;
                     inspTypeBlurEl.value = 0;
                 }
+                syncInspHoldDisabled(!this.checked);
             });
         }
         
@@ -592,6 +602,13 @@ TEXTORO.Panels.Inspector = (function() {
             }
         }
         setChecked('inspCursorBefore', tw.cursorBefore);
+        var holdEl = getDom('inspBlinkInHold');
+        if (holdEl) {
+            holdEl.disabled = isBlurOn;
+            var holdChip = holdEl.closest('.studio-toggle-chip');
+            if (holdChip) holdChip.classList.toggle('disabled-by-blur', isBlurOn);
+            setChecked('inspBlinkInHold', tw.blinkInHold !== false);
+        }
         setColor('inspCursorColor', tw.cursorColor);
         setValue('inspCursorSpacing', tw.cursorSpacing);
         setValue('inspBlinkSpeed', tw.blinkSpeed);
@@ -947,6 +964,7 @@ TEXTORO.Panels.Inspector = (function() {
                 fontSize: getNum('inspFontSize', twD.fontSize || 0),
                 showCursor: (tbVal > 0) ? false : getChecked('inspShowCursor', false),
                 cursorBefore: getChecked('inspCursorBefore', false),
+                blinkInHold: getChecked('inspBlinkInHold', true),
                 cursorColor: hexToRgb(getValue('inspCursorColor', '#ffffff')),
                 cursorSpacing: getNum('inspCursorSpacing', twD.cursorSpacing),
                 blinkSpeed: getNum('inspBlinkSpeed', twD.blinkSpeed),

@@ -305,7 +305,9 @@ function _readTypewriterValues(fx, fxMap, cachedDoc) {
         var gotLiveText = false;
         if (isLiveRead && textPropRead) {
             try {
-                var livePreDoc = textPropRead.valueAtTime(sampleReadT, true);
+                var livePreDoc = (typeof readPreExpressionTextDoc === "function")
+                    ? readPreExpressionTextDoc(textPropRead, sampleReadT)
+                    : textPropRead.valueAtTime(sampleReadT, true);
                 if (livePreDoc && livePreDoc.text !== undefined && livePreDoc.text !== null) {
                     currentText = String(livePreDoc.text);
                     gotLiveText = true;

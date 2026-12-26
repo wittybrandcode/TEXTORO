@@ -543,6 +543,52 @@
         scanExpressionErrors(lNewRtl, "EnforcedNewRTL");
         lNewRtl.selected = false;
 
+        // Test B2: Repeated Font Size scaling on live cursor Typewriter MUST NEVER duplicate cursor "|" + Hold Blink toggle
+        for (var dsiFs = 1; dsiFs <= comp23976.numLayers; dsiFs++) comp23976.layer(dsiFs).selected = false;
+        var resFsCur = safeJSONParse(applyTypewriter(JSON.stringify({
+            customText: "Unleash the Text", direction: "ltr",
+            inStart: 2, inEnd: 3, outStart: 6, outEnd: 7, blinkStart: 1, blinkEnd: 9,
+            showCursor: true, blinkInHold: true, liveText: true
+        })), null);
+        var lFsCur = comp23976.layer(1);
+        lFsCur.selected = true;
+        var tpFsCur = lFsCur.property("ADBE Text Properties").property("ADBE Text Document");
+        comp23976.time = 3.5; // Hold phase where "Unleash the Text|" is rendered!
+        var fsSteps = [40, 44, 48, 52, 56, 60];
+        for (var fsi = 0; fsi < fsSteps.length; fsi++) {
+            setLayerEffectValues(JSON.stringify({ typewriter: { fontSize: fsSteps[fsi] } }));
+        }
+        // Also test scaling mid-typing at t=2.3s (must never truncate raw Source Text!)
+        comp23976.time = 2.3;
+        setLayerEffectValues(JSON.stringify({ typewriter: { fontSize: 64 } }));
+        comp23976.time = 3.5;
+        var preDocAfterFs = readPreExpressionTextDoc(tpFsCur, 3.5);
+        var evalTxtAfterFs = String(tpFsCur.value.text || "");
+        var noCurDupOk = !!(resFsCur && resFsCur.success && preDocAfterFs &&
+            String(preDocAfterFs.text) === "Unleash the Text" &&
+            evalTxtAfterFs === "Unleash the Text|");
+        record(noCurDupOk, "L4: 7x live Font Size enlargements (Hold & mid-typing) produce exact 1 cursor and never bake '|' into Source Text",
+            "raw=\"" + (preDocAfterFs ? preDocAfterFs.text : "null") + "\" eval=\"" + evalTxtAfterFs + "\"");
+
+        // Hold Cursor Stop/Resume verification via Blink In Hold
+        var curOpProp = lFsCur.property("ADBE Text Properties").property("ADBE Text Animators").property("Cursor Blink")
+            .property("ADBE Text Animator Properties").property("ADBE Text Opacity");
+        setLayerEffectValues(JSON.stringify({ typewriter: { blinkInHold: false } }));
+        comp23976.time = 4.0; // Hold between IN_END=3 and OUT_START=6
+        var opHoldOff = curOpProp.value;
+        comp23976.time = 2.5; // IN typing
+        var opInWithHoldOff = curOpProp.value;
+        comp23976.time = 6.5; // OUT erasing
+        var opOutWithHoldOff = curOpProp.value;
+        setLayerEffectValues(JSON.stringify({ typewriter: { blinkInHold: true } }));
+        comp23976.time = 4.0;
+        var opHoldOn = curOpProp.value;
+        record(opHoldOff === 0 && opHoldOn === 100 && opInWithHoldOff === 100 && opOutWithHoldOff === 100,
+            "L4: Blink In Hold=false stops/hides cursor during Hold (3s..6s) while keeping IN (2.5s) & OUT (6.5s) blinking",
+            "holdOff=" + opHoldOff + " holdOn=" + opHoldOn + " in=" + opInWithHoldOff + " out=" + opOutWithHoldOff);
+        scanExpressionErrors(lFsCur, "FontSizeAndHoldBlink");
+        lFsCur.selected = false;
+
         // Test C: Plain text layer polluted with RTL + applyFill=false + brown color -> live LTR + color enforcement without TW controls
         var tPlain = comp23976.layers.addText("Polluted Plain");
         var tpPlain = tPlain.property("ADBE Text Properties").property("ADBE Text Document");

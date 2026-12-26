@@ -1588,8 +1588,9 @@ function _extractTypeValues(layer) {
     try {
         var tpCol = layer.property("ADBE Text Properties").property("ADBE Text Document");
         if (tpCol) {
-            var docCol = null;
-            try { docCol = tpCol.valueAtTime(layer.containingComp ? layer.containingComp.time : 0, true); } catch(_eVC) { docCol = tpCol.value; }
+            var docCol = (typeof readPreExpressionTextDoc === "function")
+                ? readPreExpressionTextDoc(tpCol, layer.containingComp ? layer.containingComp.time : 0)
+                : tpCol.valueAtTime(layer.containingComp ? layer.containingComp.time : 0, true);
             if (docCol && docCol.applyFill && docCol.fillColor && docCol.fillColor.length >= 3) {
                 actualFillColor = [docCol.fillColor[0], docCol.fillColor[1], docCol.fillColor[2]];
             }
@@ -2047,7 +2048,9 @@ function _captureLayerPresetSnapshot(layer, comp) {
         if (tp) {
             snap.sourceTextExpr = tp.expression || "";
             snap.sourceTextExprEnabled = !!tp.expressionEnabled;
-            snap.textDoc = tp.valueAtTime(layer.containingComp ? layer.containingComp.time : 0, true);
+            snap.textDoc = (typeof readPreExpressionTextDoc === "function")
+                ? readPreExpressionTextDoc(tp, layer.containingComp ? layer.containingComp.time : 0)
+                : tp.valueAtTime(layer.containingComp ? layer.containingComp.time : 0, true);
         }
     } catch(_e4) {}
     try {

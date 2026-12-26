@@ -2902,6 +2902,13 @@ button.copied {
     color: var(--accent-ink, #07140f) !important;
 }
 
+/* Cursor Hold Blink Toggle (Between IN & OUT) */
+.cursor-hold-toggle {
+    width: 100% !important;
+    flex: none !important;
+}
+
+
 
 /* >>> MODULE: 03-panels/panel-box.css <<< */
 

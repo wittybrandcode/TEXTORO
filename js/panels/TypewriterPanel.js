@@ -79,11 +79,34 @@ TEXTORO.Panels.Typewriter = (function() {
         return msg;
     }
     
+    function syncBlinkInHoldUI() {
+        var chk = document.getElementById('chkBlinkInHold');
+        var btnHold = document.getElementById('subTypeBlinkInHold');
+        var chkCur = document.getElementById('chkCursor');
+        var blurEl = document.getElementById('rangeTypeBlur');
+        var isBlurOn = blurEl ? ((parseFloat(blurEl.value) || 0) > 0) : false;
+        var curDisabled = isBlurOn || (chkCur ? !chkCur.checked : false);
+        if (chk) chk.disabled = curDisabled;
+        if (btnHold) {
+            btnHold.classList.toggle('active', !!(chk && chk.checked));
+            if (curDisabled) {
+                btnHold.setAttribute('disabled', 'true');
+                btnHold.style.opacity = '0.35';
+                btnHold.style.pointerEvents = 'none';
+            } else {
+                btnHold.removeAttribute('disabled');
+                btnHold.style.opacity = '';
+                btnHold.style.pointerEvents = '';
+            }
+        }
+    }
+
     /**
      * Initialize Typewriter Panel
      */
     function init() {
         bindEvents();
+        syncBlinkInHoldUI();
         TEXTORO.log('TypewriterPanel initialized');
     }
     
@@ -198,6 +221,7 @@ TEXTORO.Panels.Typewriter = (function() {
                         subCurBefore.style.pointerEvents = '';
                     }
                 }
+                syncBlinkInHoldUI();
             });
         }
 
@@ -210,6 +234,14 @@ TEXTORO.Panels.Typewriter = (function() {
                     if (valTypeBlur) valTypeBlur.textContent = '0px';
                     if (subTypeBlur) subTypeBlur.classList.remove('active');
                 }
+                syncBlinkInHoldUI();
+            });
+        }
+
+        var chkBlinkHoldEl = document.getElementById('chkBlinkInHold');
+        if (chkBlinkHoldEl) {
+            chkBlinkHoldEl.addEventListener('change', function() {
+                syncBlinkInHoldUI();
             });
         }
         
@@ -276,7 +308,7 @@ TEXTORO.Panels.Typewriter = (function() {
 
         var liveControlIds = [
             'numInStart', 'numInEnd', 'numOutStart', 'numOutEnd', 'chkNoOut',
-            'chkCursor', 'chkCursorBefore', 'selCursorType', 'txtCustomCursor',
+            'chkCursor', 'chkCursorBefore', 'chkBlinkInHold', 'selCursorType', 'txtCustomCursor',
             'numCursorSpacing', 'numBlinkSpeed', 'numBlinkStart', 'numBlinkEnd',
             'chkReverse', 'chkWordMode', 'rangeRandom', 'rangeTypeBlur', 'chkBlurOut',
             'chkTextColor', 'selEasingType', 'numEasingStrength'
@@ -550,10 +582,10 @@ TEXTORO.Panels.Typewriter = (function() {
             cursorColor: colorCursorEl ? colorCursorEl.value : '#ffffff',
             cursorSpacing: getNum('numCursorSpacing', 0),
             blinkSpeed: getNum('numBlinkSpeed', 2),
-            // Cursor Blink Timing
+            // Cursor Blink Timing & Hold Pause
             blinkStart: getTimeNum('numBlinkStart', 1),
             blinkEnd: getTimeNum('numBlinkEnd', 10),
-            blinkInHold: true,
+            blinkInHold: (function() { var bhEl = document.getElementById('chkBlinkInHold'); return bhEl ? bhEl.checked : true; })(),
             // Advanced options
             reverse: getChk('chkReverse'),
             wordMode: getChk('chkWordMode'),
@@ -860,6 +892,8 @@ TEXTORO.Panels.Typewriter = (function() {
                 setColor('colorCursor', tw.cursorColor);
                 setNum('numCursorSpacing', tw.cursorSpacing);
                 setNum('numBlinkSpeed', tw.blinkSpeed);
+                setChk('chkBlinkInHold', tw.blinkInHold !== false);
+                syncBlinkInHoldUI();
 
                 setChk('chkTextColor', !!tw.applyTextColor);
                 setColor('colorText', tw.textColor);

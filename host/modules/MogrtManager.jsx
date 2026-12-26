@@ -43,6 +43,7 @@ var MOGRT_TEXT_EFFECTS = [
     { name: "Cursor Before Text", label: "Cursor Front", egp: "Cursor Before Text", bundle: "pro" },
     { name: "Cursor Spacing", label: "Cursor Space", egp: "Cursor Spacing", bundle: "pro" },
     { name: "Blink Speed", label: "Blink Speed", egp: "Blink Speed", bundle: "pro" },
+    { name: "Blink In Hold", label: "Hold Blink", egp: "Cursor Blink In Hold", bundle: "pro" },
     { name: "Type Blur", label: "Type Blur", egp: "Type Blur", bundle: "standard" },
     { name: "Blur Out", label: "Blur Out", egp: "Blur Out", bundle: "pro" },
     { name: "Word Mode", label: "Word Mode", egp: "Word Mode", bundle: "pro" },
@@ -645,7 +646,9 @@ function _mogrtProvisionControlOnComp(comp, item, useDropdowns) {
                 if (!findEffectControl(fxTyp, effName)) {
                     var initVal = 0;
                     try {
-                        var docTyp = tpTyp.valueAtTime(comp.time, true);
+                        var docTyp = (typeof readPreExpressionTextDoc === "function")
+                            ? readPreExpressionTextDoc(tpTyp, comp.time)
+                            : tpTyp.valueAtTime(comp.time, true);
                         if (item.kind === "fontSize") initVal = (docTyp && docTyp.fontSize > 0) ? Math.round(docTyp.fontSize) : 60;
                         else if (item.kind === "tracking") initVal = (docTyp && !isNaN(docTyp.tracking)) ? Math.round(docTyp.tracking) : 0;
                         else if (item.kind === "leading") initVal = (docTyp && !docTyp.autoLeading && docTyp.leading > 0) ? Math.round(docTyp.leading) : 0;
@@ -1266,7 +1269,10 @@ function inspectCompForMogrt(argsJson) {
                 if (orig) preview = String(orig);
                 else {
                     var tp = lyr.property("ADBE Text Properties").property("ADBE Text Document");
-                    preview = String(tp.valueAtTime(comp.time, true).text || "");
+                    var pvDoc = (typeof readPreExpressionTextDoc === "function")
+                        ? readPreExpressionTextDoc(tp, comp.time)
+                        : tp.valueAtTime(comp.time, true);
+                    preview = String((pvDoc && pvDoc.text) || "");
                 }
             } catch (_ePv) {}
             preview = txTrim(preview).replace(/[\r\n]+/g, " ");
@@ -1276,7 +1282,11 @@ function inspectCompForMogrt(argsJson) {
             var rtlInfo = inspectLayerRtlReadiness(lyr);
             try {
                 var tpFont = lyr.property("ADBE Text Properties").property("ADBE Text Document");
-                var docFont = tpFont ? tpFont.valueAtTime(comp.time, true) : null;
+                var docFont = tpFont
+                    ? ((typeof readPreExpressionTextDoc === "function")
+                        ? readPreExpressionTextDoc(tpFont, comp.time)
+                        : tpFont.valueAtTime(comp.time, true))
+                    : null;
                 if (docFont) {
                     var fName = String(docFont.font || "");
                     if (fName && !fontsSeen[fName]) {
