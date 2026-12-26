@@ -36,7 +36,6 @@ function walk(dir) {
         if (e.isDirectory()) walk(full);
         else if (e.isFile() && e.name.endsWith(".js")) {
             const rel = path.relative(ROOT, full);
-            // Skip legacy aliases which contain only function references, not preset rendering
             scanFile(full, rel);
         }
     }

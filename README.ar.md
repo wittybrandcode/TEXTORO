@@ -8,6 +8,7 @@
 [![After Effects](https://img.shields.io/badge/After%20Effects-2020%20--%202025%2B-1e293b?style=flat-square)](#المتطلبات)
 [![اللغات](https://img.shields.io/badge/%D8%A7%D9%84%D9%86%D8%B5%D9%88%D8%B5-%D8%B9%D8%B1%D8%A8%D9%8A%20%D9%88%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-10b981?style=flat-square)](#)
 [![MOGRT](https://img.shields.io/badge/Premiere%20Pro-%D8%AC%D8%A7%D9%87%D8%B2%20%D9%84%D9%84%D9%85%D9%88%D8%BA%D8%B1%D8%AA-1e293b?style=flat-square)](#)
+[![الترخيص](https://img.shields.io/badge/%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5-MIT-10b981?style=flat-square)](LICENSE)
 
 [English](README.md) · **العربية**
 
@@ -67,6 +68,12 @@
      ```
 3. أعد تشغيل **Adobe After Effects**.
 4. افتح الإضافة من القائمة: **Window ← Extensions ← TEXTORO**.
+
+---
+
+## المصدر المفتوح والترخيص
+
+إضافة **TEXTORO** مفتوحة المصدر ومرخّصة بموجب رخصة [MIT License](LICENSE). نرحّب بمساهمات المطورين والإبلاغ عن الأخطاء وطلبات الدمج — راجع دليل المساهمة في [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

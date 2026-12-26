@@ -155,7 +155,7 @@ TEXTORO.Panels.MultiLines = (function() {
             blinkSpeed: getNum('numBlinkSpeed', 2),
             blinkStart: getTimeNum('numBlinkStart', 1),
             blinkEnd: getTimeNum('numBlinkEnd', 10),
-            blinkInHold: true,
+            blinkInHold: (function() { var el = document.getElementById('chkBlinkInHold'); return el ? el.checked : true; })(),
             reverse: chkReverseEl ? chkReverseEl.checked : false,
             wordMode: chkWordModeEl ? chkWordModeEl.checked : false,
             randomSpeed: getNum('rangeRandom', 0),

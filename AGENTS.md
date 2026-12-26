@@ -56,7 +56,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 ### Law 4 — Single-Source Controller Registry, Contracts & Discriminated Schemas
 - Adding a new feature controller requires:
   1. Declaring it in `config/controllers/{box,typewriter,motion}.json` (matching discriminated `slider` / `checkbox` / `color` schema in `_schema.json`).
-  2. Updating `config/controllers/_registry.json` and regenerating `js/state/ControllerContracts.js` via `node tools/gen-contracts.js`.
+  2. Updating `config/controllers/_registry.json` and regenerating `js/generated/ControllerContracts.js` via `node tools/gen-contracts.js`.
   3. Consuming identical defaults across Host fallback, `js/state/Defaults.js`, UI panels, and verifying any UI Phosphor icon exists in the 128-icon subset (`css/phosphor/bold/style.css`).
   4. Never recreating retired dead files (`config/defaults.json`, `config/expressions/_registry.json`).
 

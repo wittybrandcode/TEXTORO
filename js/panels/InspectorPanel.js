@@ -33,10 +33,13 @@ TEXTORO.Panels.Inspector = (function() {
     }
 
     // Module State
+    var _targetCompId = null;
     var _targetLayerIndex = null;
     var _targetLayerName = null;
     var debounceTimer = null;
     var _syncSeq = 0;
+    var _writeSeq = 0;
+    var _pendingSnapshot = null;
     var multiCount = 0;
     var boxUse4Corners = true;
     var currentMotionSyncMode = 1;
@@ -180,6 +183,25 @@ TEXTORO.Panels.Inspector = (function() {
                     // Validate frame-gap on explicit commit/blur, not mid-keystroke
                 }
                 _forceChangedIds[id] = true;
+                // Mirror linked IN edits into OUT inputs immediately so OUT tab stays in sync
+                if (motionLinkModes.pos === 0) {
+                    if (id === 'inspMotionPosFromX') setValue('inspMotionPosOutToX', el.value);
+                    else if (id === 'inspMotionPosFromY') setValue('inspMotionPosOutToY', el.value);
+                    else if (id === 'inspMotionPosToX') setValue('inspMotionPosOutFromX', el.value);
+                    else if (id === 'inspMotionPosToY') setValue('inspMotionPosOutFromY', el.value);
+                }
+                if (motionLinkModes.scale === 0) {
+                    if (id === 'inspMotionScaleFrom') setValue('inspMotionScaleOutTo', el.value);
+                    else if (id === 'inspMotionScaleTo') setValue('inspMotionScaleOutFrom', el.value);
+                }
+                if (motionLinkModes.rot === 0) {
+                    if (id === 'inspMotionRotFrom') setValue('inspMotionRotOutTo', el.value);
+                    else if (id === 'inspMotionRotTo') setValue('inspMotionRotOutFrom', el.value);
+                }
+                if (motionLinkModes.opacity === 0) {
+                    if (id === 'inspMotionOpacityFrom') setValue('inspMotionOpacityOutTo', el.value);
+                    else if (id === 'inspMotionOpacityTo') setValue('inspMotionOpacityOutFrom', el.value);
+                }
                 // فك الربط تلقائياً عند تعديل أي حقل Motion OUT على طبقة مرتبطة (LinkMode == 0)
                 if (id.indexOf('inspMotionPosOut') === 0 && motionLinkModes.pos === 0) {
                     motionLinkModes.pos = 1;
@@ -298,7 +320,7 @@ TEXTORO.Panels.Inspector = (function() {
                 var val = parseFloat(raw);
                 if (isNaN(val)) return;
                 var chkFull = getDom('chkInspCornerFullRound');
-                if (chkFull && chkFull.checked) {
+                if (chkFull && (chkFull.checked || multiCount > 1)) {
                     chkFull.checked = false;
                     _forceChangedIds['chkInspCornerFullRound'] = true;
                 }
@@ -325,7 +347,7 @@ TEXTORO.Panels.Inspector = (function() {
             cel.addEventListener('input', function() {
                 if (_isPopulating) return;
                 var chkFull = getDom('chkInspCornerFullRound');
-                if (chkFull && chkFull.checked) {
+                if (chkFull && (chkFull.checked || multiCount > 1)) {
                     chkFull.checked = false;
                     _forceChangedIds['chkInspCornerFullRound'] = true;
                 }
@@ -424,92 +446,99 @@ TEXTORO.Panels.Inspector = (function() {
     }
     
     /**
-     * Refresh Inspector Panel values from AE active selection
+     * Refresh Inspector Panel values from AE active selection (single IPC call)
      */
     function refresh() {
         cancelPendingUpdates();
+        _pendingSnapshot = null;
         var seq = ++_syncSeq;
-        TEXTORO.HostBridge.run('getMultiSelectionInfo', null, function(selRes) {
+        TEXTORO.HostBridge.run('getLayerEffectValues', null, function(res) {
             if (seq !== _syncSeq) return;
-            if (!selRes.success) {
-                var errS = (selRes && selRes.error) || 'Unknown error';
-                TEXTORO.error('[InspectorPanel] getMultiSelectionInfo failed: ' + errS);
-                TEXTORO.UI.StatusBar.warning('Inspector: ' + errS);
-            }
-            var count = (selRes.success && selRes.data) ? selRes.data.count : 0;
-            multiCount = count;
-            
-            if (count === 0) {
+            if (!res || !res.success || !res.data) {
+                var errS = (res && res.error) || 'Unknown error';
+                if (res && !res.success && errS.indexOf('Open a composition') === -1) {
+                    TEXTORO.error('[InspectorPanel] getLayerEffectValues failed: ' + errS);
+                }
                 showEmpty();
                 return;
             }
-            
+
+            var data = res.data;
+            var count = (typeof data.multiCount === 'number') ? data.multiCount : (data.layerName ? 1 : 0);
+            multiCount = count;
+            _targetCompId = (data.compId !== undefined && data.compId !== null && Number(data.compId) > 0) ? Number(data.compId) : null;
+
+            if (count === 0 || !data.layerName) {
+                showEmpty();
+                return;
+            }
+
             if (count > 1) {
+                _targetLayerIndex = null;
+                _targetLayerName = null;
                 showMulti(count);
                 return;
             }
-            
-            // Single layer inspection
-            TEXTORO.HostBridge.run('getLayerEffectValues', null, function(res) {
-                if (seq !== _syncSeq) return;
-                if (!res.success || !res.data || !res.data.layerName) {
-                    showEmpty();
-                    return;
-                }
-                
-                var data = res.data;
-                _targetLayerIndex = (data.layerIndex !== undefined && data.layerIndex !== null) ? data.layerIndex : null;
-                _targetLayerName = data.layerName || null;
-                var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
-                if (layerNameEl) layerNameEl.textContent = data.layerName;
-                
-                var hasAnyEffect = data.hasTypewriter || data.hasBox || data.hasMotion;
-                
-                var elEmpty = getDom('inspEmpty') || getDom('sogaEmpty');
-                var elQuickTC = getDom('inspQuickTextColor');
-                var elTw = getDom('inspTypewriter') || getDom('sogaTypewriter');
-                var elBox = getDom('inspBox') || getDom('sogaBox');
-                var elMotion = getDom('inspMotion') || getDom('sogaMotion');
-                
-                var showQuickTC = !!(data.layerName && !data.hasTypewriter);
-                if (elEmpty) elEmpty.style.display = (hasAnyEffect || showQuickTC) ? 'none' : 'block';
-                if (elQuickTC) elQuickTC.style.display = showQuickTC ? 'block' : 'none';
-                if (elTw) elTw.style.display = data.hasTypewriter ? 'block' : 'none';
-                if (elBox) elBox.style.display = data.hasBox ? 'block' : 'none';
-                if (elMotion) elMotion.style.display = data.hasMotion ? 'block' : 'none';
-                
-                _isPopulating = true;
-                _forceChangedIds = {};
-                try {
-                    if (showQuickTC) {
-                        setColor('inspStandaloneTextColor', data.textLayerColor || [1, 1, 1]);
-                        if (data.textFontSize > 0) setValue('inspStandaloneFontSize', Math.round(data.textFontSize));
-                    }
-                    if (data.hasTypewriter && data.typewriter) {
-                        populateTypewriter(data.typewriter);
-                    }
-                    
-                    if (data.hasBox && data.box) {
-                        populateBox(data.box);
-                    }
-                    
-                    if (data.hasMotion && data.motion) {
-                        populateMotion(data.motion);
-                    }
 
-                    formSnapshot = captureFormSnapshot();
-                    var stEl = getDom('inspStandaloneTextColor');
-                    if (stEl) formSnapshot['inspStandaloneTextColor'] = String(stEl.value || '');
-                    var stFsEl = getDom('inspStandaloneFontSize');
-                    if (stFsEl) formSnapshot['inspStandaloneFontSize'] = parseFloat(stFsEl.value) || 0;
-                } finally {
-                    _isPopulating = false;
+            _targetLayerIndex = (data.layerIndex !== undefined && data.layerIndex !== null) ? data.layerIndex : null;
+            _targetLayerName = data.layerName || null;
+            var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
+            if (layerNameEl) layerNameEl.textContent = data.layerName;
+            var layerTypeEl = getDom('inspLayerType');
+            if (layerTypeEl) {
+                var tags = [];
+                if (data.hasTypewriter) tags.push('T');
+                if (data.hasBox) tags.push('B');
+                if (data.hasMotion) tags.push('M');
+                layerTypeEl.textContent = tags.length ? tags.join(' \u00B7 ') : 'TEXT';
+            }
+            
+            var hasAnyEffect = data.hasTypewriter || data.hasBox || data.hasMotion;
+            
+            var elEmpty = getDom('inspEmpty') || getDom('sogaEmpty');
+            var elQuickTC = getDom('inspQuickTextColor');
+            var elTw = getDom('inspTypewriter') || getDom('sogaTypewriter');
+            var elBox = getDom('inspBox') || getDom('sogaBox');
+            var elMotion = getDom('inspMotion') || getDom('sogaMotion');
+            
+            var showQuickTC = !!(data.layerName && !data.hasTypewriter);
+            if (elEmpty) elEmpty.style.display = (hasAnyEffect || showQuickTC) ? 'none' : 'block';
+            if (elQuickTC) elQuickTC.style.display = showQuickTC ? 'block' : 'none';
+            if (elTw) elTw.style.display = data.hasTypewriter ? 'block' : 'none';
+            if (elBox) elBox.style.display = data.hasBox ? 'block' : 'none';
+            if (elMotion) elMotion.style.display = data.hasMotion ? 'block' : 'none';
+            
+            _isPopulating = true;
+            _forceChangedIds = {};
+            try {
+                if (showQuickTC) {
+                    setColor('inspStandaloneTextColor', data.textLayerColor || [1, 1, 1]);
+                    if (data.textFontSize > 0) setValue('inspStandaloneFontSize', Math.round(data.textFontSize));
                 }
-                setButtonsEnabled(hasAnyEffect || showQuickTC);
-                if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncInspector === 'function') {
-                    TEXTORO.UI.SubBar.syncInspector();
+                if (data.hasTypewriter && data.typewriter) {
+                    populateTypewriter(data.typewriter);
                 }
-            });
+                
+                if (data.hasBox && data.box) {
+                    populateBox(data.box);
+                }
+                
+                if (data.hasMotion && data.motion) {
+                    populateMotion(data.motion);
+                }
+
+                formSnapshot = captureFormSnapshot();
+                var stEl = getDom('inspStandaloneTextColor');
+                if (stEl) formSnapshot['inspStandaloneTextColor'] = String(stEl.value || '');
+                var stFsEl = getDom('inspStandaloneFontSize');
+                if (stFsEl) formSnapshot['inspStandaloneFontSize'] = parseFloat(stFsEl.value) || 0;
+            } finally {
+                _isPopulating = false;
+            }
+            setButtonsEnabled(hasAnyEffect || showQuickTC);
+            if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncInspector === 'function') {
+                TEXTORO.UI.SubBar.syncInspector();
+            }
         });
     }
     
@@ -519,6 +548,8 @@ TEXTORO.Panels.Inspector = (function() {
     function showMulti(count) {
         var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
         if (layerNameEl) layerNameEl.textContent = count + ' layers selected';
+        var layerTypeEl = getDom('inspLayerType');
+        if (layerTypeEl) layerTypeEl.textContent = 'MULTI';
         
         var elEmpty = getDom('inspEmpty') || getDom('sogaEmpty');
         var elQuickTC = getDom('inspQuickTextColor');
@@ -530,13 +561,14 @@ TEXTORO.Panels.Inspector = (function() {
         if (elQuickTC) elQuickTC.style.display = 'none';
         if (elTw) elTw.style.display = 'block';
         if (elBox) elBox.style.display = 'block';
-        if (elMotion) elMotion.style.display = 'none';
+        if (elMotion) elMotion.style.display = 'block';
 
         _isPopulating = true;
         _forceChangedIds = {};
         try {
             populateTypewriter(TEXTORO.Defaults.typewriter);
             populateBox(TEXTORO.Defaults.box);
+            populateMotion(TEXTORO.Defaults.motion);
 
             formSnapshot = captureFormSnapshot();
         } finally {
@@ -554,7 +586,11 @@ TEXTORO.Panels.Inspector = (function() {
      */
     function showEmpty() {
         multiCount = 0;
+        _targetCompId = null;
+        _targetLayerIndex = null;
+        _targetLayerName = null;
         var layerNameEl = getDom('inspLayerName') || getDom('sogaLayerName');
+        var layerTypeEl = getDom('inspLayerType');
         var elEmpty = getDom('inspEmpty') || getDom('sogaEmpty');
         var elQuickTC = getDom('inspQuickTextColor');
         var elTw = getDom('inspTypewriter') || getDom('sogaTypewriter');
@@ -562,6 +598,7 @@ TEXTORO.Panels.Inspector = (function() {
         var elMotion = getDom('inspMotion') || getDom('sogaMotion');
         
         if (layerNameEl) layerNameEl.textContent = 'No Selection';
+        if (layerTypeEl) layerTypeEl.textContent = '';
         if (elEmpty) elEmpty.style.display = 'block';
         if (elQuickTC) elQuickTC.style.display = 'none';
         if (elTw) elTw.style.display = 'none';
@@ -604,9 +641,10 @@ TEXTORO.Panels.Inspector = (function() {
         setChecked('inspCursorBefore', tw.cursorBefore);
         var holdEl = getDom('inspBlinkInHold');
         if (holdEl) {
-            holdEl.disabled = isBlurOn;
+            var holdDis = isBlurOn || !tw.showCursor;
+            holdEl.disabled = holdDis;
             var holdChip = holdEl.closest('.studio-toggle-chip');
-            if (holdChip) holdChip.classList.toggle('disabled-by-blur', isBlurOn);
+            if (holdChip) holdChip.classList.toggle('disabled-by-blur', holdDis);
             setChecked('inspBlinkInHold', tw.blinkInHold !== false);
         }
         setColor('inspCursorColor', tw.cursorColor);
@@ -878,10 +916,11 @@ TEXTORO.Panels.Inspector = (function() {
      * Prune unchanged fields to isolate edits strictly to changed properties only
      */
     function pruneToChangedOnly(opts) {
+        var baseSnap = _pendingSnapshot || formSnapshot;
         function fieldChanged(id) {
             if (_forceChangedIds[id]) return true;
             var el = getDom(id);
-            if (!el || !(id in formSnapshot)) return false;
+            if (!el || !(id in baseSnap)) return false;
             var cur;
             if (el.type === 'checkbox') {
                 cur = el.checked;
@@ -889,7 +928,7 @@ TEXTORO.Panels.Inspector = (function() {
                 var num = parseFloat(el.value);
                 cur = isNaN(num) ? String(el.value == null ? '' : el.value) : num;
             }
-            return cur !== formSnapshot[id];
+            return cur !== baseSnap[id];
         }
 
         ['typewriter', 'box', 'motion'].forEach(function(section) {
@@ -1024,7 +1063,7 @@ TEXTORO.Panels.Inspector = (function() {
                 strokeGap: getNum('inspStrokeGap', 0),
                 boxOpacity: getNum('inspBoxOp', bxD.boxOpacity != null ? bxD.boxOpacity : 100),
                 fillOpacity: getNum('inspFillOp', bxD.fillOpacity),
-                fillColor: hexToRgb(getValue('inspFillColor', bxD.fillColor || '#3366e6')),
+                fillColor: hexToRgb(getValue('inspFillColor', Array.isArray(bxD.fillColor) ? rgbToHex(bxD.fillColor) : (bxD.fillColor || '#3366e6'))),
                 lockBoxSize: getChecked('inspLockSize', false)
             };
         }
@@ -1052,21 +1091,45 @@ TEXTORO.Panels.Inspector = (function() {
         TEXTORO.log('Inspector Apply, Multi: ' + multiCount);
         
         var funcName = (multiCount > 1) ? 'setLayerEffectValuesMulti' : 'setLayerEffectValues';
+        if (_targetCompId !== null && _targetCompId !== undefined) opts.expectedCompId = _targetCompId;
         if (funcName === 'setLayerEffectValues') {
             if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) opts.expectedLayerIndex = _targetLayerIndex;
             if (_targetLayerName) opts.expectedLayerName = _targetLayerName;
         }
         var reqSeq = _syncSeq;
+        var wSeq = ++_writeSeq;
+        _pendingSnapshot = sentSnapshot;
         var shouldRefreshAfterSyncChange = !!(opts.motion && opts.motion.syncMode !== undefined);
         
         TEXTORO.HostBridge.run(funcName, opts, function(res) {
+            if (wSeq === _writeSeq) _pendingSnapshot = null;
             if (res && res.success) {
-                if (reqSeq === _syncSeq) {
+                if (reqSeq === _syncSeq && wSeq === _writeSeq) {
                     formSnapshot = sentSnapshot;
                     if (sentStandaloneColor !== null) formSnapshot['inspStandaloneTextColor'] = sentStandaloneColor;
                     if (sentStandaloneFs !== null) formSnapshot['inspStandaloneFontSize'] = sentStandaloneFs;
                     if (shouldRefreshAfterSyncChange && multiCount <= 1) {
-                        refresh();
+                        // Targeted refresh of the 4 Motion timing fields only (never wipes concurrent edits in other cards)
+                        TEXTORO.HostBridge.run('getLayerEffectValues', null, function(mRes) {
+                            if (reqSeq !== _syncSeq || !mRes || !mRes.success || !mRes.data || !mRes.data.motion) return;
+                            var mt2 = mRes.data.motion;
+                            _isPopulating = true;
+                            try {
+                                setValue('inspMotionInStart', mt2.inStart != null ? mt2.inStart : 0);
+                                setValue('inspMotionInEnd', mt2.inEnd != null ? mt2.inEnd : 0.8);
+                                setValue('inspMotionOutStart', mt2.outStart != null ? mt2.outStart : -1);
+                                setValue('inspMotionOutEnd', mt2.outEnd != null ? mt2.outEnd : -1);
+                                ['inspMotionInStart', 'inspMotionInEnd', 'inspMotionOutStart', 'inspMotionOutEnd'].forEach(function(fid) {
+                                    var fEl = getDom(fid);
+                                    if (fEl) {
+                                        var fv = parseFloat(fEl.value);
+                                        formSnapshot[fid] = isNaN(fv) ? String(fEl.value || '') : fv;
+                                    }
+                                });
+                            } finally {
+                                _isPopulating = false;
+                            }
+                        });
                     }
                 }
                 TEXTORO.UI.StatusBar.success('Changes applied');
@@ -1100,7 +1163,7 @@ TEXTORO.Panels.Inspector = (function() {
         
         return {
             inStart: getNumSafe('inspMotionInStart', 0),
-            inEnd: getNumSafe('inspMotionInEnd', 1),
+            inEnd: getNumSafe('inspMotionInEnd', 0.8),
             outStart: getNumSafe('inspMotionOutStart', -1),
             outEnd: getNumSafe('inspMotionOutEnd', -1),
             syncMode: (function() {
@@ -1226,6 +1289,7 @@ TEXTORO.Panels.Inspector = (function() {
     }
 
     function hexToRgb(hex) {
+        if (Array.isArray(hex)) return hex;
         return (TEXTORO.Utils && TEXTORO.Utils.hexToRgb) ? TEXTORO.Utils.hexToRgb(hex) : [1, 1, 1];
     }
     
@@ -1236,6 +1300,7 @@ TEXTORO.Panels.Inspector = (function() {
         applyChanges: applyChanges,
         showEmpty: showEmpty,
         cancelPendingUpdates: cancelPendingUpdates,
+        hasPendingWrite: function() { return !!(debounceTimer || _pendingSnapshot); },
         getMultiCount: function() { return multiCount; },
         clearDomCache: clearDomCache
     };

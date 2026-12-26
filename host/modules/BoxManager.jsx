@@ -245,7 +245,7 @@ function _getFullTextRect(textLayer, comp) {
     var rect = textLayer.sourceRectAtTime(sampleTime, false);
     
     // 3. تحصين: إذا كان العرض صغيراً جداً (احتمال أن النص فارغ عند زمن العينة)، نجرب أزمنة بديلة
-    if (rect.width <= 20) {
+    if (rect.width <= 1 || (!foundHoldTime && rect.width <= 20)) {
         var layerDur = Math.max(0.1, (textLayer.outPoint || 10) - (textLayer.inPoint || 0));
         var altTimes = [
             (comp ? comp.time : 0),
@@ -266,8 +266,31 @@ function _getFullTextRect(textLayer, comp) {
         }
     }
     
-    // 4. في الوضع اليدوي (TW Auto == 0 && TW Progress == 0) تعطيل تعبير Source Text مؤقتاً لقياس النص الكامل الحقيقي
-    if (rect.width <= 1) {
+    // 4. في الوضع اليدوي (TW Auto == 0 && TW Progress جزئي أو 0) نرفع التقدم مؤقتاً أو نعطّل التعبير لقياس النص الكامل
+    var isManPartialB = false;
+    var progPropB = null;
+    var savedProgB = 0;
+    try {
+        var fxBFull = textLayer.property("ADBE Effect Parade");
+        var autoCtlB = (fxBFull && typeof findEffectControl === "function") ? findEffectControl(fxBFull, "TW Auto") : null;
+        var progCtlB = (fxBFull && typeof findEffectControl === "function") ? findEffectControl(fxBFull, "TW Progress") : null;
+        if (autoCtlB && autoCtlB.property(1).value == 0 && progCtlB) {
+            progPropB = progCtlB.property(1);
+            savedProgB = progPropB.value;
+            isManPartialB = (isRev == 1) ? (savedProgB > 0) : (savedProgB < 100);
+        }
+    } catch(_eManB) {}
+
+    if (isManPartialB && progPropB && progPropB.numKeys === 0 && !progPropB.expressionEnabled) {
+        try {
+            progPropB.setValue((isRev == 1) ? 0 : 100);
+            var fullManRect = textLayer.sourceRectAtTime(sampleTime, false);
+            if (fullManRect.width > rect.width) rect = fullManRect;
+        } finally {
+            try { progPropB.setValue(savedProgB); } catch(_eResPB) {}
+        }
+    }
+    if (rect.width <= 1 || isManPartialB) {
         try {
             var tpFull = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
             if (tpFull && tpFull.expressionEnabled) {
@@ -328,62 +351,68 @@ function _createBox(textLayer, comp, opts) {
             targetCtrl.property(1).setValue(textLayer.index);
             // تتبّع موقع ومقياس ودوران النص في World/Comp Space عبر toWorld (3D) و toComp (2D)
             shapeLayer.transform.anchorPoint.setValue(is3D ? [0, 0, 0] : [0, 0]);
-            var srcResUnp = 'var _src = null; try { _src = effect("Target Text")(1); if (_src && !_src.name && _src.value) _src = _src.value; } catch(e) {}\n';
+            var srcResUnp = 'var _src = null; try { var _tt = effect("Target Text")(1); if (_tt && !_tt.name && _tt.value) _tt = _tt.value; if (_tt != null && _tt.name != "" && _tt.index != index) _src = _tt; } catch(e) {}\n';
             shapeLayer.transform.position.expression =
                 srcResUnp +
-                'if (_src && _src.name != "") {\n' +
-                '    if (value.length > 2) {\n' +
-                '        var _pw = _src.toWorld([0, 0, 0]);\n' +
-                '        [_pw[0], _pw[1], _pw.length > 2 ? _pw[2] : 0];\n' +
-                '    } else {\n' +
-                '        var _pc = _src.toComp([0, 0]);\n' +
-                '        [_pc[0], _pc[1]];\n' +
-                '    }\n' +
+                'if (_src) {\n' +
+                '    try {\n' +
+                '        if (value.length > 2) {\n' +
+                '            var _pw = _src.toWorld([0, 0, 0]);\n' +
+                '            [_pw[0], _pw[1], _pw.length > 2 ? _pw[2] : 0];\n' +
+                '        } else {\n' +
+                '            var _pc = _src.toComp([0, 0]);\n' +
+                '            [_pc[0], _pc[1]];\n' +
+                '        }\n' +
+                '    } catch(eP) { value; }\n' +
                 '} else { value; }';
             if (is3D) {
                 shapeLayer.transform.scale.expression =
                     srcResUnp +
-                    'if (_src && _src.name != "") {\n' +
-                    '    var _o = _src.toWorld([0, 0, 0]);\n' +
-                    '    var _vx = sub(_src.toWorld([1, 0, 0]), _o);\n' +
-                    '    var _vy = sub(_src.toWorld([0, 1, 0]), _o);\n' +
-                    '    var _vz = sub(_src.toWorld([0, 0, 1]), _o);\n' +
-                    '    var _det = dot(cross(_vx, _vy), _vz);\n' +
-                    '    [length(_vx) * 100, length(_vy) * 100, (_det < 0 ? -1 : 1) * length(_vz) * 100];\n' +
+                    'if (_src) {\n' +
+                    '    try {\n' +
+                    '        var _o = _src.toWorld([0, 0, 0]);\n' +
+                    '        var _vx = sub(_src.toWorld([1, 0, 0]), _o);\n' +
+                    '        var _vy = sub(_src.toWorld([0, 1, 0]), _o);\n' +
+                    '        var _vz = sub(_src.toWorld([0, 0, 1]), _o);\n' +
+                    '        var _det = dot(cross(_vx, _vy), _vz);\n' +
+                    '        [length(_vx) * 100, length(_vy) * 100, (_det < 0 ? -1 : 1) * length(_vz) * 100];\n' +
+                    '    } catch(eS3) { value; }\n' +
                     '} else { value; }';
                 shapeLayer.transform.orientation.expression =
                     srcResUnp +
-                    'if (_src && _src.name != "") {\n' +
-                    '    var _o = _src.toWorld([0, 0, 0]);\n' +
-                    '    var _vx = sub(_src.toWorld([1, 0, 0]), _o);\n' +
-                    '    var _vy = sub(_src.toWorld([0, 1, 0]), _o);\n' +
-                    '    var _vz = sub(_src.toWorld([0, 0, 1]), _o);\n' +
-                    '    var _lx = length(_vx), _ly = length(_vy), _lz = length(_vz);\n' +
-                    '    if (_lx > 1e-6 && _ly > 1e-6) {\n' +
-                    '        var _u = div(_vx, _lx);\n' +
-                    '        var _v = div(_vy, _ly);\n' +
-                    '        var _w;\n' +
-                    '        if (_lz > 1e-6) {\n' +
-                    '            var _det = dot(cross(_vx, _vy), _vz);\n' +
-                    '            _w = div(_vz, (_det < 0 ? -_lz : _lz));\n' +
-                    '        } else {\n' +
-                    '            var _cr = cross(_u, _v);\n' +
-                    '            var _lc = length(_cr);\n' +
-                    '            _w = (_lc > 1e-6) ? div(_cr, _lc) : [0, 0, 1];\n' +
-                    '        }\n' +
-                    '        var _sb = clamp(_w[0], -1, 1);\n' +
-                    '        var _b = Math.asin(_sb);\n' +
-                    '        var _cb = Math.cos(_b);\n' +
-                    '        var _a, _c;\n' +
-                    '        if (Math.abs(_cb) > 1e-5) {\n' +
-                    '            _c = -Math.atan2(_v[0], _u[0]);\n' +
-                    '            _a = -Math.atan2(_w[1], _w[2]);\n' +
-                    '        } else {\n' +
-                    '            _a = (_sb < 0 ? -1 : 1) * Math.atan2(_u[1], _v[1]);\n' +
-                    '            _c = 0;\n' +
-                    '        }\n' +
-                    '        [radiansToDegrees(_a), radiansToDegrees(_b), radiansToDegrees(_c)];\n' +
-                    '    } else { value; }\n' +
+                    'if (_src) {\n' +
+                    '    try {\n' +
+                    '        var _o = _src.toWorld([0, 0, 0]);\n' +
+                    '        var _vx = sub(_src.toWorld([1, 0, 0]), _o);\n' +
+                    '        var _vy = sub(_src.toWorld([0, 1, 0]), _o);\n' +
+                    '        var _vz = sub(_src.toWorld([0, 0, 1]), _o);\n' +
+                    '        var _lx = length(_vx), _ly = length(_vy), _lz = length(_vz);\n' +
+                    '        if (_lx > 1e-6 && _ly > 1e-6) {\n' +
+                    '            var _u = div(_vx, _lx);\n' +
+                    '            var _v = div(_vy, _ly);\n' +
+                    '            var _w;\n' +
+                    '            if (_lz > 1e-6) {\n' +
+                    '                var _det = dot(cross(_vx, _vy), _vz);\n' +
+                    '                _w = div(_vz, (_det < 0 ? -_lz : _lz));\n' +
+                    '            } else {\n' +
+                    '                var _cr = cross(_u, _v);\n' +
+                    '                var _lc = length(_cr);\n' +
+                    '                _w = (_lc > 1e-6) ? div(_cr, _lc) : [0, 0, 1];\n' +
+                    '            }\n' +
+                    '            var _sb = clamp(_w[0], -1, 1);\n' +
+                    '            var _b = Math.asin(_sb);\n' +
+                    '            var _cb = Math.cos(_b);\n' +
+                    '            var _a, _c;\n' +
+                    '            if (Math.abs(_cb) > 1e-5) {\n' +
+                    '                _c = -Math.atan2(_v[0], _u[0]);\n' +
+                    '                _a = -Math.atan2(_w[1], _w[2]);\n' +
+                    '            } else {\n' +
+                    '                _a = (_sb < 0 ? -1 : 1) * Math.atan2(_u[1], _v[1]);\n' +
+                    '                _c = 0;\n' +
+                    '            }\n' +
+                    '            [radiansToDegrees(_a), radiansToDegrees(_b), radiansToDegrees(_c)];\n' +
+                    '        } else { value; }\n' +
+                    '    } catch(eO3) { value; }\n' +
                     '} else { value; }';
                 try { shapeLayer.transform.xRotation.setValue(0); } catch(_eUxr) {}
                 try { shapeLayer.transform.yRotation.setValue(0); } catch(_eUyr) {}
@@ -391,23 +420,34 @@ function _createBox(textLayer, comp, opts) {
             } else {
                 shapeLayer.transform.scale.expression =
                     srcResUnp +
-                    'if (_src && _src.name != "") {\n' +
-                    '    var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
-                    '    var _o = _src.toComp([0, 0]);\n' +
-                    '    var _vx = sub(_src.toComp([1, 0]), _o);\n' +
-                    '    var _vy = sub(_src.toComp([0, 1]), _o);\n' +
-                    '    _vx = [_vx[0] * _par, _vx[1]];\n' +
-                    '    _vy = [_vy[0] * _par, _vy[1]];\n' +
-                    '    var _det = _vx[0] * _vy[1] - _vx[1] * _vy[0];\n' +
-                    '    [length(_vx) * 100, (_det < 0 ? -1 : 1) * length(_vy) * 100];\n' +
+                    'if (_src) {\n' +
+                    '    try {\n' +
+                    '        var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
+                    '        var _o = _src.toComp([0, 0]);\n' +
+                    '        var _vx = sub(_src.toComp([1, 0]), _o);\n' +
+                    '        var _vy = sub(_src.toComp([0, 1]), _o);\n' +
+                    '        _vx = [_vx[0] * _par, _vx[1]];\n' +
+                    '        _vy = [_vy[0] * _par, _vy[1]];\n' +
+                    '        var _det = _vx[0] * _vy[1] - _vx[1] * _vy[0];\n' +
+                    '        [length(_vx) * 100, (_det < 0 ? -1 : 1) * length(_vy) * 100];\n' +
+                    '    } catch(eS2) { value; }\n' +
                     '} else { value; }';
                 shapeLayer.transform.rotation.expression =
                     srcResUnp +
-                    'if (_src && _src.name != "") {\n' +
-                    '    var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
-                    '    var _o = _src.toComp([0, 0]);\n' +
-                    '    var _vx = sub(_src.toComp([1, 0]), _o);\n' +
-                    '    radiansToDegrees(Math.atan2(_vx[1], _vx[0] * _par));\n' +
+                    'if (_src) {\n' +
+                    '    try {\n' +
+                    '        var _par = 1; try { _par = thisComp.pixelAspect || 1; } catch(ePAR) {}\n' +
+                    '        var _o = _src.toComp([0, 0]);\n' +
+                    '        var _vx = sub(_src.toComp([1, 0]), _o);\n' +
+                    '        var _vy = sub(_src.toComp([0, 1]), _o);\n' +
+                    '        var _vxP = [_vx[0] * _par, _vx[1]];\n' +
+                    '        var _vyP = [_vy[0] * _par, _vy[1]];\n' +
+                    '        if (length(_vxP) > 1e-6) {\n' +
+                    '            radiansToDegrees(Math.atan2(_vxP[1], _vxP[0]));\n' +
+                    '        } else if (length(_vyP) > 1e-6) {\n' +
+                    '            radiansToDegrees(Math.atan2(-_vyP[0], _vyP[1]));\n' +
+                    '        } else { value; }\n' +
+                    '    } catch(eR2) { value; }\n' +
                     '} else { value; }';
             }
             if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Box created unparented via Target Text Layer Control");
@@ -708,7 +748,7 @@ function _createStrokeRunGroup(parentContents, groupName, runIdx, opts) {
         '    var _sw = Math.max(0, p.effect("Stroke Width")(1).value);\n' +
         '    var _sa = 0; try { _sa = Math.round(p.effect("Stroke Align")(1).value); } catch(eA) {}\n' +
         '    var _po = 0; try { _po = p.effect("Path Offset")(1).value; } catch(ePO) {}\n' +
-        '    if (_sw <= 0) { 0; } else if (_sa != 1 && _po >= 0) { _sw; } else {\n' +
+        '    if (_sw <= 0) { 0; } else {\n' +
         '    var _sz = [0, 0];\n' +
         fillSizeReader +
         '        try {\n' +
@@ -860,6 +900,9 @@ function _removeBox(textLayer, comp) {
         ];
         removeEffectControls(fx, boxControls);
     }
+
+    // إزالة أي Proxy Dropdown متبقٍ من تصدير MOGRT قديم
+    try { removeEffectControls(textLayer.property("ADBE Effect Parade"), ["Stroke Align Menu"]); } catch(_eRM) {}
     
     removeLayerFlag(textLayer, "B");
 }

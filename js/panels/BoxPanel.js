@@ -11,10 +11,14 @@ TEXTORO.Panels.Box = (function() {
     
     var _updateTimer = null;
     var _syncSeq = 0;
+    var _writeSeq = 0;
     var _isUpdatingFromHost = false;
     var _layerSnapshot = null;
+    var _pendingSnapshot = null;
+    var _targetCompId = null;
     var _targetLayerIndex = null;
     var _targetLayerName = null;
+    var _multiTextCount = 0;
 
     function cancelPendingUpdates() {
         if (_updateTimer) {
@@ -56,6 +60,11 @@ TEXTORO.Panels.Box = (function() {
                 } else {
                     if (fourCornersRow) fourCornersRow.style.display = 'none';
                     if (singleCornerRow) singleCornerRow.style.display = '';
+                    var tlEl = document.getElementById('numCornerTL');
+                    var uniEl = document.getElementById('numCorner');
+                    if (tlEl && uniEl && tlEl.value !== '') {
+                        uniEl.value = tlEl.value;
+                    }
                 }
                 syncCornerPresetsUI();
             });
@@ -353,6 +362,7 @@ TEXTORO.Panels.Box = (function() {
      * Debounced live update to active layer
      */
     function debouncedUpdate(delay) {
+        _syncSeq++; // Invalidate any older in-flight syncFromLayer response
         if (_updateTimer) clearTimeout(_updateTimer);
         _updateTimer = setTimeout(function() {
             update();
@@ -367,13 +377,14 @@ TEXTORO.Panels.Box = (function() {
             clearTimeout(_updateTimer);
             _updateTimer = null;
         }
-        if (!_layerSnapshot) {
+        var baseSnap = _pendingSnapshot || _layerSnapshot;
+        if (!baseSnap) {
             if (typeof callback === 'function') callback({ success: true });
             return;
         }
         var values = getValues();
         var payload = (TEXTORO.Utils && typeof TEXTORO.Utils.diffObjects === 'function')
-            ? TEXTORO.Utils.diffObjects(values, _layerSnapshot, [
+            ? TEXTORO.Utils.diffObjects(values, baseSnap, [
                 ['use4Corners', 'cornerFullRound', 'cornerRadius', 'cornerTL', 'cornerTR', 'cornerBL', 'cornerBR']
             ])
             : values;
@@ -384,12 +395,19 @@ TEXTORO.Panels.Box = (function() {
         }
 
         var reqSeq = _syncSeq;
+        var wSeq = ++_writeSeq;
+        _pendingSnapshot = values;
         var writeReq = { box: payload };
-        if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) writeReq.expectedLayerIndex = _targetLayerIndex;
-        if (_targetLayerName) writeReq.expectedLayerName = _targetLayerName;
-        TEXTORO.HostBridge.run('setLayerEffectValues', writeReq, function(res) {
+        if (_targetCompId !== null && _targetCompId !== undefined) writeReq.expectedCompId = _targetCompId;
+        var hostFn = (_multiTextCount > 1) ? 'setLayerEffectValuesMulti' : 'setLayerEffectValues';
+        if (hostFn === 'setLayerEffectValues') {
+            if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) writeReq.expectedLayerIndex = _targetLayerIndex;
+            if (_targetLayerName) writeReq.expectedLayerName = _targetLayerName;
+        }
+        TEXTORO.HostBridge.run(hostFn, writeReq, function(res) {
+            if (wSeq === _writeSeq) _pendingSnapshot = null;
             if (res && res.success) {
-                if (reqSeq === _syncSeq) {
+                if (reqSeq === _syncSeq && wSeq === _writeSeq) {
                     _layerSnapshot = values;
                 }
                 TEXTORO.log('Box properties updated on layer');
@@ -411,6 +429,7 @@ TEXTORO.Panels.Box = (function() {
      */
     function syncFromLayer(callback) {
         cancelPendingUpdates();
+        _pendingSnapshot = null;
         var seq = ++_syncSeq;
         TEXTORO.HostBridge.run('getLayerEffectValues', null, function(res) {
             if (seq !== _syncSeq) {
@@ -419,15 +438,19 @@ TEXTORO.Panels.Box = (function() {
             }
             if (!res || !res.success || !res.data || !res.data.box) {
                 _layerSnapshot = null;
+                _targetCompId = (res && res.success && res.data && Number(res.data.compId) > 0) ? Number(res.data.compId) : null;
                 _targetLayerIndex = null;
                 _targetLayerName = null;
+                _multiTextCount = 0;
                 if (typeof callback === 'function') callback(false, res);
                 return;
             }
 
             var box = res.data.box;
+            _targetCompId = (Number(res.data.compId) > 0) ? Number(res.data.compId) : null;
             _targetLayerIndex = (res.data.layerIndex !== undefined && res.data.layerIndex !== null) ? res.data.layerIndex : null;
             _targetLayerName = res.data.layerName || null;
+            _multiTextCount = (typeof res.data.multiCount === 'number') ? res.data.multiCount : (res.data.layerName ? 1 : 0);
             _isUpdatingFromHost = true;
 
             try {
@@ -543,6 +566,14 @@ TEXTORO.Panels.Box = (function() {
                 if (reqSeq !== _syncSeq) return;
                 if (res && res.success) {
                     _layerSnapshot = values;
+                    _pendingSnapshot = null;
+                    TEXTORO.HostBridge.run('getLayerEffectValues', null, function(idRes) {
+                        if (reqSeq !== _syncSeq || !idRes || !idRes.success || !idRes.data) return;
+                        _targetCompId = (Number(idRes.data.compId) > 0) ? Number(idRes.data.compId) : null;
+                        _targetLayerIndex = (idRes.data.layerIndex != null) ? idRes.data.layerIndex : null;
+                        _targetLayerName = idRes.data.layerName || null;
+                        _multiTextCount = (typeof idRes.data.multiCount === 'number') ? idRes.data.multiCount : (idRes.data.layerName ? 1 : 0);
+                    });
                     TEXTORO.UI.StatusBar.success(count > 1 ? ('Box created on ' + count + ' layers!') : 'Box created!');
                 } else {
                     TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
@@ -561,8 +592,11 @@ TEXTORO.Panels.Box = (function() {
             if (reqSeq !== _syncSeq) return;
             if (res && res.success) {
                 _layerSnapshot = null;
+                _pendingSnapshot = null;
+                _targetCompId = null;
                 _targetLayerIndex = null;
                 _targetLayerName = null;
+                _multiTextCount = 0;
                 TEXTORO.UI.StatusBar.success('Box removed');
             } else {
                 TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
@@ -578,7 +612,8 @@ TEXTORO.Panels.Box = (function() {
         debouncedUpdate: debouncedUpdate,
         syncFromLayer: syncFromLayer,
         cancelPendingUpdates: cancelPendingUpdates,
-        clearLayerSnapshot: function() { cancelPendingUpdates(); _layerSnapshot = null; _targetLayerIndex = null; _targetLayerName = null; },
+        clearLayerSnapshot: function() { cancelPendingUpdates(); _layerSnapshot = null; _pendingSnapshot = null; _targetCompId = null; _targetLayerIndex = null; _targetLayerName = null; _multiTextCount = 0; },
+        hasPendingWrite: function() { return !!(_updateTimer || _pendingSnapshot); },
         create: create,
         apply: create,  // Alias
         remove: remove

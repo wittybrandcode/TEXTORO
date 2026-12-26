@@ -582,11 +582,12 @@ function getTimingSyncCode() {
         'var inE=effect("Motion In End")(1).value;' +
         'var outS=effect("Motion Out Start")(1).value;' +
         'var outE=effect("Motion Out End")(1).value;' +
-        'var hasOut=(outS>=0&&outE>=outS);' +
+        'var explicitOutDisabled=(outS<=-2);' +
+        'var hasOut=(!explicitOutDisabled&&outS>=0&&outE>=outS);' +
         'var syncMode=0;try{syncMode=Math.round(effect("Motion Sync Mode")(1).value);}catch(e){}' +
-        'if((syncMode==1||syncMode==2)&&thisLayer.marker.numKeys>0){' +
+        'if(syncMode==1||syncMode==2){' +
         'var m=thisLayer.marker,hasInS=false,hasInE=false,hasOutSM=false,hasOutEM=false;' +
-        'for(var i=1;i<=m.numKeys;i++){' +
+        'if(m&&m.numKeys>0){for(var i=1;i<=m.numKeys;i++){' +
         'var c=m.key(i).comment,mt=m.key(i).time-inPoint;' +
         'if(syncMode==2){' +
         'if(c=="M_IN_START"){inS=mt;hasInS=true;}' +
@@ -598,8 +599,13 @@ function getTimingSyncCode() {
         'else if(c=="IN_END"){inE=mt;hasInE=true;}' +
         'else if(c=="OUT_START"){outS=mt;hasOutSM=true;}' +
         'else if(c=="OUT_END"){outE=mt;hasOutEM=true;}' +
-        '}}' +
-        'if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}else if(hasOutSM){outE=outS+2;hasOut=true;}else if(hasOutEM){hasOut=false;}else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}}' +
+        '}}}' +
+        'if(!hasInS&&!hasInE&&!hasOutSM&&!hasOutEM){inS=1e9;inE=1e9;outS=-1;outE=-1;hasOut=false;}' +
+        'else{if(hasInS&&!hasInE)inE=inS+2;else if(!hasInS&&hasInE)inS=Math.max(0,inE-2);' +
+        'if(explicitOutDisabled){outS=-1;outE=-1;hasOut=false;}' +
+        'else if(hasOutSM&&hasOutEM){hasOut=(outE>=outS);}' +
+        'else if(hasOutSM){outE=outS+2;hasOut=true;}' +
+        'else{outS=-1;outE=-1;hasOut=false;}}}' +
         'var eT=1;try{eT=Math.round(effect("Motion Easing Type")(1).value);}catch(e){}' +
         'var t=time-inPoint;';
 }
@@ -612,16 +618,16 @@ function _getDefaultRegistry() {
     return {
         version: "1.1.0",
         statistics: {
-            totalControllers: 95,
+            totalControllers: 96,
             categories: {
                 typewriter: 22,
-                box: 34,
+                box: 35,
                 motion: 39
             }
         },
         categories: {
             typewriter: { file: "typewriter.json", controllersCount: 22 },
-            box: { file: "box.json", controllersCount: 34 },
+            box: { file: "box.json", controllersCount: 35 },
             motion: { file: "motion.json", controllersCount: 39 }
         }
     };

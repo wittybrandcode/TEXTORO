@@ -45,7 +45,7 @@ if (show == 0) {
                 if (pm && pm.numKeys > 0) {
                     for (var mi = 1; mi <= pm.numKeys; mi++) {
                         var mc = pm.key(mi).comment;
-                        if (mc && mc.indexOf("CURSOR_CHAR:") == 0) {
+                        if (mc && mc.indexOf("CURSOR_CHAR:") == 0 && mc.length > 12) {
                             curLen = Math.max(1, _aeCharCount(mc.substring(12).replace(/[\r\n\u0003]/g, "")));
                             break;
                         }

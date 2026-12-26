@@ -20,7 +20,6 @@
   "fallback": "v1.0",
   "changelog": {
     "v1.4": "Live Text Mode - edit text directly on the layer / Premiere Essential Graphics (Mogrt-ready)",
-    "v1.3": "RTL Improvements - Smart Direction, Word Mode for Arabic, ZWJ Support",
-    "v1.0": "Initial stable unified engine release"
+    "v1.0": "Initial stable unified Box, Cursor & Motion expression release"
   }
 }

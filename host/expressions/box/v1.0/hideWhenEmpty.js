@@ -34,7 +34,7 @@ if (!srcL) {
                     if (pm && pm.numKeys > 0) {
                         for (var mi = 1; mi <= pm.numKeys; mi++) {
                             var mc = pm.key(mi).comment;
-                            if (mc && mc.indexOf("CURSOR_CHAR:") == 0) {
+                            if (mc && mc.indexOf("CURSOR_CHAR:") == 0 && mc.length > 12) {
                                 curStr = mc.substring(12);
                                 break;
                             }

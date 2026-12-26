@@ -67,8 +67,13 @@ if (b <= 0) {
         }
     } else {
         var p = 0;
-        try { p = effect("TW Progress")(1).value; } catch(e) { p = 0; }
-        if (p <= 0 || p >= 100) {
+        var vel = 0;
+        try {
+            var progEff = effect("TW Progress")(1);
+            p = progEff.value;
+            if (typeof progEff.velocity === "number") vel = progEff.velocity;
+        } catch(e) { p = 0; vel = 0; }
+        if (p <= 0 || p >= 100 || (blurOut == 0 && ((isRev == 0 && vel < -0.01) || (isRev == 1 && vel > 0.01)))) {
             [0, 0];
         } else {
             var curB = (isRev == 1) ? ((p < 10) ? b * (p / 10) : b) : ((p > 90) ? b * ((100 - p) / 10) : b);

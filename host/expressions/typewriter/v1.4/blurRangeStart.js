@@ -78,10 +78,10 @@ if (b <= 0) {
         if (len <= 0) {
             0;
         } else {
-            // نافذة التلاشي للضبابية: في Word Mode تغطي الكلمة الأخيرة فقط (مع اعتبار فواصل الأسطر \r/\n/\u0003 حدوداً للكلمات!)
-            var windowSize = 3;
+            // نافذة التلاشي للضبابية: في Word Mode تغطي الكلمة الأخيرة فقط؛ في Char Mode تغطي آخر 3 مجموعات Grapheme دون شطر التشكيل أو ZWJ
             var wm = 0;
             try { wm = effect("Word Mode")(1).value; } catch(eWM) { wm = 0; }
+            var startIdx = 0;
             if (wm == 1) {
                 var trimmedRaw = rawTxt.length;
                 while (trimmedRaw > 0) {
@@ -96,9 +96,57 @@ if (b <= 0) {
                     wStartRaw--;
                 }
                 var startCodePts = _aeCharCount(rawTxt.substring(0, wStartRaw).replace(/[\r\n\u0003]/g, ""));
-                windowSize = Math.max(3, len - startCodePts);
+                var windowSize = Math.max(1, len - startCodePts);
+                startIdx = Math.max(0, len - windowSize);
+            } else {
+                var _isComb = function(u) {
+                    return (u >= 0x0300 && u <= 0x036F) ||
+                           (u >= 0x0591 && u <= 0x05BD) || u == 0x05BF || u == 0x05C1 || u == 0x05C2 || u == 0x05C4 || u == 0x05C5 || u == 0x05C7 ||
+                           (u >= 0x0610 && u <= 0x061A) || (u >= 0x064B && u <= 0x065F) || u == 0x0670 || (u >= 0x06D6 && u <= 0x06ED) ||
+                           (u >= 0x08D3 && u <= 0x08FF) || u == 0x200C ||
+                           (u >= 0x1AB0 && u <= 0x1AFF) || (u >= 0x1DC0 && u <= 0x1DFF) ||
+                           (u >= 0x20D0 && u <= 0x20FF) || u == 0x20E3 ||
+                           (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0xFE20 && u <= 0xFE2F);
+                };
+                var gStarts = [];
+                var gi = 0;
+                while (gi < txt.length) {
+                    gStarts.push(gi);
+                    var g0 = txt.charCodeAt(gi);
+                    if (g0 >= 0xD800 && g0 <= 0xDBFF && gi + 1 < txt.length) {
+                        var glo = txt.charCodeAt(gi + 1);
+                        gi += (glo >= 0xDC00 && glo <= 0xDFFF) ? 2 : 1;
+                    } else {
+                        gi += 1;
+                    }
+                    while (gi < txt.length) {
+                        var gx = txt.charCodeAt(gi);
+                        if (_isComb(gx)) { gi += 1; continue; }
+                        if (gx == 0xD83C && gi + 1 < txt.length) {
+                            var gxLo = txt.charCodeAt(gi + 1);
+                            if (gxLo >= 0xDFFB && gxLo <= 0xDFFF) { gi += 2; continue; }
+                        }
+                        if (gx == 0x200D && gi + 1 < txt.length) {
+                            gi += 1;
+                            var gzc = txt.charCodeAt(gi);
+                            if (gzc >= 0xD800 && gzc <= 0xDBFF && gi + 1 < txt.length) {
+                                var gzlo = txt.charCodeAt(gi + 1);
+                                gi += (gzlo >= 0xDC00 && gzlo <= 0xDFFF) ? 2 : 1;
+                            } else {
+                                gi += 1;
+                            }
+                            continue;
+                        }
+                        break;
+                    }
+                }
+                var gCount = gStarts.length;
+                if (gCount <= 3) {
+                    startIdx = 0;
+                } else {
+                    startIdx = _aeCharCount(txt.substring(0, gStarts[gCount - 3]));
+                }
             }
-            var startIdx = Math.max(0, len - windowSize);
             Math.max(0, (startIdx / len) * 100);
         }
     }

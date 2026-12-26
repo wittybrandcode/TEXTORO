@@ -7,11 +7,45 @@
 TEXTORO.Ops = TEXTORO.Ops || {};
 
 TEXTORO.Ops.Markers = {
+    _inFlight: false,
+    _queue: [],
+    _chainedSelection: null,
+
+    _enqueue: function(taskFn) {
+        this._queue.push(taskFn);
+        if (!this._inFlight) this._drain();
+    },
+
+    _drain: function() {
+        var self = this;
+        if (self._queue.length === 0) {
+            self._inFlight = false;
+            self._chainedSelection = null;
+            return;
+        }
+        self._inFlight = true;
+        var nextTask = self._queue.shift();
+        nextTask(function(nextSel) {
+            if (nextSel !== undefined) self._chainedSelection = nextSel;
+            if (self._queue.length > 0) {
+                self._drain();
+            } else {
+                var finalSel = self._chainedSelection;
+                self._inFlight = false;
+                self._chainedSelection = null;
+                self._refresh(finalSel);
+            }
+        });
+    },
+
     /**
      * التحقق من وجود تحديد
      * @returns {Array|null}
      */
     _validateSelection: function() {
+        if (this._chainedSelection && this._chainedSelection.length > 0) {
+            return this._chainedSelection;
+        }
         var selected = [];
         
         // محاولة الحصول من الـ Panel الجديد
@@ -46,31 +80,32 @@ TEXTORO.Ops.Markers = {
     },
     
     /**
-     * إزاحة الـ markers
+     * إزاحة الـ markers (متسلسلة لمنع فقدان النقرات السريعة)
      * @param {number} direction - 1 أو -1
      * @param {Function} callback
      */
     offset: function(direction, callback) {
-        var selected = this._validateSelection();
-        if (!selected) return;
-        
+        var self = this;
         var seconds = TEXTORO.Time.getInputSeconds('markersOffset') * direction;
-        
-        TEXTORO.HostBridge.run('offsetTextoroMarkers', {
-            markers: selected,
-            offset: seconds
-        }, function(res) {
-            if (res.success) {
-                var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
-                var signedOffset = (seconds >= 0 ? '+' : '-') + TEXTORO.Time.fromSeconds(Math.abs(seconds));
-                var msg = 'Offset ' + signedOffset + ' → ' + cnt + ' markers';
-                TEXTORO.UI.StatusBar.success(msg);
-                var nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
-                TEXTORO.Ops.Markers._refresh(nextSel);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + res.error);
-            }
-            if (callback) callback(res);
+        self._enqueue(function(done) {
+            var selected = self._validateSelection();
+            if (!selected) { done(undefined); return; }
+            TEXTORO.HostBridge.run('offsetTextoroMarkers', {
+                markers: selected,
+                offset: seconds
+            }, function(res) {
+                var nextSel = null;
+                if (res && res.success) {
+                    var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
+                    var signedOffset = (seconds >= 0 ? '+' : '-') + TEXTORO.Time.fromSeconds(Math.abs(seconds));
+                    TEXTORO.UI.StatusBar.success('Offset ' + signedOffset + ' → ' + cnt + ' markers');
+                    nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
+                } else {
+                    TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
+                }
+                if (callback) callback(res);
+                done(nextSel);
+            });
         });
     },
     
@@ -80,35 +115,34 @@ TEXTORO.Ops.Markers = {
      * @param {Function} callback
      */
     stagger: function(direction, callback) {
-        var selected = this._validateSelection();
-        if (!selected) return;
-        
+        var self = this;
         var delay = TEXTORO.Time.getInputSeconds('markersStagger') * direction;
         if (Math.abs(delay) < 1e-6) {
             TEXTORO.UI.StatusBar.warning('Stagger delay must be at least 1 frame so markers do not overlap.');
             return;
         }
         var order = TEXTORO.Utils.getSelectValue('markersStaggerOrder', 'asc');
-        
-        TEXTORO.log('Stagger: delay=' + delay + 's, order=' + order + ', markers=' + selected.length);
-        
-        TEXTORO.HostBridge.run('staggerTextoroMarkers', {
-            markers: selected,
-            delay: delay,
-            order: order
-        }, function(res) {
-            if (res.success) {
-                var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
-                var signedDelay = (delay >= 0 ? '+' : '-') + TEXTORO.Time.fromSeconds(Math.abs(delay));
-                var msg = 'Stagger ' + signedDelay + 
-                          ' (' + order + ') → ' + cnt + ' markers';
-                TEXTORO.UI.StatusBar.success(msg);
-                var nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
-                TEXTORO.Ops.Markers._refresh(nextSel);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + res.error);
-            }
-            if (callback) callback(res);
+        self._enqueue(function(done) {
+            var selected = self._validateSelection();
+            if (!selected) { done(undefined); return; }
+            TEXTORO.log('Stagger: delay=' + delay + 's, order=' + order + ', markers=' + selected.length);
+            TEXTORO.HostBridge.run('staggerTextoroMarkers', {
+                markers: selected,
+                delay: delay,
+                order: order
+            }, function(res) {
+                var nextSel = null;
+                if (res && res.success) {
+                    var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
+                    var signedDelay = (delay >= 0 ? '+' : '-') + TEXTORO.Time.fromSeconds(Math.abs(delay));
+                    TEXTORO.UI.StatusBar.success('Stagger ' + signedDelay + ' (' + order + ') → ' + cnt + ' markers');
+                    nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
+                } else {
+                    TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
+                }
+                if (callback) callback(res);
+                done(nextSel);
+            });
         });
     },
     
@@ -117,26 +151,26 @@ TEXTORO.Ops.Markers = {
      * @param {Function} callback
      */
     align: function(callback) {
-        var selected = this._validateSelection();
-        if (!selected) return;
-        
+        var self = this;
         var targetTime = TEXTORO.Time.getInputSeconds('markersAlignTime');
-        
-        TEXTORO.HostBridge.run('alignTextoroMarkers', {
-            markers: selected,
-            targetTime: targetTime
-        }, function(res) {
-            if (res.success) {
-                var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
-                var msg = 'Aligned ' + cnt + ' markers → ' + 
-                          TEXTORO.Time.fromSeconds(targetTime);
-                TEXTORO.UI.StatusBar.success(msg);
-                var nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
-                TEXTORO.Ops.Markers._refresh(nextSel);
-            } else {
-                TEXTORO.UI.StatusBar.error('Error: ' + res.error);
-            }
-            if (callback) callback(res);
+        self._enqueue(function(done) {
+            var selected = self._validateSelection();
+            if (!selected) { done(undefined); return; }
+            TEXTORO.HostBridge.run('alignTextoroMarkers', {
+                markers: selected,
+                targetTime: targetTime
+            }, function(res) {
+                var nextSel = null;
+                if (res && res.success) {
+                    var cnt = (res.data && res.data.count != null) ? res.data.count : 0;
+                    TEXTORO.UI.StatusBar.success('Aligned ' + cnt + ' markers → ' + TEXTORO.Time.fromSeconds(targetTime));
+                    nextSel = (cnt > 0 && res.data && Array.isArray(res.data.markers) && res.data.markers.length > 0) ? res.data.markers : null;
+                } else {
+                    TEXTORO.UI.StatusBar.error('Error: ' + ((res && res.error) || 'Failed'));
+                }
+                if (callback) callback(res);
+                done(nextSel);
+            });
         });
     },
     

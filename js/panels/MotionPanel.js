@@ -26,14 +26,37 @@ TEXTORO.Panels.Motion = (function() {
     /**
      * تهيئة اللوحة
      */
+    function updateMotionTimingInputsState() {
+        var syncChk = document.getElementById('motionSyncWithText');
+        var outChk = document.getElementById('motionOutEnable');
+        var synced = !!(syncChk && syncChk.checked);
+        var outOn = !!(outChk && outChk.checked);
+        var setDis = function(id, dis) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = dis;
+            var box = el.closest ? el.closest('.precision-input-box, .nw') : null;
+            if (box) {
+                box.classList.toggle('is-disabled', dis);
+                box.querySelectorAll('.step-up, .step-down').forEach(function(b) { b.disabled = dis; });
+            }
+        };
+        setDis('motionInStart', synced);
+        setDis('motionInEnd', synced);
+        setDis('motionOutStart', synced || !outOn);
+        setDis('motionOutEnd', synced || !outOn);
+    }
+
     function bindTimingGapGuard() {
         ['motionInStart', 'motionInEnd', 'motionOutStart', 'motionOutEnd', 'motionOutEnable', 'motionSyncWithText'].forEach(function(id) {
             var el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('change', function() {
+                updateMotionTimingInputsState();
                 enforceMotionTimingGap(true);
             });
         });
+        updateMotionTimingInputsState();
     }
 
     function enforceMotionTimingGap(showNotice) {
@@ -576,6 +599,7 @@ TEXTORO.Panels.Motion = (function() {
         if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
             TEXTORO.UI.SubBar.syncMotion();
         }
+        updateMotionTimingInputsState();
         
         applyFromUI(function() {
             TEXTORO.UI.StatusBar.success('Motion applied! IN: ' + 
@@ -624,6 +648,10 @@ TEXTORO.Panels.Motion = (function() {
             setValue('motionSpringDamping', v.springDamping !== undefined ? v.springDamping : 18);
             setValue('motionSpringMass', v.springMass !== undefined ? v.springMass : 1.0);
             setValue('motionSpringVelocityBoost', v.springVelocityBoost !== undefined ? v.springVelocityBoost : 0);
+
+            document.querySelectorAll('.physics-preset-pill.active').forEach(function(p) {
+                p.classList.remove('active');
+            });
 
             var easingEl = document.getElementById('motionEasingType');
             if (easingEl && TEXTORO.UI && TEXTORO.UI.CustomSelect && typeof TEXTORO.UI.CustomSelect.sync === 'function') {
@@ -678,6 +706,7 @@ TEXTORO.Panels.Motion = (function() {
         if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
             TEXTORO.UI.SubBar.syncMotion();
         }
+        updateMotionTimingInputsState();
     }
     
     /**
@@ -1053,17 +1082,23 @@ TEXTORO.Panels.Motion = (function() {
         setValue('motionSpringMass', v.springMass !== undefined ? v.springMass : 1.0);
         setValue('motionSpringVelocityBoost', v.springVelocityBoost !== undefined ? v.springVelocityBoost : 0);
 
+        document.querySelectorAll('.physics-preset-pill.active').forEach(function(p) {
+            p.classList.remove('active');
+        });
+
         var easingEl2 = document.getElementById('motionEasingType');
         if (easingEl2 && TEXTORO.UI && TEXTORO.UI.CustomSelect && typeof TEXTORO.UI.CustomSelect.sync === 'function') {
             TEXTORO.UI.CustomSelect.sync(easingEl2);
         }
         updatePhysicsDrawerVisibility();
+        updateMotionTimingInputsState();
         if (TEXTORO.UI && TEXTORO.UI.PhysicsVisualizer) {
             TEXTORO.UI.PhysicsVisualizer.render();
         }
         if (TEXTORO.UI && TEXTORO.UI.SubBar && typeof TEXTORO.UI.SubBar.syncMotion === 'function') {
             TEXTORO.UI.SubBar.syncMotion();
         }
+        updateMotionTimingInputsState();
         
         applyFromUI(function() {
             TEXTORO.UI.StatusBar.success('Applied preset: ' + preset.name);

@@ -99,17 +99,40 @@ function withUndoGroup(label, fn, skipUndo) {
 function isArabicText(text) {
     if (!text) return false;
     var str = String(text);
-    for (var i = 0; i < str.length && i < 100; i++) {
+    for (var i = 0; i < str.length && i < 2000; i++) {
         var code = str.charCodeAt(i);
         if ((code >= 0x0600 && code <= 0x06FF) ||
             (code >= 0x0750 && code <= 0x077F) ||
             (code >= 0x08A0 && code <= 0x08FF) ||
             (code >= 0xFB50 && code <= 0xFDFF) ||
-            (code >= 0xFE70 && code <= 0xFEFF)) {
+            (code >= 0xFE70 && code <= 0xFEFC)) {
             return true;
         }
     }
     return false;
+}
+
+/**
+ * تحديد اتجاه الفقرة الغالب (أغلبية العربية مقابل اللاتينية) للنصوص المختلطة
+ * @param {string} text
+ * @returns {string} "rtl" | "ltr"
+ */
+function detectDominantDirection(text) {
+    if (!text) return "ltr";
+    var str = String(text);
+    var ar = 0, lat = 0;
+    for (var i = 0; i < str.length && i < 2000; i++) {
+        var c = str.charCodeAt(i);
+        if ((c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F) ||
+            (c >= 0x08A0 && c <= 0x08FF) || (c >= 0xFB50 && c <= 0xFDFF) ||
+            (c >= 0xFE70 && c <= 0xFEFC)) {
+            ar++;
+        } else if ((c >= 0x0041 && c <= 0x005A) || (c >= 0x0061 && c <= 0x007A) ||
+                   (c >= 0x00C0 && c <= 0x024F) || (c >= 0x0370 && c <= 0x04FF)) {
+            lat++;
+        }
+    }
+    return (ar > 0 && ar >= lat) ? "rtl" : "ltr";
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -167,9 +190,11 @@ function txStripCursor(text) {
         var c = cursorChars[j];
         if (trimmed.length > c.length && trimmed.substring(trimmed.length - c.length) === c) {
             trimmed = txTrim(trimmed.substring(0, trimmed.length - c.length));
+            break;
         }
         if (trimmed.length > c.length && trimmed.substring(0, c.length) === c) {
             trimmed = txTrim(trimmed.substring(c.length));
+            break;
         }
     }
     return trimmed;
@@ -615,21 +640,29 @@ function _normalizeColorToRgb01(textColor) {
 function readPreExpressionTextDoc(textProp, sampleT) {
     if (!textProp) return null;
     var wasExpr = false;
+    var disabledOk = false;
     try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
     if (wasExpr) {
-        try { textProp.expressionEnabled = false; } catch(_eOff) {}
+        try {
+            textProp.expressionEnabled = false;
+            disabledOk = !textProp.expressionEnabled;
+        } catch(_eOff) {
+            disabledOk = false;
+        }
     }
     var doc = null;
     try {
-        if (sampleT !== undefined && sampleT !== null && textProp.numKeys > 0) {
-            doc = textProp.valueAtTime(sampleT, true);
+        var usePreTime = (!disabledOk && wasExpr) || (sampleT !== undefined && sampleT !== null && textProp.numKeys > 0);
+        if (usePreTime) {
+            var tUse = (sampleT !== undefined && sampleT !== null) ? sampleT : 0;
+            doc = textProp.valueAtTime(tUse, true);
         } else {
             doc = textProp.value;
         }
     } catch(_eRd) {
         try { doc = textProp.value; } catch(_eRd2) { doc = null; }
     } finally {
-        if (wasExpr) {
+        if (wasExpr && disabledOk) {
             try { textProp.expressionEnabled = true; } catch(_eOn) {}
         }
     }
@@ -680,7 +713,7 @@ function getLayerTextDirection(textLayer) {
  */
 function enforceTextDocumentProperties(textLayer, opts) {
     var result = { applied: false, direction: null, fillColor: null };
-    if (!textLayer) return result;
+    if (!textLayer || textLayer.locked) return result;
     opts = opts || {};
     var textProp = null;
     try { textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document"); } catch(_eTP) {}
@@ -690,182 +723,205 @@ function enforceTextDocumentProperties(textLayer, opts) {
     try { sampleT = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint || 0); } catch(_eST) {}
 
     var wasExpr = false;
+    var disabledOk = false;
     try { wasExpr = !!textProp.expressionEnabled; } catch(_eWE) {}
     // CRITICAL (Verified AE 25.3.2): Always disable expressionEnabled BEFORE reading & writing Source Text!
     // When sourceText.js returns style.setFontSize(...).setText(outText), AE's valueAtTime(t, true)
     // can return the post-expression evaluated text (with cursor "|"), baking extra cursors into Source Text!
     if (wasExpr) {
-        try { textProp.expressionEnabled = false; } catch(_eDisE) {}
-    }
-
-    try {
-    var doc = null;
-    try {
-        doc = (textProp.numKeys > 0) ? textProp.valueAtTime(sampleT, true) : textProp.value;
-    } catch(_ePre) {
-        try { doc = textProp.value; } catch(_eVal) { doc = null; }
-    }
-    if (!doc) {
-        return result;
-    }
-
-    var changed = false;
-
-    // 1. تحديث نص الطبقة إن طُلب صراحةً
-    if (opts.text !== undefined && opts.text !== null) {
-        var nextText = String(opts.text);
-        if (doc.text !== nextText) {
-            doc.text = nextText;
-            changed = true;
-        }
-    }
-
-    // 2. تنظيف الخصائص اللزجة (Sticky Character/Paragraph Defaults) للطبقات الجديدة المنشأة عبر TEXTORO
-    if (opts.isNewLayer === true || opts.resetStickyStyle === true) {
-        try { doc.applyFill = true; changed = true; } catch(_eAF) {}
-        if (opts.preserveStroke !== true) {
-            try { doc.applyStroke = false; changed = true; } catch(_eAS) {}
-        }
-        try { doc.fauxBold = false; } catch(_eFB) {}
-        try { doc.fauxItalic = false; } catch(_eFI) {}
-        try { doc.allCaps = false; } catch(_eAC) {}
-        try { doc.smallCaps = false; } catch(_eSC) {}
-        try { doc.tracking = 0; } catch(_eTR) {}
-        try { doc.baselineShift = 0; } catch(_eBS) {}
-    }
-
-    // 3. تحديد وفرض اتجاه الفقرة (ParagraphDirection) + محرك التشكيل (ComposerEngine) + المحاذاة (Justification)
-    var resolvedDir = null;
-    if (opts.direction === "rtl" || opts.direction === "ltr") {
-        resolvedDir = opts.direction;
-    } else if (opts.boxRTL !== undefined && opts.boxRTL !== null) {
-        resolvedDir = opts.boxRTL ? "rtl" : "ltr";
-    } else if (opts.isNewLayer === true || opts.autoDetectDirection === true) {
-        var probeStr = (opts.text !== undefined && opts.text !== null) ? String(opts.text) : (doc.text || "");
-        resolvedDir = (typeof isArabicText === "function" && isArabicText(probeStr)) ? "rtl" : "ltr";
-    }
-
-    if (resolvedDir !== null) {
-        result.direction = resolvedDir;
-        var isRTL = (resolvedDir === "rtl");
-        var probeForArabic = (opts.text !== undefined && opts.text !== null) ? String(opts.text) : (doc.text || "");
-        var needsUniversalEngine = isRTL || (typeof isArabicText === "function" && isArabicText(probeForArabic));
-
-        if (needsUniversalEngine) {
-            try {
-                var uEngine = (typeof ComposerEngine !== "undefined" && ComposerEngine.UNIVERSAL_TYPE_ENGINE !== undefined)
-                    ? ComposerEngine.UNIVERSAL_TYPE_ENGINE : 10413;
-                doc.composerEngine = uEngine;
-                changed = true;
-            } catch(_eCE) {}
-        }
-
         try {
-            var targetDirVal = isRTL
-                ? ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
-                    ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213)
-                : ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_LEFT_TO_RIGHT !== undefined)
-                    ? ParagraphDirection.DIRECTION_LEFT_TO_RIGHT : 10212);
-            doc.direction = targetDirVal;
-            changed = true;
-        } catch(_ePD) {}
-
-        var shouldEnforceJust = (opts.justification !== undefined && opts.justification !== null)
-            || opts.isNewLayer === true
-            || opts.enforceJustification === true;
-        if (shouldEnforceJust) {
-            try {
-                if (opts.justification !== undefined && opts.justification !== null) {
-                    doc.justification = opts.justification;
-                    changed = true;
-                } else if (typeof ParagraphJustification !== "undefined") {
-                    // Verified in AE 25.3.2 Universal Type Engine:
-                    // LEFT_JUSTIFY (7413) means Logical-Start (Visual Left in LTR, Visual Right in RTL),
-                    // anchoring Arabic text on the right edge (r.right ≈ 0) so it grows naturally Right -> Left.
-                    // RIGHT_JUSTIFY (7414) under DIRECTION_RIGHT_TO_LEFT anchors Visual Left and pushes Arabic right!
-                    doc.justification = ParagraphJustification.LEFT_JUSTIFY;
-                    changed = true;
-                }
-            } catch(_ePJ) {}
+            textProp.expressionEnabled = false;
+            disabledOk = !textProp.expressionEnabled;
+        } catch(_eDisE) {
+            disabledOk = false;
         }
     }
 
-    // 3b. فرض خصائص الخط والتنسيق الاختيارية عند التفعيل الصريح (applyTypography === true)
-    if (opts.applyTypography === true && opts.typography && typeof opts.typography === "object") {
-        var typ = opts.typography;
-        if (typ.font && typeof typ.font === "string" && typ.font.length > 0) {
-            try { doc.font = typ.font; changed = true; } catch(_eTypFont) {}
+    function _mutateDoc(d, applyTextChange) {
+        var didChange = false;
+        if (applyTextChange && opts.text !== undefined && opts.text !== null) {
+            var nextText = String(opts.text);
+            if (d.text !== nextText) {
+                d.text = nextText;
+                didChange = true;
+            }
         }
-        if (typ.fontSize !== undefined && typ.fontSize !== null) {
-            var fsNum = parseFloat(typ.fontSize);
-            if (!isNaN(fsNum) && isFinite(fsNum) && fsNum > 0) {
-                try { doc.fontSize = fsNum; changed = true; } catch(_eTypFS) {}
+        if (opts.isNewLayer === true || opts.resetStickyStyle === true) {
+            try { d.applyFill = true; didChange = true; } catch(_eAF) {}
+            if (opts.preserveStroke !== true) {
+                try { d.applyStroke = false; didChange = true; } catch(_eAS) {}
+            }
+            try { d.fauxBold = false; } catch(_eFB) {}
+            try { d.fauxItalic = false; } catch(_eFI) {}
+            try { d.allCaps = false; } catch(_eAC) {}
+            try { d.smallCaps = false; } catch(_eSC) {}
+            try { d.tracking = 0; } catch(_eTR) {}
+            try { d.baselineShift = 0; } catch(_eBS) {}
+        }
+
+        var resolvedDir = null;
+        if (opts.direction === "rtl" || opts.direction === "ltr") {
+            resolvedDir = opts.direction;
+        } else if (opts.boxRTL !== undefined && opts.boxRTL !== null) {
+            resolvedDir = opts.boxRTL ? "rtl" : "ltr";
+        } else if (opts.isNewLayer === true || opts.autoDetectDirection === true) {
+            var probeStr = (applyTextChange && opts.text !== undefined && opts.text !== null) ? String(opts.text) : (d.text || "");
+            resolvedDir = (typeof detectDominantDirection === "function")
+                ? detectDominantDirection(probeStr)
+                : ((typeof isArabicText === "function" && isArabicText(probeStr)) ? "rtl" : "ltr");
+        }
+
+        if (resolvedDir !== null) {
+            result.direction = resolvedDir;
+            var isRTL = (resolvedDir === "rtl");
+            var probeForArabic = (applyTextChange && opts.text !== undefined && opts.text !== null) ? String(opts.text) : (d.text || "");
+            var needsUniversalEngine = isRTL || (typeof isArabicText === "function" && isArabicText(probeForArabic));
+
+            if (needsUniversalEngine) {
                 try {
-                    var fxFsSync = textLayer.property("ADBE Effect Parade");
-                    var fsEffSync = (fxFsSync && typeof findEffectControl === "function") ? findEffectControl(fxFsSync, "Font Size") : null;
-                    if (fsEffSync && fsEffSync.property(1) && fsEffSync.property(1).numKeys === 0) fsEffSync.property(1).setValue(fsNum);
-                } catch(_eFxFsSync) {}
+                    var uEngine = (typeof ComposerEngine !== "undefined" && ComposerEngine.UNIVERSAL_TYPE_ENGINE !== undefined)
+                        ? ComposerEngine.UNIVERSAL_TYPE_ENGINE : 10413;
+                    d.composerEngine = uEngine;
+                    didChange = true;
+                } catch(_eCE) {}
             }
-        }
-        if (typ.tracking !== undefined && typ.tracking !== null) {
-            var trNum = parseFloat(typ.tracking);
-            if (!isNaN(trNum) && isFinite(trNum)) {
-                try { doc.tracking = trNum; changed = true; } catch(_eTypTr) {}
-            }
-        }
-        if (typ.leading !== undefined && typ.leading !== null) {
-            var ldNum = parseFloat(typ.leading);
-            if (!isNaN(ldNum) && isFinite(ldNum) && ldNum > 0) {
-                try { doc.autoLeading = false; doc.leading = ldNum; changed = true; } catch(_eTypLd) {}
-            }
-        }
-        if (typ.justification !== undefined && typ.justification !== null) {
+
             try {
-                var jVal = typ.justification;
-                if (typeof jVal === "string" && typeof ParagraphJustification !== "undefined") {
-                    var rtlNow = false;
-                    try {
-                        var rtlCheck = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
-                            ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
-                        rtlNow = (doc.direction === rtlCheck);
-                    } catch(_eDrC) {}
-                    if (jVal === "center") jVal = ParagraphJustification.CENTER_JUSTIFY;
-                    else if (jVal === "left") jVal = rtlNow ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
-                    else if (jVal === "right") jVal = rtlNow ? ParagraphJustification.LEFT_JUSTIFY : ParagraphJustification.RIGHT_JUSTIFY;
-                }
-                if (typeof jVal === "number") {
-                    doc.justification = jVal;
-                    changed = true;
-                }
-            } catch(_eTypJ) {}
+                var targetDirVal = isRTL
+                    ? ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                        ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213)
+                    : ((typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_LEFT_TO_RIGHT !== undefined)
+                        ? ParagraphDirection.DIRECTION_LEFT_TO_RIGHT : 10212);
+                d.direction = targetDirVal;
+                didChange = true;
+            } catch(_ePD) {}
+
+            var shouldEnforceJust = (opts.justification !== undefined && opts.justification !== null)
+                || opts.isNewLayer === true
+                || opts.enforceJustification === true;
+            if (shouldEnforceJust) {
+                try {
+                    if (opts.justification !== undefined && opts.justification !== null) {
+                        d.justification = opts.justification;
+                        didChange = true;
+                    } else if (typeof ParagraphJustification !== "undefined") {
+                        d.justification = ParagraphJustification.LEFT_JUSTIFY;
+                        didChange = true;
+                    }
+                } catch(_ePJ) {}
+            }
         }
-        if (typ.fauxBold !== undefined) { try { doc.fauxBold = !!typ.fauxBold; changed = true; } catch(_eTFB) {} }
-        if (typ.fauxItalic !== undefined) { try { doc.fauxItalic = !!typ.fauxItalic; changed = true; } catch(_eTFI) {} }
-        if (typ.allCaps !== undefined) { try { doc.allCaps = !!typ.allCaps; changed = true; } catch(_eTAC) {} }
+
+        if (opts.applyTypography === true && opts.typography && typeof opts.typography === "object") {
+            var typ = opts.typography;
+            if (typ.font && typeof typ.font === "string" && typ.font.length > 0) {
+                try { d.font = typ.font; didChange = true; } catch(_eTypFont) {}
+            }
+            if (typ.fontSize !== undefined && typ.fontSize !== null) {
+                var fsNum = parseFloat(typ.fontSize);
+                if (!isNaN(fsNum) && isFinite(fsNum) && fsNum > 0) {
+                    try { d.fontSize = fsNum; didChange = true; } catch(_eTypFS) {}
+                    try {
+                        var fxFsSync = textLayer.property("ADBE Effect Parade");
+                        var fsEffSync = (fxFsSync && typeof findEffectControl === "function") ? findEffectControl(fxFsSync, "Font Size") : null;
+                        if (fsEffSync && fsEffSync.property(1) && fsEffSync.property(1).numKeys === 0) fsEffSync.property(1).setValue(fsNum);
+                    } catch(_eFxFsSync) {}
+                }
+            }
+            if (typ.tracking !== undefined && typ.tracking !== null) {
+                var trNum = parseFloat(typ.tracking);
+                if (!isNaN(trNum) && isFinite(trNum)) {
+                    try { d.tracking = trNum; didChange = true; } catch(_eTypTr) {}
+                }
+            }
+            if (typ.leading !== undefined && typ.leading !== null) {
+                var ldNum = parseFloat(typ.leading);
+                if (!isNaN(ldNum) && isFinite(ldNum) && ldNum > 0) {
+                    try { d.autoLeading = false; d.leading = ldNum; didChange = true; } catch(_eTypLd) {}
+                }
+            }
+            if (typ.justification !== undefined && typ.justification !== null) {
+                try {
+                    var jVal = typ.justification;
+                    if (typeof jVal === "string" && typeof ParagraphJustification !== "undefined") {
+                        var rtlNow = false;
+                        try {
+                            var rtlCheck = (typeof ParagraphDirection !== "undefined" && ParagraphDirection.DIRECTION_RIGHT_TO_LEFT !== undefined)
+                                ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : 10213;
+                            rtlNow = (d.direction === rtlCheck);
+                        } catch(_eDrC) {}
+                        if (jVal === "center") jVal = ParagraphJustification.CENTER_JUSTIFY;
+                        else if (jVal === "left") jVal = rtlNow ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                        else if (jVal === "right") jVal = rtlNow ? ParagraphJustification.LEFT_JUSTIFY : ParagraphJustification.RIGHT_JUSTIFY;
+                    }
+                    if (typeof jVal === "number") {
+                        d.justification = jVal;
+                        didChange = true;
+                    }
+                } catch(_eTypJ) {}
+            }
+            if (typ.fauxBold !== undefined) { try { d.fauxBold = !!typ.fauxBold; didChange = true; } catch(_eTFB) {} }
+            if (typ.fauxItalic !== undefined) { try { d.fauxItalic = !!typ.fauxItalic; didChange = true; } catch(_eTFI) {} }
+            if (typ.allCaps !== undefined) { try { d.allCaps = !!typ.allCaps; didChange = true; } catch(_eTAC) {} }
+        }
+
+        var wantsColor = (opts.applyTextColor === true) || (opts.isNewLayer === true && opts.applyTextColor !== false && opts.textColor !== undefined);
+        if (wantsColor) {
+            var rgb = _normalizeColorToRgb01(opts.textColor) || [1, 1, 1];
+            try {
+                d.applyFill = true;
+                d.fillColor = [rgb[0], rgb[1], rgb[2]];
+                result.fillColor = rgb;
+                didChange = true;
+            } catch(_eFC) {}
+        }
+        return didChange;
     }
 
-    // 4. فرض لون التعبئة الأساسي في TextDocument (لمنع تسرّب لون AE اللزج)
-    var wantsColor = (opts.applyTextColor === true) || (opts.isNewLayer === true && opts.applyTextColor !== false && opts.textColor !== undefined);
-    if (wantsColor) {
-        var rgb = _normalizeColorToRgb01(opts.textColor) || [1, 1, 1];
-        try {
-            doc.applyFill = true;
-            doc.fillColor = [rgb[0], rgb[1], rgb[2]];
-            result.fillColor = rgb;
-            changed = true;
-        } catch(_eFC) {}
-    }
-
-    if (changed) {
-        try {
-            if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, sampleT);
-            else if (textProp.numKeys > 0) textProp.setValueAtTime(sampleT, doc);
-            else textProp.setValue(doc);
-            result.applied = true;
-        } catch(_eSetDoc) {}
-    }
+    try {
+        if (textProp.numKeys > 0) {
+            var hasExplicitText = (opts.text !== undefined && opts.text !== null);
+            var matchedKeyAtSample = false;
+            for (var ki = 1; ki <= textProp.numKeys; ki++) {
+                try {
+                    var kt = textProp.keyTime(ki);
+                    var isAtSample = hasExplicitText && Math.abs(kt - sampleT) < 1e-4;
+                    if (isAtSample) matchedKeyAtSample = true;
+                    var kDoc = textProp.keyValue(ki);
+                    if (kDoc && _mutateDoc(kDoc, isAtSample)) {
+                        textProp.setValueAtKey(ki, kDoc);
+                        result.applied = true;
+                    }
+                } catch(_eKDoc) {}
+            }
+            if (hasExplicitText && !matchedKeyAtSample) {
+                var newKDoc = null;
+                try { newKDoc = textProp.valueAtTime(sampleT, true); } catch(_eNK) {}
+                if (newKDoc && _mutateDoc(newKDoc, true)) {
+                    try {
+                        textProp.setValueAtTime(sampleT, newKDoc);
+                        result.applied = true;
+                    } catch(_eSetK) {}
+                }
+            }
+        } else {
+            var doc = null;
+            try {
+                doc = (!disabledOk && wasExpr) ? textProp.valueAtTime(sampleT, true) : textProp.value;
+            } catch(_ePre) {
+                try { doc = textProp.value; } catch(_eVal) { doc = null; }
+            }
+            if (!doc) return result;
+            if (_mutateDoc(doc, true)) {
+                try {
+                    if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(textProp, doc, sampleT);
+                    else textProp.setValue(doc);
+                    result.applied = true;
+                } catch(_eSetDoc) {}
+            }
+        }
     } finally {
-        if (wasExpr) {
+        if (wasExpr && disabledOk) {
             try { textProp.expressionEnabled = true; } catch(_eRe1) {}
         }
     }
@@ -1088,7 +1144,7 @@ function syncTextColorAnimator(textLayer, animators, fx, textColor) {
 
     var cursorLenCalc =
         'var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; } ' +
-        'if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCnt(mc.substring(12).replace(/[\\r\\n\\u0003]/g, ""))); break; } } } } catch(eC) {} } ' +
+        'if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0 && mc.length > 12) { curLen = Math.max(1, _aeCnt(mc.substring(12).replace(/[\\r\\n\\u0003]/g, ""))); break; } } } } catch(eC) {} } ' +
         'var _stP = text.sourceText; var txt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP).replace(/[\\r\\n\\u0003]/g, ""); var len = _aeCnt(txt); ';
 
     colorSelector.property("ADBE Text Percent Start").expression =

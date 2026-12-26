@@ -1385,10 +1385,14 @@ TEXTORO.Panels.Presets = (function() {
     function createPresetItem(preset) {
         var item = document.createElement('div');
         item.className = 'preset-item' + (preset.builtin ? ' builtin' : '');
+        item.setAttribute('tabindex', '0');
+        item.setAttribute('role', 'option');
         var pKey = getPresetKey(preset);
-        if (selectedPreset && getPresetKey(selectedPreset) === pKey) {
+        var isSelInit = !!(selectedPreset && getPresetKey(selectedPreset) === pKey);
+        if (isSelInit) {
             item.classList.add('selected');
         }
+        item.setAttribute('aria-selected', isSelInit ? 'true' : 'false');
         item.dataset.key = pKey;
         item.dataset.category = preset.category;
         item.dataset.filename = preset.fileName || '';
@@ -1501,12 +1505,26 @@ TEXTORO.Panels.Presets = (function() {
         item.appendChild(metaBar);
         
         // Click to select
-        item.addEventListener('click', function() {
+        function selectCard() {
             document.querySelectorAll('.preset-item.selected').forEach(function(el) {
                 el.classList.remove('selected');
+                el.setAttribute('aria-selected', 'false');
             });
             item.classList.add('selected');
+            item.setAttribute('aria-selected', 'true');
             selectedPreset = preset;
+        }
+        item.addEventListener('click', selectCard);
+        item.addEventListener('keydown', function(e) {
+            if (e.target !== item) return;
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                selectCard();
+                apply(preset);
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                selectCard();
+            }
         });
         
         // Double click to apply
@@ -1738,7 +1756,9 @@ TEXTORO.Panels.Presets = (function() {
         selectedPreset = null;
         if (elements.searchInput) elements.searchInput.value = '';
         if (elements.searchClear) elements.searchClear.style.display = 'none';
-        if (elements.sortSelect) elements.sortSelect.value = currentSort;
+        if (typeof syncSortToggleUI === 'function') syncSortToggleUI();
+        if (typeof syncPreviewLangUI === 'function') syncPreviewLangUI();
+        if (typeof syncWithTypewriterUI === 'function') syncWithTypewriterUI();
         syncFilterButtonsUI();
     }
 

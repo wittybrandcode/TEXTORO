@@ -85,7 +85,7 @@ if (anim == 0) {
             var tSettle = solveSettlingTime(k, c, m, v0);
             if (hasOut && t >= outS) {
                 var sOutF = outF;
-                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
                     sOutF = sF + (sT - sF) * solveSpring(outS - inS, k, c, m, v0);
                 }
                 var tauOut = t - outS;

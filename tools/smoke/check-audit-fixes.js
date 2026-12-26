@@ -229,7 +229,7 @@ const syncNoOutPos = runMotionExpr(posExpr, {
     }
 });
 assert(Math.abs(syncNoOutPos[1] - 0) < 1e-6, 'syncMode == 1 without OUT markers prevents phantom OUT motion (' + syncNoOutPos[1] + ')');
-assert(ctrlMgr.includes('hasOut=(outE>=outS)') && ctrlMgr.includes('else if(hasInS||hasInE){outS=-1;outE=-1;hasOut=false;}'), 'ControllerManager.getTimingSyncCode includes boolean hasOut No-Out marker guard');
+assert(ctrlMgr.includes('hasOut=(outE>=outS)') && ctrlMgr.includes('else{outS=-1;outE=-1;hasOut=false;}') && ctrlMgr.includes('explicitOutDisabled'), 'ControllerManager.getTimingSyncCode includes authoritative boolean hasOut No-Out marker guard');
 
 // Verify negative-time OUT markers (trimmed layer before t=0) still run OUT motion via hasOut boolean
 const syncNegOutPos = runMotionExpr(posExpr, {

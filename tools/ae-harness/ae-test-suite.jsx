@@ -1162,6 +1162,112 @@
 
         arMogrtComp.remove();
 
+        // ════════════════════════════════════════════════════════════════
+        // 6f. Zero-Defect Production Runtime Regressions (Real AE 25.3.2)
+        // ════════════════════════════════════════════════════════════════
+        var zdComp = app.project.items.addComp("TEXTORO_ZERODEFECT_TEST", 1920, 1080, 1.0, 10.0, 25);
+        zdComp.openInViewer();
+
+        // TW-01: No Out + Blink In Hold=1 MUST still stop cursor at BLINK_END
+        var zdTw = zdComp.layers.addText("Hold Blink Stop");
+        zdTw.selected = true;
+        applyTypewriter(JSON.stringify({
+            text: "Hold Blink Stop", direction: "ltr",
+            inStart: 1.0, inEnd: 2.0, noOut: true,
+            showCursor: true, blinkInHold: true, blinkStart: 0.5, blinkEnd: 5.0
+        }));
+        var zdBlinkAnim = zdTw.property("ADBE Text Properties").property("ADBE Text Animators").property("Cursor Blink");
+        var zdBlinkOp = zdBlinkAnim ? zdBlinkAnim.property("ADBE Text Animator Properties").property("ADBE Text Opacity") : null;
+        var zdBeforeB = zdBlinkOp ? zdBlinkOp.valueAtTime(0.2, false) : -1;
+        var zdAfterB = zdBlinkOp ? zdBlinkOp.valueAtTime(6.0, false) : -1;
+        record(zdBeforeB === 0 && zdAfterB === 0,
+            "L4: TW-01 No Out + Blink In Hold=1 stops cursor before BLINK_START and after BLINK_END in AE",
+            "t0.2=" + zdBeforeB + " t6.0=" + zdAfterB);
+        scanExpressionErrors(zdTw, "ZD_BlinkStop");
+        zdTw.selected = false;
+
+        // MOT-02: Separated Position Dimensions + Multiplicative 50% Base Opacity
+        var zdMot = zdComp.layers.addText("Separated Motion");
+        var zdTf = zdMot.property("ADBE Transform Group");
+        zdTf.property("ADBE Position").dimensionsSeparated = true;
+        zdTf.property("ADBE Position_0").setValue(500);
+        zdTf.property("ADBE Position_1").setValue(400);
+        zdTf.property("ADBE Opacity").setValue(50);
+        zdMot.selected = true;
+        applyMotion(JSON.stringify({
+            syncMode: 0, inStart: 0, inEnd: 1.0, outStart: -1, outEnd: -1,
+            animatePosition: true, posFromX: -200, posToX: 0, posFromY: 100, posToY: 0,
+            animateOpacity: true, opacityFrom: 0, opacityTo: 100,
+            easingType: 0, easingStrength: 100
+        }));
+        var sepPreserved = !!zdTf.property("ADBE Position").dimensionsSeparated;
+        var sepMidX = zdTf.property("ADBE Position_0").valueAtTime(0.5, false);
+        var sepMidOp = zdTf.property("ADBE Opacity").valueAtTime(0.5, false);
+        var sepRestOp = zdTf.property("ADBE Opacity").valueAtTime(2.0, false);
+        var zdMotErrs = scanExpressionErrors(zdMot, "ZD_SepMotion");
+        record(sepPreserved && Math.abs(sepMidX - 400) < 1.0 && Math.abs(sepMidOp - 25) < 1.0 && Math.abs(sepRestOp - 50) < 1.0 && zdMotErrs === 0,
+            "L4: MOT-02 Motion preserves Separated Position Dimensions (1D X/Y) & multiplies 50% base Opacity",
+            "sep=" + sepPreserved + " midX=" + Math.round(sepMidX) + " midOp=" + Math.round(sepMidOp) + " restOp=" + Math.round(sepRestOp) + " errs=" + zdMotErrs);
+        zdMot.selected = false;
+
+        // BOX-01 / BOX-02 / BOX-05: Unparented Target Text=None (0 errs), Partial-Edge Inside Pill (0 errs), Plain Text Lock Box Size
+        var zdBoxTxt = zdComp.layers.addText("Plain Lock Box");
+        zdBoxTxt.selected = true;
+        createBox(JSON.stringify({
+            parentToText: true, cornerFullRound: true,
+            strokeWidth: 8, strokeOpacity: 100, strokeAlign: 1,
+            strokeTop: true, strokeRight: true, strokeBottom: false, strokeLeft: false,
+            lockBoxSize: true
+        }));
+        var zdPillBox = _findAssociatedBoxLayer(zdBoxTxt, zdComp);
+        var zdPillErrs = zdPillBox ? scanExpressionErrors(zdPillBox, "ZD_PartialInsidePill") : 99;
+        var zdLockW = zdBoxTxt.property("ADBE Effect Parade").property("Locked Width").property(1).value;
+        record(zdPillBox !== null && zdPillErrs === 0 && zdLockW > 20,
+            "L4: BOX-02/05 Partial-Edge Inside Pill & Plain-Text Lock Box Size evaluate with 0 expression errors in AE",
+            "lockedW=" + Math.round(zdLockW) + " errs=" + zdPillErrs);
+        zdBoxTxt.selected = false;
+
+        var zdUnpTxt = zdComp.layers.addText("Unp Guard");
+        zdUnpTxt.selected = true;
+        createBox(JSON.stringify({ parentToText: false }));
+        var zdUnpBox = _findAssociatedBoxLayer(zdUnpTxt, zdComp);
+        var zdUnpNoneErrs = 99;
+        if (zdUnpBox) {
+            var ttNone = findEffectControl(zdUnpBox.property("ADBE Effect Parade"), "Target Text");
+            if (ttNone) ttNone.property(1).setValue(0);
+            zdComp.time = 1.0;
+            zdUnpNoneErrs = scanExpressionErrors(zdUnpBox, "ZD_UnparentedNone");
+        }
+        record(zdUnpBox !== null && zdUnpNoneErrs === 0,
+            "L4: BOX-01 Unparented Box with Target Text = None evaluates cleanly with 0 expression errors",
+            "errs=" + zdUnpNoneErrs);
+        zdUnpTxt.selected = false;
+
+        // MOG-01 / MOG-02: Push to EGP with useDropdowns=false keeps Stroke Align slider expression-free & auto-inits Font Size > 0
+        var zdMogTxt = zdComp.layers.addText("MOGRT Guard");
+        zdMogTxt.selected = true;
+        applyTypewriter(JSON.stringify({ text: "MOGRT Guard", direction: "ltr" }));
+        createBox(JSON.stringify({ parentToText: true, strokeWidth: 4, strokeAlign: 1 }));
+        var zdMogFx = zdMogTxt.property("ADBE Effect Parade");
+        var zdFsCtrl = findEffectControl(zdMogFx, "Font Size");
+        if (zdFsCtrl) zdFsCtrl.property(1).setValue(0);
+        var zdPushRes = safeJSONParse(pushToEssentialGraphics(JSON.stringify({
+            templateName: "ZD_Push_Check",
+            controls: [
+                { layerIndex: zdMogTxt.index, kind: "effect", effectName: "Font Size", egpLabel: "ZD Size" },
+                { layerIndex: zdMogTxt.index, kind: "effect", effectName: "Stroke Align", egpLabel: "ZD Align" }
+            ],
+            useDropdowns: false,
+            openPanel: false
+        })), null);
+        var zdAlignExpr = String(findEffectControl(zdMogFx, "Stroke Align").property(1).expression || "");
+        var zdFsAfter = findEffectControl(zdMogFx, "Font Size").property(1).value;
+        record(!!(zdPushRes && zdPushRes.success && zdAlignExpr === "" && zdFsAfter > 0),
+            "L3: MOG-01/02 Push to EGP keeps live Stroke Align slider expression-free & auto-initializes Font Size > 0",
+            "alignExprLen=" + zdAlignExpr.length + " fontSizeAfter=" + Math.round(zdFsAfter));
+
+        zdComp.remove();
+
         mogrtComp.remove();
         comp23976.openInViewer();
 

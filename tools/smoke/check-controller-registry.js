@@ -314,6 +314,16 @@ check(getHtmlInputAttr('inspTypeBlur', 'max') === twJson.controllers['Type Blur'
 check(getHtmlInputAttr('numTrimOffset', 'min') === boxJson.controllers['Trim Offset'].min, 'numTrimOffset min matches box.json Trim Offset.min (-360)');
 check(hostCfgSrc.includes('MAX_CORNER: ' + boxJson.controllers['Corner Radius'].max), 'Config.jsx MAX_CORNER matches box.json Corner Radius.max (500)');
 
+// SSOT-01: Verify 100% of ControllerContracts INPUT_BINDINGS keys exist as real DOM IDs in index.html
+console.log('[SMOKE][registry] Verifying 100% of ControllerContracts INPUT_BINDINGS exist in index.html...');
+const contractsSb = { TEXTORO: {} };
+vm.runInNewContext(readText('js/generated/ControllerContracts.js'), contractsSb);
+const inputBindings = (contractsSb.TEXTORO && contractsSb.TEXTORO.Contracts && contractsSb.TEXTORO.Contracts.INPUT_BINDINGS) || {};
+const bindingKeys = Object.keys(inputBindings);
+check(bindingKeys.length >= 100, `ControllerContracts.INPUT_BINDINGS has >= 100 live bindings (found ${bindingKeys.length})`);
+const missingDomIds = bindingKeys.filter((id) => !new RegExp(`\\bid="${id}"`).test(htmlSrc));
+check(missingDomIds.length === 0, `100% of ControllerContracts INPUT_BINDINGS exist in index.html (missing: ${missingDomIds.join(', ') || 'none'})`);
+
 console.log('[SMOKE][registry] Validating config/presets/**/*.json schema & bounds...');
 const presetCats = ['templates', 'type', 'box', 'compound', 'motion'];
 for (const pCat of presetCats) {

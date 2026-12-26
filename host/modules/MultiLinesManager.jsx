@@ -92,7 +92,7 @@ function splitTextToLayers(optsJSON) {
             }
         }
         
-        var lines = fullText.split(/\r\n|\r|\n/);
+        var lines = fullText.split(/\r\n|\r|\n|\u0003/);
         var validLines = [];
         for (var i = 0; i < lines.length; i++) {
             if (lines[i].length > 0) validLines.push(lines[i]);
@@ -109,13 +109,62 @@ function splitTextToLayers(optsJSON) {
         var alignment = opts.alignment || "center";
         var deleteOriginal = opts.deleteOriginal === true;
         
+        var _readPreTr = function(prop) {
+            try { return prop.valueAtTime(comp.time, true); } catch(_ePTr) { return prop.value; }
+        };
         var srcTransform = sourceLayer.property("ADBE Transform Group");
-        var sourcePos = srcTransform.property("ADBE Position").value;
-        var sourceAnchor = srcTransform.property("ADBE Anchor Point").value;
-        var sourceScale = srcTransform.property("ADBE Scale").value;
-        var sourceOp = srcTransform.property("ADBE Opacity").value;
+        var sourcePos = _readPreTr(srcTransform.property("ADBE Position"));
+        var sourceAnchor = _readPreTr(srcTransform.property("ADBE Anchor Point"));
+        var sourceScale = _readPreTr(srcTransform.property("ADBE Scale"));
+        var sourceOp = _readPreTr(srcTransform.property("ADBE Opacity"));
         var sourceRot = 0;
-        try { sourceRot = srcTransform.property("ADBE Rotate Z").value; } catch(_eRot) {}
+        try { sourceRot = _readPreTr(srcTransform.property("ADBE Rotate Z")); } catch(_eRot) {}
+        var sourceOrient = null, sourceRotX = 0, sourceRotY = 0;
+        if (sourceLayer.threeDLayer) {
+            try { sourceOrient = _readPreTr(srcTransform.property("ADBE Orientation")); } catch(_eOr) {}
+            try { sourceRotX = _readPreTr(srcTransform.property("ADBE Rotate X")); } catch(_eRx) {}
+            try { sourceRotY = _readPreTr(srcTransform.property("ADBE Rotate Y")); } catch(_eRy) {}
+        }
+        var sourceParent = null;
+        try { sourceParent = sourceLayer.parent; } catch(_ePar) {}
+
+        // قراءة أي تجاوزات فعلية من متحكمات الطبقة أو خيارات التقسيم قبل القياس
+        var srcFxML = sourceLayer.property("ADBE Effect Parade");
+        var effFontSize = textDoc.fontSize;
+        if (opts.fontSize && parseFloat(opts.fontSize) > 0) {
+            effFontSize = parseFloat(opts.fontSize);
+        } else if (srcFxML && typeof findEffectControl === "function") {
+            var fsCtlML = findEffectControl(srcFxML, "Font Size");
+            if (fsCtlML && fsCtlML.property(1).value > 0) effFontSize = fsCtlML.property(1).value;
+        }
+        var effTracking = textDoc.tracking;
+        if (opts.tracking !== undefined && opts.tracking !== null && !isNaN(parseFloat(opts.tracking))) {
+            effTracking = parseFloat(opts.tracking);
+        } else if (srcFxML && typeof findEffectControl === "function") {
+            var trCtlML = findEffectControl(srcFxML, "Tracking");
+            if (trCtlML) effTracking = trCtlML.property(1).value;
+        }
+        var effLeading = 0;
+        if (opts.textLineSpacing && parseFloat(opts.textLineSpacing) > 0) {
+            effLeading = parseFloat(opts.textLineSpacing);
+        } else if (srcFxML && typeof findEffectControl === "function") {
+            var ldCtlML = findEffectControl(srcFxML, "Line Spacing");
+            if (ldCtlML && ldCtlML.property(1).value > 0) effLeading = ldCtlML.property(1).value;
+        }
+        var effFillColor = null;
+        try {
+            if (textDoc.applyFill !== false && textDoc.fillColor) effFillColor = textDoc.fillColor;
+        } catch(_eFc0) {}
+        if (srcFxML && typeof findEffectControl === "function") {
+            var tcCtlML = findEffectControl(srcFxML, "Text Color");
+            if (tcCtlML) {
+                try {
+                    var tcVal = tcCtlML.property(1).value;
+                    if (tcVal && tcVal.length >= 3) effFillColor = [tcVal[0], tcVal[1], tcVal[2]];
+                } catch(_eTcML) {}
+            }
+        }
+
         var sampleT = sourceLayer.inPoint;
         var sourceRect = sourceLayer.sourceRectAtTime(sampleT, false);
         var srcHasTW = (typeof hasTypewriter === "function") ? hasTypewriter(sourceLayer) : false;
@@ -130,8 +179,7 @@ function splitTextToLayers(optsJSON) {
         var srcTopY = sourcePos[1] + (sourceRect.top - sourceAnchor[1]) * sy;
 
         var createdLayerRefs = [];
-        var lineRects = [];
-        // إنشاء الطبقات بنسخ كامل خصائص الخط قبل القياس
+        // إنشاء الطبقات بنسخ كامل خصائص الخط والـ Transform قبل القياس
         for (var i = validLines.length - 1; i >= 0; i--) {
             var newLayer = comp.layers.addText(validLines[i]);
             newLayer.name = sourceLayer.name + "_L" + (i + 1);
@@ -144,11 +192,11 @@ function splitTextToLayers(optsJSON) {
             var newTextProp = newLayer.property("ADBE Text Properties").property("ADBE Text Document");
             var newDoc = newTextProp.value;
             newDoc.font = textDoc.font;
-            newDoc.fontSize = textDoc.fontSize;
+            newDoc.fontSize = effFontSize;
             try { newDoc.applyFill = (textDoc.applyFill !== false); } catch(_eAFc) {}
             try {
-                if (textDoc.applyFill !== false && textDoc.fillColor) {
-                    newDoc.fillColor = textDoc.fillColor;
+                if (effFillColor) {
+                    newDoc.fillColor = effFillColor;
                 }
             } catch(_eFillCopy) {}
             try {
@@ -158,8 +206,15 @@ function splitTextToLayers(optsJSON) {
                     newDoc.strokeWidth = textDoc.strokeWidth;
                 }
             } catch(e) { /* Stroke properties may not exist */ }
-            newDoc.tracking = textDoc.tracking;
-            newDoc.leading = textDoc.leading;
+            newDoc.tracking = effTracking;
+            if (effLeading > 0) {
+                try { newDoc.autoLeading = false; } catch(_eAl0) {}
+                newDoc.leading = effLeading;
+            } else if (textDoc.autoLeading) {
+                try { newDoc.autoLeading = true; } catch(_eAl1) {}
+            } else {
+                newDoc.leading = textDoc.leading;
+            }
             newDoc.justification = textDoc.justification;
             try { if (textDoc.composerEngine !== undefined) newDoc.composerEngine = textDoc.composerEngine; } catch(_eCEc) {}
             try { if (textDoc.direction !== undefined) newDoc.direction = textDoc.direction; } catch(_eDirc) {}
@@ -168,10 +223,18 @@ function splitTextToLayers(optsJSON) {
             if (sourceLayer.threeDLayer) {
                 try { newLayer.threeDLayer = true; } catch(_e3dML) {}
             }
+            if (sourceParent) {
+                try { newLayer.parent = sourceParent; } catch(_eSetPar) {}
+            }
             var newTr = newLayer.property("ADBE Transform Group");
             try { newTr.property("ADBE Scale").setValue(sourceScale); } catch(_eSc) {}
             try { newTr.property("ADBE Opacity").setValue(sourceOp); } catch(_eOp) {}
             try { newTr.property("ADBE Rotate Z").setValue(sourceRot); } catch(_eRt) {}
+            if (sourceLayer.threeDLayer) {
+                try { if (sourceOrient) newTr.property("ADBE Orientation").setValue(sourceOrient); } catch(_eSOr) {}
+                try { newTr.property("ADBE Rotate X").setValue(sourceRotX); } catch(_eSRx) {}
+                try { newTr.property("ADBE Rotate Y").setValue(sourceRotY); } catch(_eSRy) {}
+            }
             createdLayerRefs.unshift(newLayer);
         }
 
@@ -332,6 +395,9 @@ function applyTypewriterMulti(optsJSON) {
             
             _removeTypewriter(layer);
             _applyTypewriter(layer, layerOpts);
+            if (typeof hasBox === "function" && hasBox(layer, comp) && typeof _updateBoxLockValues === "function") {
+                try { _updateBoxLockValues(layer); } catch(_eUblM) {}
+            }
             appliedTwCount++;
         }
         
@@ -444,6 +510,9 @@ function splitAndApply(optsJSON) {
             lineSpacing: opts.lineSpacing,
             alignment: opts.alignment,
             deleteOriginal: opts.deleteOriginal,
+            fontSize: opts.fontSize,
+            tracking: opts.tracking,
+            textLineSpacing: opts.textLineSpacing,
             _skipUndo: true
         };
         
@@ -489,9 +558,11 @@ function splitAndApply(optsJSON) {
                 liveText: opts.liveText,
                 fontSize: opts.fontSize,
                 tracking: opts.tracking,
+                lineSpacing: (opts.textLineSpacing > 0) ? opts.textLineSpacing : undefined,
                 boxRTL: opts.boxRTL,
                 twAuto: opts.twAuto,
                 twProgress: opts.twProgress,
+                preserveJustification: true,
                 applyTypography: opts.applyTypography,
                 typography: opts.typography,
                 applyTextColor: opts.applyTextColor,
@@ -518,6 +589,7 @@ function splitAndApply(optsJSON) {
                 paddingTop: opts.paddingTop,
                 paddingBottom: opts.paddingBottom,
                 use4Corners: opts.use4Corners,
+                cornerFullRound: opts.cornerFullRound,
                 cornerRadius: opts.cornerRadius,
                 cornerTL: opts.cornerTL,
                 cornerTR: opts.cornerTR,

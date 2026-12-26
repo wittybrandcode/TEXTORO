@@ -68,17 +68,23 @@ if (showCursor == 0) {
         if (hasOutStart && currentTime >= outStart && currentTime < effOutEnd) {
             shouldBlink = true;
         }
-        // 3. نافذة BLINK_START..BLINK_END الصريحة (مستقلة عن Blink In Hold لمرحلة ما قبل IN وما بعد OUT، دون وميض فوق نص فارغ)
-        if (hasBlinkStart && hasBlinkEnd && currentTime >= blinkStart && currentTime < blinkEnd) {
-            if (inEmptyPhase) {
-                shouldBlink = false;
-            } else if (!inHoldPhase) {
-                shouldBlink = true;
-            } else if (blinkInHold == 1) {
-                shouldBlink = true;
+        // 3. نافذة BLINK_START..BLINK_END الصريحة (فصل وجود الماركرز عن حدود الوقت لمنع تجاوز BLINK_END مع Blink In Hold)
+        var hasAnyBlinkMk = (hasBlinkStart || hasBlinkEnd);
+        var withinBlinkBounds = (!hasBlinkStart || currentTime >= blinkStart) && (!hasBlinkEnd || currentTime < blinkEnd);
+        if (hasAnyBlinkMk) {
+            if (withinBlinkBounds) {
+                if (inEmptyPhase) {
+                    shouldBlink = false;
+                } else if (inHoldPhase) {
+                    if (blinkInHold == 1) shouldBlink = true;
+                } else {
+                    var inExplicitPre = (isRev == 0 && currentTime < effInStart && hasBlinkStart && currentTime >= blinkStart);
+                    var inExplicitPost = (isRev == 0 && hasOutStart && currentTime >= effOutEnd && hasBlinkEnd && currentTime < blinkEnd);
+                    if (inExplicitPre || inExplicitPost) shouldBlink = true;
+                }
             }
         } else if (blinkInHold == 1 && inHoldPhase) {
-            // 4. وميض في فترة الانتظار الافتراضية (لا يومض المؤشر وحيداً فوق نص فارغ في Reverse Empty Hold)
+            // 4. وميض في فترة الانتظار الافتراضية عند غياب BLINK_START/BLINK_END
             shouldBlink = true;
         }
     }

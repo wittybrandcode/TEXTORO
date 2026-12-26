@@ -65,14 +65,28 @@ TEXTORO.Time = (function() {
      * تعيين توقيت الكومبوزيشن بدقة كاملة من comp.frameDuration و fps
      * @param {Object} info - { frameDuration, fps }
      */
+    var _lastRawFd = NaN;
+    var _lastRawFps = NaN;
+
     function setCompTiming(info) {
         info = info || {};
         var fd = Number(info.frameDuration);
         var rawFps = Number(info.fps);
-        if (isFinite(fd) && fd > 0) {
+        var hasFd = isFinite(fd) && fd > 0;
+        var hasFps = isFinite(rawFps) && rawFps > 0;
+        if (hasFd && isFinite(_lastRawFd) && Math.abs(fd - _lastRawFd) < 1e-12) {
+            return;
+        }
+        if (!hasFd && hasFps && isFinite(_lastRawFps) && Math.abs(rawFps - _lastRawFps) < 1e-12) {
+            return;
+        }
+        _lastRawFd = hasFd ? fd : NaN;
+        _lastRawFps = hasFps ? rawFps : NaN;
+
+        if (hasFd) {
             frameDuration = fd;
             fps = 1 / fd;
-        } else if (isFinite(rawFps) && rawFps > 0) {
+        } else if (hasFps) {
             fps = rawFps;
             frameDuration = 1 / rawFps;
         } else {
@@ -288,7 +302,11 @@ TEXTORO.Time = (function() {
     function addFrame(timeStr, count) {
         var delta = (count === undefined || count === null) ? 1 : Math.round(count);
         var k = secondsToFrame(toSeconds(timeStr));
-        return fromSeconds(frameToSeconds(k + delta));
+        var nextSec = frameToSeconds(k + delta);
+        if (String(timeStr || '').indexOf(';') !== -1 && isDropFrameSupported()) {
+            return fromSecondsDropFrame(nextSec);
+        }
+        return fromSeconds(nextSec);
     }
 
     function addSecond(timeStr, count) {
@@ -297,7 +315,11 @@ TEXTORO.Time = (function() {
         var k = secondsToFrame(toSeconds(timeStr));
         var nomBase = getTimecodeBase();
         // التقدم بعدد صحيح من ثواني Timecode (delta * nomBase فريم) يمنع الانحراف التراكمي عند 29.97/23.976/59.94
-        return fromSeconds(frameToSeconds(k + Math.round(delta * nomBase)));
+        var nextSec = frameToSeconds(k + Math.round(delta * nomBase));
+        if (String(timeStr || '').indexOf(';') !== -1 && isDropFrameSupported()) {
+            return fromSecondsDropFrame(nextSec);
+        }
+        return fromSeconds(nextSec);
     }
 
     function normalize(timeStr) {

@@ -47,7 +47,7 @@ console.log('[SMOKE][guardian] Auditing TEXTORO Architecture Guardian & Methodol
 
 // 1. Authorized Repository Root Topology
 const ALLOWED_ROOT_DIRS = new Set(['.git', '.github', '.githooks', '.agents', 'assets', 'config', 'css', 'CSXS', 'dist', 'docs', 'host', 'js', 'tools']);
-const ALLOWED_ROOT_FILES = new Set(['index.html', 'README.md', 'README.ar.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
+const ALLOWED_ROOT_FILES = new Set(['index.html', 'README.md', 'README.ar.md', 'CONTRIBUTING.md', 'LICENSE', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
 const unexpectedRoot = [];
 for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
     if (entry.isDirectory()) {
@@ -73,7 +73,12 @@ assert(unexpectedHost.length === 0, 'Topology: host/ strictly partitioned into i
 const RETIRED_FILES = [
     'config/defaults.json',
     'config/expressions/_registry.json',
-    'host/expressions/physics/spring.js'
+    'host/expressions/physics/spring.js',
+    'assets/icon.png',
+    'js/core/ErrorHandler.js',
+    'js/legacy/aliases.js',
+    'host/expressions/typewriter/v1.0/sourceText.js',
+    'host/expressions/typewriter/v1.3/sourceText.js'
 ];
 for (const rel of RETIRED_FILES) {
     assert(!fs.existsSync(path.join(ROOT, rel)), 'Retired dead artifact absent: ' + rel);

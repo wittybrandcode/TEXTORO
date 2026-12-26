@@ -67,6 +67,8 @@ function _getHardcodedDefaults(category) {
             "Word Mode": false,
             "Random Speed": 0,
             "Font Size": 0,
+            "Tracking": 0,
+            "Line Spacing": 0,
             "Type Blur": 0,
             "Blur Out": true,
             "Show Cursor": true,
@@ -124,7 +126,7 @@ function _getHardcodedDefaults(category) {
     if (category === "motion") {
         return {
             "Motion In Start": 0,
-            "Motion In End": 1,
+            "Motion In End": 0.8,
             "Motion Out Start": -1,
             "Motion Out End": -1,
             "Motion Sync Mode": 0,
@@ -196,10 +198,16 @@ function getLayerEffectValues() {
     try {
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
-        
-        var layer = getSelectedTextLayer(comp);
+
+        var compIdVal = 0;
+        try { compIdVal = comp.id || 0; } catch(_eCIDG) {}
+        var selTextLayers = getSelectedTextLayers(comp);
+        var multiCountVal = selTextLayers ? selTextLayers.length : 0;
+        var layer = (multiCountVal > 0) ? selTextLayers[0] : getSelectedTextLayer(comp);
         if (!layer) {
             return success("", {
+                compId: compIdVal,
+                multiCount: 0,
                 layerIndex: null,
                 layerName: null,
                 hasTypewriter: false,
@@ -252,6 +260,8 @@ function getLayerEffectValues() {
         } catch(_eTFS) {}
 
         var result = {
+            compId: compIdVal,
+            multiCount: Math.max(1, multiCountVal),
             layerIndex: layer.index,
             layerName: layer.name,
             hasTypewriter: hasTW,
@@ -487,6 +497,7 @@ function _readMotionValues(fx, fxMap) {
                 if (mMk.hasOutStart || mMk.hasOutEnd) {
                     if (mMk.hasOutStart) outStartVal = mMk.outStart;
                     if (mMk.hasOutEnd) outEndVal = mMk.outEnd;
+                    else if (mMk.hasOutStart) outEndVal = outStartVal + 2;
                 } else {
                     outStartVal = -1;
                     outEndVal = -1;
@@ -565,6 +576,14 @@ function setLayerEffectValues(optsJSON) {
         
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
+        if (opts.expectedCompId !== undefined && opts.expectedCompId !== null) {
+            var expCid = Number(opts.expectedCompId);
+            var curCid = 0;
+            try { curCid = comp.id || 0; } catch(_eCIDS) {}
+            if (isFinite(expCid) && expCid > 0 && curCid > 0 && curCid !== expCid) {
+                return JSON.stringify({ success: false, staleTarget: true, error: "Active composition changed before update" });
+            }
+        }
         
         var layer = getSelectedTextLayer(comp);
         if (!layer) return error("Select a text layer");
@@ -817,9 +836,13 @@ function _writeTypewriterValues(fx, tw, layerRef) {
                                 var beRel = (tw.blinkEnd !== undefined && tw.blinkEnd !== null) ? parseFloat(tw.blinkEnd) : Math.max(10, (rmB.hasOutEnd ? rmB.outEnd : (rmB.hasInEnd ? rmB.inEnd : 0)) + 1);
                                 if (isNaN(bsRel)) bsRel = rmB.hasInStart ? Math.max(0, rmB.inStart - 0.5) : 1;
                                 if (isNaN(beRel)) beRel = 10;
-                                if (rmB.hasInStart && bsRel > rmB.inStart - 0.04) bsRel = Math.max(0, rmB.inStart - 0.04);
+                                var fStepB = (typeof txGetCompFrameStep === "function" && targetLayer.containingComp)
+                                    ? txGetCompFrameStep(targetLayer.containingComp)
+                                    : (1 / 25);
+                                if (!isFinite(fStepB) || fStepB <= 0) fStepB = 1 / 25;
+                                if (rmB.hasInStart && bsRel > rmB.inStart - fStepB) bsRel = Math.max(0, rmB.inStart - fStepB);
                                 var endFloor = rmB.hasOutEnd ? rmB.outEnd : (rmB.hasInEnd ? rmB.inEnd : 0);
-                                if (beRel < endFloor + 0.04) beRel = endFloor + 0.04;
+                                if (beRel < endFloor + fStepB) beRel = endFloor + fStepB;
                                 if (!rmB.hasBlinkStart) {
                                     var mbs = new MarkerValue("BLINK_START");
                                     mbs.label = 9;
@@ -1100,18 +1123,30 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
         }
     }
     if (bx.use4Corners === true || (bx.use4Corners === undefined && findEffectControl(fx, "Corner TL") !== null)) {
-        if (bx.cornerTL !== undefined && bx.cornerTL !== null) _setSliderValue(fx, "Corner TL", bx.cornerTL);
-        if (bx.cornerTR !== undefined && bx.cornerTR !== null) _setSliderValue(fx, "Corner TR", bx.cornerTR);
-        if (bx.cornerBR !== undefined && bx.cornerBR !== null) _setSliderValue(fx, "Corner BR", bx.cornerBR);
-        if (bx.cornerBL !== undefined && bx.cornerBL !== null) _setSliderValue(fx, "Corner BL", bx.cornerBL);
+        var hasExplicit4 = (bx.cornerTL !== undefined && bx.cornerTL !== null) ||
+            (bx.cornerTR !== undefined && bx.cornerTR !== null) ||
+            (bx.cornerBR !== undefined && bx.cornerBR !== null) ||
+            (bx.cornerBL !== undefined && bx.cornerBL !== null);
+        if (hasExplicit4) {
+            if (bx.cornerTL !== undefined && bx.cornerTL !== null) _setSliderValue(fx, "Corner TL", bx.cornerTL);
+            if (bx.cornerTR !== undefined && bx.cornerTR !== null) _setSliderValue(fx, "Corner TR", bx.cornerTR);
+            if (bx.cornerBR !== undefined && bx.cornerBR !== null) _setSliderValue(fx, "Corner BR", bx.cornerBR);
+            if (bx.cornerBL !== undefined && bx.cornerBL !== null) _setSliderValue(fx, "Corner BL", bx.cornerBL);
+        } else if (bx.cornerRadius !== undefined && bx.cornerRadius !== null) {
+            _setSliderValue(fx, "Corner Radius", bx.cornerRadius);
+            _setSliderValue(fx, "Corner TL", bx.cornerRadius);
+            _setSliderValue(fx, "Corner TR", bx.cornerRadius);
+            _setSliderValue(fx, "Corner BR", bx.cornerRadius);
+            _setSliderValue(fx, "Corner BL", bx.cornerRadius);
+        }
     } else {
         if (bx.cornerRadius !== undefined && bx.cornerRadius !== null) {
-        _setSliderValue(fx, "Corner Radius", bx.cornerRadius);
-        _setSliderValue(fx, "Corner TL", bx.cornerRadius);
-        _setSliderValue(fx, "Corner TR", bx.cornerRadius);
-        _setSliderValue(fx, "Corner BR", bx.cornerRadius);
-        _setSliderValue(fx, "Corner BL", bx.cornerRadius);
-    }
+            _setSliderValue(fx, "Corner Radius", bx.cornerRadius);
+            _setSliderValue(fx, "Corner TL", bx.cornerRadius);
+            _setSliderValue(fx, "Corner TR", bx.cornerRadius);
+            _setSliderValue(fx, "Corner BR", bx.cornerRadius);
+            _setSliderValue(fx, "Corner BL", bx.cornerRadius);
+        }
     }
     
     if (bx.strokeWidth !== undefined) _setSliderValue(fx, "Stroke Width", bx.strokeWidth);
@@ -1145,7 +1180,12 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
     if (bx.trimEnd !== undefined) _setSliderValue(fx, "Trim End", bx.trimEnd);
     if (bx.trimOffset !== undefined) _setSliderValue(fx, "Trim Offset", bx.trimOffset);
     if (bx.pathOffset !== undefined) _setSliderValue(fx, "Path Offset", bx.pathOffset);
-    if (bx.lockBoxSize !== undefined) _setCheckboxValue(fx, "Lock Box Size", bx.lockBoxSize);
+    if (bx.lockBoxSize !== undefined) {
+        _setCheckboxValue(fx, "Lock Box Size", bx.lockBoxSize);
+        if (bx.lockBoxSize === true && layerRef && typeof _updateBoxLockValues === "function") {
+            try { _updateBoxLockValues(layerRef); } catch(_eUpLkB) {}
+        }
+    }
 }
 
 function _writeMotionValues(fx, mt, layerRef) {
@@ -1191,6 +1231,15 @@ function _writeMotionValues(fx, mt, layerRef) {
             }
         }
     }
+    var _resolveInspMotionExpr = function(exprName, fallbackFn) {
+        if (typeof buildMotionExpression === "function") {
+            try {
+                var builtE = buildMotionExpression(exprName, ["easing", "timing"]);
+                if (builtE && builtE.length > 50) return builtE;
+            } catch(_eBM) {}
+        }
+        return (typeof fallbackFn === "function") ? fallbackFn() : "";
+    };
     // Position IN
     _ensureMotionControl(fx, "Animate Position", mt.animatePosition, false, "checkbox");
     if (mt.animatePosition === true && targetLayer) {
@@ -1198,13 +1247,17 @@ function _writeMotionValues(fx, mt, layerRef) {
             var trPosM = targetLayer.property("ADBE Transform Group");
             var posPropM = trPosM ? trPosM.property("ADBE Position") : null;
             if (posPropM) {
-                if (posPropM.dimensionsSeparated) {
-                    try { posPropM.dimensionsSeparated = false; } catch(_eUnsep) {}
-                }
-                if (!posPropM.dimensionsSeparated && (!posPropM.expression || posPropM.expression === "")) {
-                    var posExprM = (typeof buildMotionExpression === "function") ? buildMotionExpression("position", ["easing", "timing"]) : "";
-                    if (!posExprM && typeof _getMotionPositionExprV2 === "function") posExprM = _getMotionPositionExprV2();
-                    if (posExprM) posPropM.expression = posExprM;
+                var posExprM = _resolveInspMotionExpr("position", (typeof _getMotionPositionExprV2 === "function") ? _getMotionPositionExprV2 : null);
+                if (posExprM) {
+                    if (posPropM.dimensionsSeparated) {
+                        var pxM = trPosM.property("ADBE Position_0");
+                        var pyM = trPosM.property("ADBE Position_1");
+                        var sepRe = /value\.length\s*>\s*2\s*\?\s*\[value\[0\]\s*\+\s*oX,\s*value\[1\]\s*\+\s*oY,\s*value\[2\]\]\s*:\s*value\s*\+\s*\[oX,\s*oY\]\s*;/;
+                        if (pxM && (!pxM.expression || pxM.expression === "")) pxM.expression = posExprM.replace(sepRe, "value + oX;");
+                        if (pyM && (!pyM.expression || pyM.expression === "")) pyM.expression = posExprM.replace(sepRe, "value + oY;");
+                    } else if (!posPropM.expression || posPropM.expression === "") {
+                        posPropM.expression = posExprM;
+                    }
                 }
             }
         } catch(_eBindPosM) {}
@@ -1221,6 +1274,15 @@ function _writeMotionValues(fx, mt, layerRef) {
     _ensureMotionControl(fx, "Pos Out To Y", mt.posOutToY, 0, "slider");
     // Scale IN
     _ensureMotionControl(fx, "Animate Scale", mt.animateScale, false, "checkbox");
+    if (mt.animateScale === true && targetLayer) {
+        try {
+            var scPropM = targetLayer.property("ADBE Transform Group").property("ADBE Scale");
+            if (scPropM && (!scPropM.expression || scPropM.expression === "")) {
+                var scExprM = _resolveInspMotionExpr("scale", (typeof _getMotionScaleExprV2 === "function") ? _getMotionScaleExprV2 : null);
+                if (scExprM) scPropM.expression = scExprM;
+            }
+        } catch(_eBindScM) {}
+    }
     _ensureMotionControl(fx, "Scale From", mt.scaleFrom, 100, "slider");
     _ensureMotionControl(fx, "Scale To", mt.scaleTo, 100, "slider");
     // Scale OUT
@@ -1229,6 +1291,15 @@ function _writeMotionValues(fx, mt, layerRef) {
     _ensureMotionControl(fx, "Scale Out To", mt.scaleOutTo, 100, "slider");
     // Rotation IN
     _ensureMotionControl(fx, "Animate Rotation", mt.animateRotation, false, "checkbox");
+    if (mt.animateRotation === true && targetLayer) {
+        try {
+            var rtPropM = targetLayer.property("ADBE Transform Group").property("ADBE Rotate Z");
+            if (rtPropM && (!rtPropM.expression || rtPropM.expression === "")) {
+                var rtExprM = _resolveInspMotionExpr("rotation", (typeof _getMotionRotationExprV2 === "function") ? _getMotionRotationExprV2 : null);
+                if (rtExprM) rtPropM.expression = rtExprM;
+            }
+        } catch(_eBindRtM) {}
+    }
     _ensureMotionControl(fx, "Rot From", mt.rotFrom, 0, "slider");
     _ensureMotionControl(fx, "Rot To", mt.rotTo, 0, "slider");
     // Rotation OUT
@@ -1237,6 +1308,15 @@ function _writeMotionValues(fx, mt, layerRef) {
     _ensureMotionControl(fx, "Rot Out To", mt.rotOutTo, 0, "slider");
     // Opacity IN
     _ensureMotionControl(fx, "Animate Opacity", mt.animateOpacity, false, "checkbox");
+    if (mt.animateOpacity === true && targetLayer) {
+        try {
+            var opPropM = targetLayer.property("ADBE Transform Group").property("ADBE Opacity");
+            if (opPropM && (!opPropM.expression || opPropM.expression === "")) {
+                var opExprM = _resolveInspMotionExpr("opacity", (typeof _getMotionOpacityExprV2 === "function") ? _getMotionOpacityExprV2 : null);
+                if (opExprM) opPropM.expression = opExprM;
+            }
+        } catch(_eBindOpM) {}
+    }
     _ensureMotionControl(fx, "Opacity From", mt.opacityFrom, 0, "slider");
     _ensureMotionControl(fx, "Opacity To", mt.opacityTo, 100, "slider");
     // Opacity OUT
@@ -1269,6 +1349,14 @@ function setLayerEffectValuesMulti(optsJSON) {
         
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
+        if (opts.expectedCompId !== undefined && opts.expectedCompId !== null) {
+            var expCidM = Number(opts.expectedCompId);
+            var curCidM = 0;
+            try { curCidM = comp.id || 0; } catch(_eCIDSM) {}
+            if (isFinite(expCidM) && expCidM > 0 && curCidM > 0 && curCidM !== expCidM) {
+                return JSON.stringify({ success: false, staleTarget: true, error: "Active composition changed before update" });
+            }
+        }
         
         var layers = getSelectedTextLayers(comp);
         if (layers.length === 0) return error("Select text layers");

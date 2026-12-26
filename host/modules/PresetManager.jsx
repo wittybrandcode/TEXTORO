@@ -2247,6 +2247,24 @@ function applyPreset(optsJSON) {
         }
         
         _debugLog("[TEXTORO] applyPreset - preset loaded: " + preset.name);
+
+        // Phase 0 (Preflight Schema & Module Validation): تحقق قبل فتح Undo Group أو إنشاء طبقة جديدة
+        if (!preset.values || typeof preset.values !== "object" || (preset.values instanceof Array)) {
+            return error("Preset \"" + (preset.name || "") + "\" has invalid values payload");
+        }
+        var preNormCat = _normalizePresetCategory(category) || category;
+        if (onlyModule) {
+            var prePv = preset.values;
+            var preMulti = (preNormCat === "compound" || preNormCat === "templates" || preNormCat === "mix" || preNormCat === "toro" ||
+                prePv.type !== undefined || prePv.box !== undefined || prePv.motion !== undefined);
+            var hasTargetMod = false;
+            if (onlyModule === "type") hasTargetMod = !!(prePv.type || (!preMulti && preNormCat === "type"));
+            else if (onlyModule === "box") hasTargetMod = !!(prePv.box || (!preMulti && preNormCat === "box"));
+            else if (onlyModule === "motion") hasTargetMod = !!(prePv.motion || (!preMulti && (preNormCat === "motion" || preNormCat === "motion-full")));
+            if (!hasTargetMod) {
+                return error("Preset \"" + (preset.name || "") + "\" does not contain " + onlyModule + " data");
+            }
+        }
         
         var layers = getSelectedTextLayers(comp);
         var createdNew = false;
@@ -2627,7 +2645,9 @@ function _applyTypePreset(layer, values, dirOverride) {
     var wasLive = _getCheckboxValue(fxParade, "Live Text", false);
     var hadTextColor = findEffectControl(fxParade, "Text Color") !== null;
     var prevTextColor = hadTextColor ? _getColorValue(fxParade, "Text Color", [1, 1, 1]) : null;
-    var prevRTL = _getCheckboxValue(fxParade, "Box RTL", false);
+    var prevRTL = hasTW
+        ? _getCheckboxValue(fxParade, "Box RTL", false)
+        : ((typeof getLayerTextDirection === "function") ? (getLayerTextDirection(layer) === "rtl") : false);
 
     var originalText = "";
     try {
@@ -2670,7 +2690,7 @@ function _applyTypePreset(layer, values, dirOverride) {
     var presetWantsTypo = (values.applyTypography === true);
     var resolvedPresetFontSize = (presetWantsTypo && values.typography && values.typography.fontSize > 0)
         ? values.typography.fontSize
-        : ((values.fontSize != null && values.fontSize > 0 && presetWantsTypo) ? values.fontSize : 0);
+        : ((values.fontSize != null && values.fontSize > 0) ? values.fontSize : 0);
 
     var opts = {
         direction: isRTL ? "rtl" : "ltr",

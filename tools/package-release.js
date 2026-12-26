@@ -57,6 +57,7 @@ const UNUSED_DEAD_REL_PATHS = new Set([
 
 const COPY_SPEC = [
     { type: 'file', rel: 'index.html' },
+    { type: 'file', rel: 'LICENSE' },
     { type: 'dir', rel: 'CSXS' },
     { type: 'dir', rel: 'assets', filter: (rel) => !UNUSED_DEAD_REL_PATHS.has(rel) && !/^assets\/readme-/i.test(rel) },
     { type: 'dir', rel: 'config', filter: (rel) => !/(^|\/)_.*schema\.json$/i.test(rel) && !UNUSED_DEAD_REL_PATHS.has(rel) },

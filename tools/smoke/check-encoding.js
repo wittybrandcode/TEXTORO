@@ -67,7 +67,7 @@ if (mojibake.length) {
     mojibake
         .sort((a, b) => b.score - a.score)
         .forEach(m => console.error(`  MOJI(${String(m.score).padStart(4)})  ${path.relative(ROOT, m.p)}`));
-    console.error('  Repair with: node tools/fix-mojibake.js --apply');
+    console.error('  Re-save affected file(s) as clean UTF-8 without double-encoding.');
 }
 if (bomFiles.length) {
     console.warn(`[SMOKE][encoding] INFO BOM present in ${bomFiles.length} file(s) (accepted):`);

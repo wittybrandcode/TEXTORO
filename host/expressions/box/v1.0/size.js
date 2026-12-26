@@ -88,7 +88,10 @@ if (!srcL) {
                 }
             }
         } else {
-            if (twProg > 0 && twProg < 100) {
+            var progVel = 0;
+            try { var _pv = srcL.effect("TW Progress")(1).velocity; if (typeof _pv === "number") progVel = _pv; } catch(ePV) {}
+            var skipManOut = (blurOut == 0 && ((isRev == 0 && progVel < -0.01) || (isRev == 1 && progVel > 0.01)));
+            if (!skipManOut && twProg > 0 && twProg < 100) {
                 bEff = (isRev == 1) ? ((twProg < 10) ? tb * (twProg / 10) : tb) : ((twProg > 90) ? tb * ((100 - twProg) / 10) : tb);
             }
         }
@@ -97,8 +100,8 @@ if (!srcL) {
     var hasSampleFull = (isRev == 1) ? hasInStart : hasValidInEnd;
     var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : effInE;
 
-    // خفض استدعاءات sourceRectAtTime مع Fallback في الوضع اليدوي (TW Auto == 0 أو غياب المرجع)
-    var useLockedFallback = (hasTWCtrl && (auto == 0 || !hasSampleFull));
+    // خفض استدعاءات sourceRectAtTime مع دعم Lock Box Size على النص العادي والوضع اليدوي
+    var useLockedFallback = ((isLocked == 1 && (!hasTWCtrl || auto == 0 || !hasSampleFull)) || (hasTWCtrl && (auto == 0 || !hasSampleFull)));
     var lockedRect = null;
     if (useLockedFallback) {
         try {
@@ -232,7 +235,7 @@ if (!srcL) {
             var _stP = srcL.text.sourceText;
             dirTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);
         } catch(eDT) {}
-        var cleanDir = dirTxt.replace(/[\r\n]/g, "");
+        var cleanDir = dirTxt.replace(/[\r\n\u0003]/g, "");
         var cleanDirLen = cleanDir.length;
         var isLiveTxt = 0;
         try { isLiveTxt = srcL.effect("Live Text")(1).value; } catch(eLT) {}
@@ -286,29 +289,60 @@ if (!srcL) {
         var hasFullB = (hasCleanFull && fullRect.width > 0);
         var fullL = fullRect.left;
         var fullR = fullRect.left + fullRect.width;
-        if (effHeadBlur > 1.5 && hasFullB && (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1)) {
-            var lastNlIdx = Math.max(dirTxt.lastIndexOf("\r"), dirTxt.lastIndexOf("\n"));
-            if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 1) {
-                var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
-                if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
+        var hasMultiNl = (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1 || dirTxt.indexOf("\u0003") !== -1);
+        if (effHeadBlur > 1.5 && hasMultiNl) {
+            var mlLines = dirTxt.split(/\r\n|\r|\n|\u0003/);
+            if (mlLines.length > 1) {
+                var actLine = mlLines[mlLines.length - 1].replace(/^\s+|\s+$/g, "");
+                var maxPrevLen = 0;
+                for (var li = 0; li < mlLines.length - 1; li++) {
+                    var pl = mlLines[li].replace(/^\s+|\s+$/g, "").length;
+                    if (pl > maxPrevLen) maxPrevLen = pl;
+                }
+                if (actLine.length >= 1 && maxPrevLen > actLine.length + 2) {
                     effHeadBlur = 0;
-                } else if (headIsLeft && Math.abs(liveRect.left - fullL) <= edgeTol) {
-                    effHeadBlur = 0;
+                } else if (hasFullB && actLine.length >= 1) {
+                    var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
+                    if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
+                        effHeadBlur = 0;
+                    } else if (headIsLeft && Math.abs(liveRect.left - fullL) <= edgeTol) {
+                        effHeadBlur = 0;
+                    }
                 }
             }
         }
+        var wmB = 0;
+        try { wmB = srcL.effect("Word Mode")(1).value; } catch(eWMB) {}
+        var trimmedClean = cleanDir.replace(/^[ \t\u00A0]+|[ \t\u00A0]+$/g, "");
+        var allVisBlurred = (effHeadBlur > 0 && !hasMultiNl) && (
+            (wmB == 1) ? (trimmedClean.length > 0 && !/[ \t\u00A0]/.test(trimmedClean)) : (cleanDirLen > 0 && cleanDirLen <= 3)
+        );
+        var liveMidX = liveRect.left + liveRect.width * 0.5;
+        var isCenteredGeo = hasFullB
+            ? (Math.abs(liveMidX - (fullRect.left + fullRect.width * 0.5)) <= 2.0 && liveRect.left > fullL + 1 && (liveRect.left + liveRect.width) < fullR - 1)
+            : (Math.abs(liveMidX) <= 2.0);
         if (headIsLeft) {
             curL += effHeadBlur;
-            if (curL > curR) curL = curR;
+            if (allVisBlurred && isCenteredGeo) {
+                curR -= effHeadBlur;
+            }
         } else {
             curR -= effHeadBlur;
-            if (curR < curL) curR = curL;
+            if (allVisBlurred && isCenteredGeo) {
+                curL += effHeadBlur;
+            }
         }
         if (hasFullB && curL < fullL) curL = fullL;
         if (hasFullB && curR > fullR) curR = fullR;
         if (curR < curL) {
-            if (headIsLeft) curL = curR;
-            else curR = curL;
+            if (isCenteredGeo) {
+                var midX0 = (curL + curR) / 2;
+                curL = midX0; curR = midX0;
+            } else if (headIsLeft) {
+                curL = curR;
+            } else {
+                curR = curL;
+            }
         }
         if (effHeadBlur > 0) {
             curH = Math.max(0, curH - 2 * bEff);

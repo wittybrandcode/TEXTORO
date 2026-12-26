@@ -15,14 +15,14 @@
         <span class="ver brand-version" id="verBadge" title="Current version">v1.1.0</span>
     </div>
     <nav class="tabs studio-tab-row" role="tablist">
-        <button class="tab square-icon-btn studio-tab-btn active" role="tab" aria-selected="true" data-tab="type" aria-label="TYPE" title="Typewriter — Text Animation"><i class="ph-bold ph-textbox"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="box" aria-label="BOX" title="Box — Dynamic Shape & Padding"><i class="ph-bold ph-bounding-box"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="presets" aria-label="PRESETS" title="Presets — Templates & Styles"><i class="ph-bold ph-sparkle"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="inspector" aria-label="CONTROL" title="Control — Live Layer Inspector"><i class="ph-bold ph-sliders"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="markers" aria-label="MARKERS" title="Markers — Timing & Cues"><i class="ph-bold ph-bookmark-simple"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="motion" aria-label="MOTION" title="Motion — Kinematics & Physics"><i class="ph-bold ph-wave-sine"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="mogrt" aria-label="MOGRT" title="MOGRT — Essential Graphics & Export"><i class="ph-bold ph-package"></i></button>
-        <button class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" data-tab="settings" aria-label="SETTINGS" title="Settings — Configuration"><i class="ph-bold ph-gear-six"></i></button>
+        <button id="tab-type" class="tab square-icon-btn studio-tab-btn active" role="tab" aria-selected="true" aria-controls="panel-type" data-tab="type" aria-label="TYPE" title="Typewriter — Text Animation"><i class="ph-bold ph-textbox"></i></button>
+        <button id="tab-box" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-box" data-tab="box" aria-label="BOX" title="Box — Dynamic Shape & Padding"><i class="ph-bold ph-bounding-box"></i></button>
+        <button id="tab-presets" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-presets" data-tab="presets" aria-label="PRESETS" title="Presets — Templates & Styles"><i class="ph-bold ph-sparkle"></i></button>
+        <button id="tab-inspector" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-inspector" data-tab="inspector" aria-label="CONTROL" title="Control — Live Layer Inspector"><i class="ph-bold ph-sliders"></i></button>
+        <button id="tab-markers" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-markers" data-tab="markers" aria-label="MARKERS" title="Markers — Timing & Cues"><i class="ph-bold ph-bookmark-simple"></i></button>
+        <button id="tab-motion" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-motion" data-tab="motion" aria-label="MOTION" title="Motion — Kinematics & Physics"><i class="ph-bold ph-wave-sine"></i></button>
+        <button id="tab-mogrt" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-mogrt" data-tab="mogrt" aria-label="MOGRT" title="MOGRT — Essential Graphics & Export"><i class="ph-bold ph-package"></i></button>
+        <button id="tab-settings" class="tab square-icon-btn studio-tab-btn" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings" aria-label="SETTINGS" title="Settings — Configuration"><i class="ph-bold ph-gear-six"></i></button>
     </nav>
 </header>
 
@@ -30,7 +30,7 @@
 <main class="content">
 
 <!-- TYPE PANEL -->
-<section class="panel active" id="panel-type">
+<section class="panel active" id="panel-type" role="tabpanel" aria-labelledby="tab-type">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subTypeWordMode" title="Word-by-Word Reveal Mode" aria-label="Word Mode"><i class="ph-bold ph-text-aa"></i></button>
@@ -301,7 +301,7 @@
 </section>
 
 <!-- BOX PANEL -->
-<section class="panel" id="panel-box">
+<section class="panel" id="panel-box" role="tabpanel" aria-labelledby="tab-box">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subBox4Corners" title="Toggle Independent 4 Corners Mode" aria-label="4 Corners"><i class="ph-bold ph-corners-out"></i></button>
@@ -677,7 +677,7 @@
 </div>
 </section>
 
-<section class="panel" id="panel-presets">
+<section class="panel" id="panel-presets" role="tabpanel" aria-labelledby="tab-presets">
 <!-- Secondary SubBar (Fixed Filter & Search - Responsive 2-Row Studio Layout) -->
 <div class="panel-subbar presets-sticky-subbar">
     <!-- Row 1: 6 Pillar Filter Badges & Quick Action Buttons -->
@@ -720,7 +720,7 @@
 </section>
 
 <!-- INSPECTOR PANEL -->
-<section class="panel" id="panel-inspector">
+<section class="panel" id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subInspScrollType" title="Scroll to Typewriter Controls" aria-label="Type Controls"><i class="ph-bold ph-text-t"></i></button>
@@ -1226,7 +1226,7 @@
 </div>
             <div class="precision-input-box" title="Motion IN End (s)">
                 <span class="p-label" title="Motion IN End (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
-                <input type="number" id="inspMotionInEnd" class="ni" value="1" step="0.1" min="0">
+                <input type="number" id="inspMotionInEnd" class="ni" value="0.8" step="0.1" min="0">
                 <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1598,7 +1598,7 @@
 </section>
 
 <!-- MARKERS PANEL -->
-<section class="panel" id="panel-markers">
+<section class="panel" id="panel-markers" role="tabpanel" aria-labelledby="tab-markers">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn active" id="subMarkersFilterIn" title="Toggle IN Markers Filter" aria-label="Filter IN"><i class="ph-bold ph-sign-in"></i></button>
@@ -1839,7 +1839,7 @@
 </section>
 
 <!-- MOTION PANEL -->
-<section class="panel" id="panel-motion">
+<section class="panel" id="panel-motion" role="tabpanel" aria-labelledby="tab-motion">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subMotionOutEnable" title="Toggle OUT Animation Enable" aria-label="Enable OUT"><i class="ph-bold ph-door-open"></i></button>
@@ -2363,7 +2363,7 @@
 </section>
 
 <!-- MOGRT PANEL -->
-<section class="panel" id="panel-mogrt">
+<section class="panel" id="panel-mogrt" role="tabpanel" aria-labelledby="tab-mogrt">
 <!-- Secondary SubBar (Quick Exposure Bundles & EGP Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subMogrtBundleEssential" title="Essential Bundle — Source Text & Core Colors" aria-label="Essential Bundle"><i class="ph-bold ph-star-four"></i></button>
@@ -2491,7 +2491,7 @@
 </section>
 
 <!-- SETTINGS PANEL -->
-<section class="panel" id="panel-settings">
+<section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
 <!-- Secondary SubBar (Fixed Studio Tools) -->
 <div class="panel-subbar studio-icon-filter-bar">
     <div class="subbar-spacer"></div>
@@ -2779,7 +2779,6 @@
 <!-- Core Modules -->
 <script src="js/core/Config.js?v=1.1.0"></script>
 <script src="js/core/Utils.js?v=1.1.0"></script>
-<script src="js/core/ErrorHandler.js?v=1.1.0"></script>
 <script src="js/core/HostBridge.js?v=1.1.0"></script>
 
 <!-- State Modules -->
@@ -2820,9 +2819,6 @@
 <script src="js/panels/SettingsPanel.js?v=1.1.0"></script>
 <script src="js/panels/MultiLinesPanel.js?v=1.1.0"></script>
 <script src="js/panels/MogrtPanel.js?v=1.1.0"></script>
-
-<!-- Legacy Aliases (for backward compatibility) -->
-<script src="js/legacy/aliases.js?v=1.1.0"></script>
 
 <!-- Main Entry Point -->
 <script src="js/main-entry.js?v=1.1.0"></script>

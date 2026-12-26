@@ -179,9 +179,10 @@ TEXTORO.Panels.Markers = (function() {
     function adjustTimeInput(id, delta) {
         var input = document.getElementById(id);
         if (input) {
+            var keepDF = String(input.value || '').indexOf(';') !== -1 && TEXTORO.Time.isDropFrameSupported();
             var nextStr = TEXTORO.Time.addSecond(input.value, delta);
-            var nextSec = TEXTORO.Time.toSeconds(nextStr);
-            input.value = TEXTORO.Time.fromSeconds(Math.max(0, nextSec));
+            var nextSec = Math.max(0, TEXTORO.Time.toSeconds(nextStr));
+            input.value = keepDF ? TEXTORO.Time.fromSecondsDropFrame(nextSec) : TEXTORO.Time.fromSeconds(nextSec);
         }
     }
     
@@ -327,7 +328,8 @@ TEXTORO.Panels.Markers = (function() {
                     var markerType = cb.dataset.type || '';
                     var markerTime = parseFloat(cb.dataset.time) || 0;
                     
-                    if (sel.layerIndex === layerIdx && sel.type === markerType && Math.abs(markerTime - sel.time) < 0.01) {
+                    var matchTol = Math.min(0.01, (TEXTORO.Time && TEXTORO.Time.getFrameDuration ? TEXTORO.Time.getFrameDuration() : 0.04) * 0.45);
+                    if (sel.layerIndex === layerIdx && sel.type === markerType && Math.abs(markerTime - sel.time) < matchTol) {
                         cb.checked = true;
                         tr.classList.add('selected');
                         usedRows[rowIndex] = true;

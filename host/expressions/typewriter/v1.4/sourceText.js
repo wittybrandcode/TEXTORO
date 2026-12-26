@@ -216,15 +216,15 @@ p = clamp(p, 0, 100);
 var visibleText = "";
 if (L > 0) {
     if (p <= 0) {
-        visibleText = (reverse == 1) ? ((wordMode == 1 && !/\S/.test(X)) ? "" : X) : "";
+        visibleText = (reverse == 1) ? ((wordMode == 1 && !/[^\s\u0003]/.test(X)) ? "" : X) : "";
     } else if (p >= 100) {
-        visibleText = (reverse == 1) ? "" : ((wordMode == 1 && !/\S/.test(X)) ? "" : X);
+        visibleText = (reverse == 1) ? "" : ((wordMode == 1 && !/[^\s\u0003]/.test(X)) ? "" : X);
     } else if (wordMode == 1) {
         var wordEnds = [];
         var inWord = false;
         for (var wi = 0; wi < L; wi++) {
             var ch = X.charAt(wi);
-            var isWs = (ch == " " || ch == "\r" || ch == "\n" || ch == "\t" || ch == "\u00A0");
+            var isWs = (ch == " " || ch == "\r" || ch == "\n" || ch == "\t" || ch == "\u00A0" || ch == "\u0003");
             if (!isWs && !inWord) {
                 inWord = true;
             } else if (isWs && inWord) {
@@ -249,7 +249,9 @@ if (L > 0) {
     } else {
         var gStarts = _buildGraphemeStarts(X);
         var G = gStarts.length - 1;
-        var T = (reverse == 1) ? (G - Math.floor(G * p / 100)) : Math.floor(G * p / 100);
+        var T = (G == 1)
+            ? ((reverse == 1) ? (p < 50 ? 1 : 0) : (p >= 50 ? 1 : 0))
+            : ((reverse == 1) ? (G - Math.floor(G * p / 100)) : Math.floor(G * p / 100));
         if (T <= 0) visibleText = "";
         else if (T >= G) visibleText = X;
         else visibleText = X.substring(0, gStarts[T]);
@@ -260,7 +262,7 @@ var cursor = "";
 var spaces = "";
 if (showCursor == 1) {
     cursor = (cursorType == -1 && customCursor != "") ? customCursor : cursorChars[clamp(cursorType, 0, 6)];
-    if (cursor.length > 0) {
+    if (cursor.length > 0 && visibleText.length > 0) {
         for (var si = 0; si < spacing; si++) spaces += " ";
     }
 }
@@ -268,14 +270,15 @@ if (showCursor == 1) {
 var outText = beforeText == 1 ? (cursor + spaces + visibleText) : (visibleText + spaces + cursor);
 var fontSizeCtrl = 0;
 try { fontSizeCtrl = effect("Font Size")(1).value; } catch(e) { fontSizeCtrl = 0; }
+var hasTrackCtrl = false;
 var trackCtrl = 0;
-try { trackCtrl = effect("Tracking")(1).value; } catch(e) { trackCtrl = 0; }
+try { trackCtrl = effect("Tracking")(1).value; hasTrackCtrl = true; } catch(e) { hasTrackCtrl = false; trackCtrl = 0; }
 var leadCtrl = 0;
 try { leadCtrl = effect("Line Spacing")(1).value; } catch(e) { leadCtrl = 0; }
-if ((fontSizeCtrl > 0 || trackCtrl != 0 || leadCtrl > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") {
+if ((fontSizeCtrl > 0 || hasTrackCtrl || leadCtrl > 0) && typeof style !== "undefined" && style && typeof style.setText === "function") {
     var sObj = style;
     if (fontSizeCtrl > 0 && typeof sObj.setFontSize === "function") sObj = sObj.setFontSize(Math.max(1, fontSizeCtrl));
-    if (trackCtrl != 0 && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
+    if (hasTrackCtrl && typeof sObj.setTracking === "function") sObj = sObj.setTracking(trackCtrl);
     if (leadCtrl > 0 && typeof sObj.setLeading === "function") {
         if (typeof sObj.setAutoLeading === "function") sObj = sObj.setAutoLeading(false);
         sObj = sObj.setLeading(Math.max(1, leadCtrl));

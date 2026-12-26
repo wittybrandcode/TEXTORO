@@ -108,7 +108,10 @@ if (!srcL) {
                     }
                 }
             } else {
-                if (twProg > 0 && twProg < 100) {
+                var progVel = 0;
+                try { var _pv = srcL.effect("TW Progress")(1).velocity; if (typeof _pv === "number") progVel = _pv; } catch(ePV) {}
+                var skipManOut = (blurOut == 0 && ((isRev == 0 && progVel < -0.01) || (isRev == 1 && progVel > 0.01)));
+                if (!skipManOut && twProg > 0 && twProg < 100) {
                     bEff = (isRev == 1) ? ((twProg < 10) ? tb * (twProg / 10) : tb) : ((twProg > 90) ? tb * ((100 - twProg) / 10) : tb);
                 }
             }
@@ -117,7 +120,7 @@ if (!srcL) {
         var hasSampleFull = (isRev == 1) ? hasInStart : hasValidInEnd;
         var sampleFullT = (isRev == 1) ? ((tb > 0 && inStart - frameDur >= pInPt) ? (inStart - frameDur) : inStart) : effInE;
 
-        var useLockedFallback = (hasTWCtrl && (auto == 0 || !hasSampleFull));
+        var useLockedFallback = ((isLocked == 1 && (!hasTWCtrl || auto == 0 || !hasSampleFull)) || (hasTWCtrl && (auto == 0 || !hasSampleFull)));
         var lockedRect = null;
         if (useLockedFallback) {
             try {
@@ -252,7 +255,7 @@ if (!srcL) {
                 var _stP = srcL.text.sourceText;
                 dirTxt = String((_stP && _stP.value !== undefined) ? _stP.value : _stP);
             } catch(eDT) {}
-            var cleanDir = dirTxt.replace(/[\r\n]/g, "");
+            var cleanDir = dirTxt.replace(/[\r\n\u0003]/g, "");
             var cleanDirLen = cleanDir.length;
             var isLiveTxt = 0;
             try { isLiveTxt = srcL.effect("Live Text")(1).value; } catch(eLT) {}
@@ -306,29 +309,60 @@ if (!srcL) {
             var hasFullB = (hasCleanFull && fullRect.width > 0);
             var fullL = fullRect.left;
             var fullR = fullRect.left + fullRect.width;
-            if (effHeadBlur > 1.5 && hasFullB && (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1)) {
-                var lastNlIdx = Math.max(dirTxt.lastIndexOf("\r"), dirTxt.lastIndexOf("\n"));
-                if (lastNlIdx >= 0 && (dirTxt.length - 1 - lastNlIdx) >= 1) {
-                    var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
-                    if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
+            var hasMultiNl = (dirTxt.indexOf("\r") !== -1 || dirTxt.indexOf("\n") !== -1 || dirTxt.indexOf("\u0003") !== -1);
+            if (effHeadBlur > 1.5 && hasMultiNl) {
+                var mlLines = dirTxt.split(/\r\n|\r|\n|\u0003/);
+                if (mlLines.length > 1) {
+                    var actLine = mlLines[mlLines.length - 1].replace(/^\s+|\s+$/g, "");
+                    var maxPrevLen = 0;
+                    for (var li = 0; li < mlLines.length - 1; li++) {
+                        var pl = mlLines[li].replace(/^\s+|\s+$/g, "").length;
+                        if (pl > maxPrevLen) maxPrevLen = pl;
+                    }
+                    if (actLine.length >= 1 && maxPrevLen > actLine.length + 2) {
                         effHeadBlur = 0;
-                    } else if (headIsLeft && Math.abs(liveRect.left - fullL) <= edgeTol) {
-                        effHeadBlur = 0;
+                    } else if (hasFullB && actLine.length >= 1) {
+                        var edgeTol = Math.min(1.5, effHeadBlur * 0.4);
+                        if (!headIsLeft && Math.abs((liveRect.left + liveRect.width) - fullR) <= edgeTol) {
+                            effHeadBlur = 0;
+                        } else if (headIsLeft && Math.abs(liveRect.left - fullL) <= edgeTol) {
+                            effHeadBlur = 0;
+                        }
                     }
                 }
             }
+            var wmB = 0;
+            try { wmB = srcL.effect("Word Mode")(1).value; } catch(eWMB) {}
+            var trimmedClean = cleanDir.replace(/^[ \t\u00A0]+|[ \t\u00A0]+$/g, "");
+            var allVisBlurred = (effHeadBlur > 0 && !hasMultiNl) && (
+                (wmB == 1) ? (trimmedClean.length > 0 && !/[ \t\u00A0]/.test(trimmedClean)) : (cleanDirLen > 0 && cleanDirLen <= 3)
+            );
+            var liveMidX = liveRect.left + liveRect.width * 0.5;
+            var isCenteredGeo = hasFullB
+                ? (Math.abs(liveMidX - (fullRect.left + fullRect.width * 0.5)) <= 2.0 && liveRect.left > fullL + 1 && (liveRect.left + liveRect.width) < fullR - 1)
+                : (Math.abs(liveMidX) <= 2.0);
             if (headIsLeft) {
                 curL += effHeadBlur;
-                if (curL > curR) curL = curR;
+                if (allVisBlurred && isCenteredGeo) {
+                    curR -= effHeadBlur;
+                }
             } else {
                 curR -= effHeadBlur;
-                if (curR < curL) curR = curL;
+                if (allVisBlurred && isCenteredGeo) {
+                    curL += effHeadBlur;
+                }
             }
             if (hasFullB && curL < fullL) curL = fullL;
             if (hasFullB && curR > fullR) curR = fullR;
             if (curR < curL) {
-                if (headIsLeft) curL = curR;
-                else curR = curL;
+                if (isCenteredGeo) {
+                    var midX0 = (curL + curR) / 2;
+                    curL = midX0; curR = midX0;
+                } else if (headIsLeft) {
+                    curL = curR;
+                } else {
+                    curR = curL;
+                }
             }
             if (effHeadBlur > 0) {
                 var midY = curT + curH / 2;
@@ -422,6 +456,9 @@ if (!srcL) {
             if (fFill < 0) fFill = 0;
             bTL *= fFill; bTR *= fFill; bBR *= fFill; bBL *= fFill;
 
+            // الاحتفاظ بحدود التعبئة الدقيقة قبل إزاحة Stroke Align
+            var fLeft = left, fRight = right, fTop = top, fBottom = bottom;
+
             // الخطوة 2: تطبيق Stroke Align متسلسلاً مع تقليص Inside Stroke Width المطابق لـ BoxManager
             var sAlign = 0;
             try { sAlign = Math.round(srcL.effect("Stroke Align")(1).value); } catch(eSA) { sAlign = 0; }
@@ -429,7 +466,6 @@ if (!srcL) {
             var alignShift = (sAlign == 1) ? (-swEff / 2) : ((sAlign == 2) ? (swEff / 2) : 0);
             var allOn = (sT == 1 && sR == 1 && sB == 1 && sL == 1);
 
-            // Only shift enabled sides perpendicularly so open partial-edge endpoints stay flush with Fill!
             var lShift = (allOn || sL == 1) ? alignShift : 0;
             var rShift = (allOn || sR == 1) ? alignShift : 0;
             var tShift = (allOn || sT == 1) ? alignShift : 0;
@@ -441,27 +477,58 @@ if (!srcL) {
             var strokeW = Math.max(0, right - left);
             var strokeH = Math.max(0, bottom - top);
 
-            if (sAlign == 2) {
-                rTL = (bTL > 0) ? (bTL + alignShift * Math.min(1, bTL)) : 0;
-                rTR = (bTR > 0) ? (bTR + alignShift * Math.min(1, bTR)) : 0;
-                rBR = (bBR > 0) ? (bBR + alignShift * Math.min(1, bBR)) : 0;
-                rBL = (bBL > 0) ? (bBL + alignShift * Math.min(1, bBL)) : 0;
-            } else {
-                rTL = (bTL > 0) ? Math.max(0, bTL + alignShift) : 0;
-                rTR = (bTR > 0) ? Math.max(0, bTR + alignShift) : 0;
-                rBR = (bBR > 0) ? Math.max(0, bBR + alignShift) : 0;
-                rBL = (bBL > 0) ? Math.max(0, bBL + alignShift) : 0;
-            }
+            var _calcStRad = function(bRad, adjBoth) {
+                if (!adjBoth) return bRad;
+                if (sAlign == 2) return (bRad > 0) ? (bRad + alignShift * Math.min(1, bRad)) : 0;
+                if (sAlign == 1) {
+                    if (bRad <= 0.001) return 0;
+                    // حد أدنى 0.002 يمنع بروز زوايا Miter المربّعة خارج الـ Fill المستدير عندما r <= sw/2
+                    return (strokeW > 0.01 && strokeH > 0.01) ? Math.max(0.002, bRad + alignShift) : Math.max(0, bRad + alignShift);
+                }
+                return bRad;
+            };
+
+            var cTL = allOn || (sT == 1 && sL == 1);
+            var cTR = allOn || (sT == 1 && sR == 1);
+            var cBR = allOn || (sB == 1 && sR == 1);
+            var cBL = allOn || (sB == 1 && sL == 1);
+
+            rTL = _calcStRad(bTL, cTL);
+            rTR = _calcStRad(bTR, cTR);
+            rBR = _calcStRad(bBR, cBR);
+            rBL = _calcStRad(bBL, cBL);
 
             var fSt = 1;
-            if (rTL + rTR > strokeW && rTL + rTR > 0) fSt = Math.min(fSt, strokeW / (rTL + rTR));
-            if (rBL + rBR > strokeW && rBL + rBR > 0) fSt = Math.min(fSt, strokeW / (rBL + rBR));
-            if (rTL + rBL > strokeH && rTL + rBL > 0) fSt = Math.min(fSt, strokeH / (rTL + rBL));
-            if (rTR + rBR > strokeH && rTR + rBR > 0) fSt = Math.min(fSt, strokeH / (rTR + rBR));
-            if (fSt < 0) fSt = 0;
-            rTL *= fSt; rTR *= fSt; rBR *= fSt; rBL *= fSt;
+            if (allOn) {
+                if (rTL + rTR > strokeW && rTL + rTR > 0) fSt = Math.min(fSt, strokeW / (rTL + rTR));
+                if (rBL + rBR > strokeW && rBL + rBR > 0) fSt = Math.min(fSt, strokeW / (rBL + rBR));
+                if (rTL + rBL > strokeH && rTL + rBL > 0) fSt = Math.min(fSt, strokeH / (rTL + rBL));
+                if (rTR + rBR > strokeH && rTR + rBR > 0) fSt = Math.min(fSt, strokeH / (rTR + rBR));
+                if (fSt < 0) fSt = 0;
+                rTL *= fSt; rTR *= fSt; rBR *= fSt; rBL *= fSt;
+            }
 
             var k = 0.55228475;
+
+            var _mergePts = function(pArr, iArr, oArr, isClosed) {
+                var mp = [], mi = [], mo = [];
+                for (var vi = 0; vi < pArr.length; vi++) {
+                    if (mp.length > 0 &&
+                        Math.abs(pArr[vi][0] - mp[mp.length - 1][0]) < 1e-3 &&
+                        Math.abs(pArr[vi][1] - mp[mp.length - 1][1]) < 1e-3) {
+                        mo[mo.length - 1] = oArr[vi];
+                    } else {
+                        mp.push(pArr[vi]); mi.push(iArr[vi]); mo.push(oArr[vi]);
+                    }
+                }
+                if (isClosed && mp.length > 1 &&
+                    Math.abs(mp[mp.length - 1][0] - mp[0][0]) < 1e-3 &&
+                    Math.abs(mp[mp.length - 1][1] - mp[0][1]) < 1e-3) {
+                    mi[0] = mi[mi.length - 1];
+                    mp.pop(); mi.pop(); mo.pop();
+                }
+                return { pts: mp, inT: mi, outT: mo };
+            };
 
             if (allOn) {
                 var fullPts = [], fullInT = [], fullOutT = [];
@@ -480,59 +547,24 @@ if (!srcL) {
                     fullPts.push([left, bottom - rBL]); fullInT.push([0, rBL * k]); fullOutT.push([0, 0]);
                 } else { fullPts.push([left, bottom]); fullInT.push([0, 0]); fullOutT.push([0, 0]); }
                 if (rTL >= 0.001) { fullPts.push([left, top + rTL]); fullInT.push([0, 0]); fullOutT.push([0, -rTL * k]); }
-                createPath(fullPts, fullInT, fullOutT, true);
+                var mcAll = _mergePts(fullPts, fullInT, fullOutT, true);
+                createPath(mcAll.pts, mcAll.inT, mcAll.outT, true);
             } else {
-                // ثوابت تقسيم قوس ربع دائرة إلى 45° (de Casteljau الدقيق)
-                var d45 = 0.29289322; // 1 - cos(45°)
-                var h45 = 0.26521649; // (4/3)*tan(pi/16) للثمن الدائري (45°)
-                var s45 = 0.70710678; // sin(45°) = cos(45°)
+                // حساب نقاط البداية والنهاية المتطابقة مع Fill عند الأطراف المفتوحة ومزاحة بدقة عند الزوايا المفعّلة
+                var tSX = cTL ? (left + rTL) : (fLeft + bTL);
+                var tEX = cTR ? (right - rTR) : (fRight - bTR);
+                var rSY = cTR ? (top + rTR) : (fTop + bTR);
+                var rEY = cBR ? (bottom - rBR) : (fBottom - bBR);
+                var bSX = cBR ? (right - rBR) : (fRight - bBR);
+                var bEX = cBL ? (left + rBL) : (fLeft + bBL);
+                var lSY = cBL ? (bottom - rBL) : (fBottom - bBL);
+                var lEY = cTL ? (top + rTL) : (fTop + bTL);
 
                 var edgesInfo = [
-                    {
-                        s: [left + rTL, top], e: [right - rTR, top],
-                        rPrev: rTL, rNext: rTR,
-                        outN: [rTR * k, 0], inN: [0, -rTR * k],
-                        // 45° دخول من زاوية TL وخروج نحو زاوية TR
-                        pIn45: [left + rTL * d45, top + rTL * d45],
-                        outIn45: [rTL * h45 * s45, -rTL * h45 * s45],
-                        inStart45: [-rTL * h45, 0],
-                        pOut45: [right - rTR * d45, top + rTR * d45],
-                        outEnd45: [rTR * h45, 0],
-                        inOut45: [-rTR * h45 * s45, -rTR * h45 * s45]
-                    },
-                    {
-                        s: [right, top + rTR], e: [right, bottom - rBR],
-                        rPrev: rTR, rNext: rBR,
-                        outN: [0, rBR * k], inN: [rBR * k, 0],
-                        pIn45: [right - rTR * d45, top + rTR * d45],
-                        outIn45: [rTR * h45 * s45, rTR * h45 * s45],
-                        inStart45: [0, -rTR * h45],
-                        pOut45: [right - rBR * d45, bottom - rBR * d45],
-                        outEnd45: [0, rBR * h45],
-                        inOut45: [rBR * h45 * s45, -rBR * h45 * s45]
-                    },
-                    {
-                        s: [right - rBR, bottom], e: [left + rBL, bottom],
-                        rPrev: rBR, rNext: rBL,
-                        outN: [-rBL * k, 0], inN: [0, rBL * k],
-                        pIn45: [right - rBR * d45, bottom - rBR * d45],
-                        outIn45: [-rBR * h45 * s45, rBR * h45 * s45],
-                        inStart45: [rBR * h45, 0],
-                        pOut45: [left + rBL * d45, bottom - rBL * d45],
-                        outEnd45: [-rBL * h45, 0],
-                        inOut45: [rBL * h45 * s45, rBL * h45 * s45]
-                    },
-                    {
-                        s: [left, bottom - rBL], e: [left, top + rTL],
-                        rPrev: rBL, rNext: rTL,
-                        outN: [0, -rTL * k], inN: [-rTL * k, 0],
-                        pIn45: [left + rBL * d45, bottom - rBL * d45],
-                        outIn45: [-rBL * h45 * s45, -rBL * h45 * s45],
-                        inStart45: [0, rBL * h45],
-                        pOut45: [left + rTL * d45, top + rTL * d45],
-                        outEnd45: [0, -rTL * h45],
-                        inOut45: [-rTL * h45 * s45, rTL * h45 * s45]
-                    }
+                    { s: [tSX, top], e: [tEX, top], rNext: rTR, outN: [rTR * k, 0], inN: [0, -rTR * k], fillSpan: Math.max(0, (fRight - bTR) - (fLeft + bTL)), bPrev: bTL, bNext: bTR },
+                    { s: [right, rSY], e: [right, rEY], rNext: rBR, outN: [0, rBR * k], inN: [rBR * k, 0], fillSpan: Math.max(0, (fBottom - bBR) - (fTop + bTR)), bPrev: bTR, bNext: bBR },
+                    { s: [bSX, bottom], e: [bEX, bottom], rNext: rBL, outN: [-rBL * k, 0], inN: [0, rBL * k], fillSpan: Math.max(0, (fRight - bBR) - (fLeft + bBL)), bPrev: bBR, bNext: bBL },
+                    { s: [left, lSY], e: [left, lEY], rNext: rTL, outN: [0, -rTL * k], inN: [-rTL * k, 0], fillSpan: Math.max(0, (fBottom - bBL) - (fTop + bTL)), bPrev: bBL, bNext: bTL }
                 ];
 
                 var runEdges = [];
@@ -557,23 +589,64 @@ if (!srcL) {
                     createPath([[0, 0]], [[0, 0]], [[0, 0]], false);
                 } else {
                     var pts = [], inT = [], outT = [];
-                    var firstInfo = edgesInfo[runEdges[0]];
-                    var isSingleCollapsedPill = (runEdges.length == 1 &&
-                        Math.abs(firstInfo.s[0] - firstInfo.e[0]) < 0.5 &&
-                        Math.abs(firstInfo.s[1] - firstInfo.e[1]) < 0.5 &&
-                        (firstInfo.rPrev > 0.01 || firstInfo.rNext > 0.01));
+                    var e0 = runEdges[0];
+                    var firstInfo = edgesInfo[e0];
+                    var bAvg = (firstInfo.bPrev + firstInfo.bNext) * 0.5;
 
-                    if (isSingleCollapsedPill) {
-                        // حافة وحيدة منهارة على شكل Pill/دائرة -> رسم قوس 45° مزدوج دقيق (de Casteljau)
-                        pts.push(firstInfo.pIn45);
-                        inT.push([0, 0]);
-                        outT.push(firstInfo.outIn45);
-                        pts.push(firstInfo.s);
-                        inT.push(firstInfo.inStart45);
-                        outT.push(firstInfo.outEnd45);
-                        pts.push(firstInfo.pOut45);
-                        inT.push(firstInfo.inOut45);
-                        outT.push([0, 0]);
+                    // بناء قوس Pill/Circle متحد المركز (متدرج بزاوية alpha بلا قفزة عند fillSpan -> bAvg)
+                    if (runEdges.length == 1 && bAvg > 0.01 && firstInfo.fillSpan < bAvg) {
+                        var blend = Math.max(0, Math.min(1, 1 - firstInfo.fillSpan / bAvg));
+                        var alpha = (Math.PI / 4) * blend;
+                        var rCap = Math.max(0.002, bAvg + alignShift);
+                        var hA = rCap * (4 / 3) * Math.tan(alpha / 4);
+                        var sinA = Math.sin(alpha);
+                        var cosA = Math.cos(alpha);
+                        var midP, p1, p2, o1, iM, oM, i2;
+                        if (e0 == 0) {
+                            var cx0 = (fLeft + fRight) * 0.5, cy0 = fTop + bAvg;
+                            var halfS = firstInfo.fillSpan * 0.5;
+                            p1 = [cx0 - halfS - rCap * sinA, cy0 - rCap * cosA];
+                            o1 = [hA * cosA, -hA * sinA];
+                            var sP = [cx0 - halfS, cy0 - rCap], eP = [cx0 + halfS, cy0 - rCap];
+                            p2 = [cx0 + halfS + rCap * sinA, cy0 - rCap * cosA];
+                            i2 = [-hA * cosA, -hA * sinA];
+                            pts.push(p1, sP, eP, p2);
+                            inT.push([0, 0], [-hA, 0], [0, 0], i2);
+                            outT.push(o1, [0, 0], [hA, 0], [0, 0]);
+                        } else if (e0 == 1) {
+                            var cx1 = fRight - bAvg, cy1 = (fTop + fBottom) * 0.5;
+                            var halfS1 = firstInfo.fillSpan * 0.5;
+                            p1 = [cx1 + rCap * cosA, cy1 - halfS1 - rCap * sinA];
+                            o1 = [hA * sinA, hA * cosA];
+                            var sP1 = [cx1 + rCap, cy1 - halfS1], eP1 = [cx1 + rCap, cy1 + halfS1];
+                            p2 = [cx1 + rCap * cosA, cy1 + halfS1 + rCap * sinA];
+                            i2 = [hA * sinA, -hA * cosA];
+                            pts.push(p1, sP1, eP1, p2);
+                            inT.push([0, 0], [0, -hA], [0, 0], i2);
+                            outT.push(o1, [0, 0], [0, hA], [0, 0]);
+                        } else if (e0 == 2) {
+                            var cx2 = (fLeft + fRight) * 0.5, cy2 = fBottom - bAvg;
+                            var halfS2 = firstInfo.fillSpan * 0.5;
+                            p1 = [cx2 + halfS2 + rCap * sinA, cy2 + rCap * cosA];
+                            o1 = [-hA * cosA, hA * sinA];
+                            var sP2 = [cx2 + halfS2, cy2 + rCap], eP2 = [cx2 - halfS2, cy2 + rCap];
+                            p2 = [cx2 - halfS2 - rCap * sinA, cy2 + rCap * cosA];
+                            i2 = [hA * cosA, hA * sinA];
+                            pts.push(p1, sP2, eP2, p2);
+                            inT.push([0, 0], [hA, 0], [0, 0], i2);
+                            outT.push(o1, [0, 0], [-hA, 0], [0, 0]);
+                        } else {
+                            var cx3 = fLeft + bAvg, cy3 = (fTop + fBottom) * 0.5;
+                            var halfS3 = firstInfo.fillSpan * 0.5;
+                            p1 = [cx3 - rCap * cosA, cy3 + halfS3 + rCap * sinA];
+                            o1 = [-hA * sinA, -hA * cosA];
+                            var sP3 = [cx3 - rCap, cy3 + halfS3], eP3 = [cx3 - rCap, cy3 - halfS3];
+                            p2 = [cx3 - rCap * cosA, cy3 - halfS3 - rCap * sinA];
+                            i2 = [-hA * sinA, hA * cosA];
+                            pts.push(p1, sP3, eP3, p2);
+                            inT.push([0, 0], [0, hA], [0, 0], i2);
+                            outT.push(o1, [0, 0], [0, -hA], [0, 0]);
+                        }
                     } else {
                         pts.push(firstInfo.s);
                         inT.push([0, 0]);
@@ -602,7 +675,8 @@ if (!srcL) {
                             }
                         }
                     }
-                    createPath(pts, inT, outT, false);
+                    var mcOpen = _mergePts(pts, inT, outT, false);
+                    createPath(mcOpen.pts, mcOpen.inT, mcOpen.outT, false);
                 }
             }
         }

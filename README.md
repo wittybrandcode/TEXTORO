@@ -8,6 +8,7 @@
 [![After Effects](https://img.shields.io/badge/After%20Effects-2020%20--%202025%2B-1e293b?style=flat-square)](#requirements)
 [![Languages](https://img.shields.io/badge/Text-Arabic%20RTL%20%26%20English-10b981?style=flat-square)](#)
 [![MOGRT](https://img.shields.io/badge/Premiere%20Pro-MOGRT%20Ready-1e293b?style=flat-square)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
 **English** · [العربية](README.ar.md)
 
@@ -65,6 +66,12 @@
      ```
 3. Restart **Adobe After Effects**.
 4. Open **Window → Extensions → TEXTORO**.
+
+---
+
+## Open Source & License
+
+TEXTORO is open-source software licensed under the [MIT License](LICENSE). Contributions, bug reports, and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ---
 

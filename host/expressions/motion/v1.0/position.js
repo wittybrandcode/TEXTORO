@@ -93,7 +93,7 @@ if (anim == 0) {
             // OUT animation takes precedence if active
             if (hasOut && t >= outS) {
                 var sOutFX = outFX, sOutFY = outFY;
-                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
                     var pH = solveSpring(outS - inS, k, c, m, v0);
                     sOutFX = fX + (tX - fX) * pH;
                     sOutFY = fY + (tY - fY) * pH;

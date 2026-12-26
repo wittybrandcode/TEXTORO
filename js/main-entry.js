@@ -66,6 +66,10 @@
             
             // Selection change handlers across panels
             TEXTORO.State.SelectionMonitor.onChange(function(data) {
+                var activeEl = document.activeElement;
+                var isUserEditingInput = !!(activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT'));
+                var hasTextSel = !!(data && data.textLayers && data.textLayers.length > 0);
+
                 // إلغاء أي تعديلات حية مؤجلة فوراً عند تغيير الطبقة لمنع الكتابة فوق الطبقة الجديدة
                 if (TEXTORO.Panels) {
                     if (TEXTORO.Panels.Typewriter && TEXTORO.Panels.Typewriter.cancelPendingUpdates) TEXTORO.Panels.Typewriter.cancelPendingUpdates();
@@ -73,9 +77,13 @@
                     if (TEXTORO.Panels.Inspector && TEXTORO.Panels.Inspector.cancelPendingUpdates) TEXTORO.Panels.Inspector.cancelPendingUpdates();
                 }
 
-                // Sync Typewriter panel if active; otherwise clear stale snapshot to avoid cross-layer leak
+                // Sync Typewriter panel if active; avoid clobbering focused inputs when auxiliary non-text layer is clicked
                 if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('type')) {
-                    if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.syncFromLayer === 'function') {
+                    if (!hasTextSel && isUserEditingInput) {
+                        if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.clearLayerSnapshot === 'function') {
+                            TEXTORO.Panels.Typewriter.clearLayerSnapshot();
+                        }
+                    } else if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.syncFromLayer === 'function') {
                         TEXTORO.Panels.Typewriter.syncFromLayer();
                     }
                 } else if (TEXTORO.Panels && TEXTORO.Panels.Typewriter && typeof TEXTORO.Panels.Typewriter.clearLayerSnapshot === 'function') {
@@ -84,7 +92,11 @@
 
                 // Sync Box panel if active; otherwise clear stale snapshot
                 if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.isActive('box')) {
-                    if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.syncFromLayer === 'function') {
+                    if (!hasTextSel && isUserEditingInput) {
+                        if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.clearLayerSnapshot === 'function') {
+                            TEXTORO.Panels.Box.clearLayerSnapshot();
+                        }
+                    } else if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.syncFromLayer === 'function') {
                         TEXTORO.Panels.Box.syncFromLayer();
                     }
                 } else if (TEXTORO.Panels && TEXTORO.Panels.Box && typeof TEXTORO.Panels.Box.clearLayerSnapshot === 'function') {
@@ -112,6 +124,29 @@
                     }
                 }
             });
+
+            // Re-sync active panel on window focus when no input is focused and no write is pending
+            // (captures AE Timeline marker drags or AE Effect Control edits made while panel was blurred)
+            if (typeof window !== 'undefined' && window.addEventListener) {
+                window.addEventListener('focus', function() {
+                    var aeFocusEl = document.activeElement;
+                    if (aeFocusEl && (aeFocusEl.tagName === 'INPUT' || aeFocusEl.tagName === 'TEXTAREA' || aeFocusEl.tagName === 'SELECT')) return;
+                    if (!TEXTORO.UI || !TEXTORO.UI.TabManager || !TEXTORO.Panels) return;
+                    if (TEXTORO.UI.TabManager.isActive('type') && TEXTORO.Panels.Typewriter &&
+                        typeof TEXTORO.Panels.Typewriter.syncFromLayer === 'function' &&
+                        !(typeof TEXTORO.Panels.Typewriter.hasPendingWrite === 'function' && TEXTORO.Panels.Typewriter.hasPendingWrite())) {
+                        TEXTORO.Panels.Typewriter.syncFromLayer();
+                    } else if (TEXTORO.UI.TabManager.isActive('box') && TEXTORO.Panels.Box &&
+                        typeof TEXTORO.Panels.Box.syncFromLayer === 'function' &&
+                        !(typeof TEXTORO.Panels.Box.hasPendingWrite === 'function' && TEXTORO.Panels.Box.hasPendingWrite())) {
+                        TEXTORO.Panels.Box.syncFromLayer();
+                    } else if ((TEXTORO.UI.TabManager.isActive('inspector') || TEXTORO.UI.TabManager.isActive('soga')) &&
+                        TEXTORO.Panels.Inspector && typeof TEXTORO.Panels.Inspector.refresh === 'function' &&
+                        !(typeof TEXTORO.Panels.Inspector.hasPendingWrite === 'function' && TEXTORO.Panels.Inspector.hasPendingWrite())) {
+                        TEXTORO.Panels.Inspector.refresh();
+                    }
+                });
+            }
 
             // F-12: مزامنة FPS عند تبديل التبويبات أيضاً
             if (TEXTORO.UI.TabManager && TEXTORO.UI.TabManager.onChange) {

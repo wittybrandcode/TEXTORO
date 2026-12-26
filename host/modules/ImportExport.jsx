@@ -307,6 +307,9 @@ function importPresets() {
             return error("Invalid preset file format");
         }
         
+        if (imported === 0) {
+            return error("No valid presets could be imported from file");
+        }
         return success("Imported " + imported + " preset(s)", { count: imported });
         
     } catch(e) {
@@ -430,14 +433,20 @@ function exportPresetByFileName(optsJSON) {
             saveFile = new File(saveFile.fsName + ".txpreset");
         }
         
-        // إضافة metadata للتصدير
-        preset.exportedAt = _getISODate();
-        preset.exportVersion = CONFIG.VERSION;
+        // إنشاء نسخة نظيفة للتصدير بدون حقول وقت التشغيل (builtin / source / fileName)
+        var exportPayload = {};
+        for (var pk in preset) {
+            if (!preset.hasOwnProperty(pk)) continue;
+            if (pk === "builtin" || pk === "source" || pk === "fileName") continue;
+            exportPayload[pk] = preset[pk];
+        }
+        exportPayload.exportedAt = _getISODate();
+        exportPayload.exportVersion = CONFIG.VERSION;
         
         if (typeof JSON === "undefined" || typeof JSON.stringify !== "function") {
             return error("JSON serializer is unavailable");
         }
-        var jsonOutputByFile = JSON.stringify(preset, null, 2);
+        var jsonOutputByFile = JSON.stringify(exportPayload, null, 2);
         if (!_writeUtf8FileSafe(saveFile, jsonOutputByFile)) {
             return error("Failed to write preset data to disk: " + saveFile.fsName);
         }

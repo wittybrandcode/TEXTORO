@@ -313,7 +313,7 @@ var CONFIG = {
     EXPRESSIONS: {
         TYPEWRITER: {
             DEFAULT: "v1.4",
-            AVAILABLE: ["v1.0", "v1.3", "v1.4"]
+            AVAILABLE: ["v1.4"]
         },
         CURSOR: {
             DEFAULT: "v1.0",
@@ -372,7 +372,9 @@ var BOX_CONFIG = {
         STROKE_JOIN: 1,
         FILL_COLOR: [0.2, 0.4, 0.9],
         STROKE_COLOR: [1, 1, 1],
-        OPACITY: 100
+        OPACITY: 100,
+        BOX_OPACITY: 100,
+        CORNER_FULL_ROUND: false
     },
     
     // الحدود

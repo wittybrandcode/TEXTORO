@@ -90,6 +90,19 @@ TEXTORO.UI.CustomSelect = (function() {
             dropdown: dropdown,
             valSpan: valSpan,
             isOpen: false,
+            highlightedIdx: -1,
+            setHighlight: function(idx) {
+                var items = this.dropdown.querySelectorAll('.custom-select-opt');
+                if (!items.length) { this.highlightedIdx = -1; return; }
+                var clamped = Math.max(0, Math.min(items.length - 1, idx));
+                this.highlightedIdx = clamped;
+                for (var i = 0; i < items.length; i++) {
+                    items[i].classList.toggle('highlighted', i === clamped);
+                }
+                if (items[clamped] && typeof items[clamped].scrollIntoView === 'function') {
+                    items[clamped].scrollIntoView({ block: 'nearest' });
+                }
+            },
             open: function() {
                 closeAll();
                 this.isOpen = true;
@@ -103,14 +116,14 @@ TEXTORO.UI.CustomSelect = (function() {
                 updatePlacement(this);
 
                 // تمرير الخيار المحدد إلى مجال الرؤية داخل القائمة
-                var selectedOpt = this.dropdown.querySelector('.custom-select-opt.selected');
-                if (selectedOpt && typeof selectedOpt.scrollIntoView === 'function') {
-                    selectedOpt.scrollIntoView({ block: 'nearest' });
-                }
+                this.setHighlight(Math.max(0, this.selectEl.selectedIndex));
             },
             close: function() {
                 if (!this.isOpen) return;
                 this.isOpen = false;
+                this.highlightedIdx = -1;
+                var items = this.dropdown.querySelectorAll('.custom-select-opt.highlighted');
+                for (var i = 0; i < items.length; i++) items[i].classList.remove('highlighted');
                 this.wrapper.classList.remove('open');
                 this.wrapper.classList.remove('dropup');
                 if (this.parentBox) {
@@ -198,24 +211,36 @@ TEXTORO.UI.CustomSelect = (function() {
             controller.toggle();
         });
         
-        // دعم لوحة المفاتيح
+        // دعم لوحة المفاتيح: التنقل بالأسهم دون إغلاق مبكر، والاعتماد عند Enter/Space
         trigger.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                controller.toggle();
+                if (controller.isOpen && controller.highlightedIdx >= 0 && selectEl.options[controller.highlightedIdx]) {
+                    controller.selectValue(selectEl.options[controller.highlightedIdx].value);
+                } else {
+                    controller.toggle();
+                }
             } else if (e.key === 'Escape') {
                 e.preventDefault();
                 controller.close();
             } else if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 if (!selectEl.options.length) return;
-                var nextIdx = Math.min(selectEl.options.length - 1, Math.max(0, selectEl.selectedIndex + 1));
-                controller.selectValue(selectEl.options[nextIdx].value);
+                if (!controller.isOpen) {
+                    controller.open();
+                } else {
+                    var nextIdx = Math.min(selectEl.options.length - 1, Math.max(0, controller.highlightedIdx + 1));
+                    controller.setHighlight(nextIdx);
+                }
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 if (!selectEl.options.length) return;
-                var prevIdx = Math.max(0, selectEl.selectedIndex - 1);
-                controller.selectValue(selectEl.options[prevIdx].value);
+                if (!controller.isOpen) {
+                    controller.open();
+                } else {
+                    var prevIdx = Math.max(0, controller.highlightedIdx - 1);
+                    controller.setHighlight(prevIdx);
+                }
             }
         });
         

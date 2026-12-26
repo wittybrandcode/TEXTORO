@@ -186,8 +186,9 @@ function getLayerText() {
             return success("Success", textFromMarker);
         }
         
-        // 3. Fallback: جلب النص من Text Document مباشرة مع تجريد رموز المؤشر
-        var currentText = (textProp && textProp.value) ? (textProp.value.text || "") : "";
+        // 3. Fallback: جلب النص قبل التعبير عبر readPreExpressionTextDoc
+        var fallbackDoc = (typeof readPreExpressionTextDoc === "function") ? readPreExpressionTextDoc(textProp, comp.time) : (textProp ? textProp.value : null);
+        var currentText = (fallbackDoc && fallbackDoc.text !== undefined) ? String(fallbackDoc.text) : "";
         var cleanText = (typeof txStripCursor === "function") ? txStripCursor(currentText) : currentText;
         return success("Success", cleanText);
         
@@ -220,9 +221,14 @@ function updateLayerText(optsJSON) {
         
         var hasTW = hasTypewriter(textLayer);
         
+        var currentDirBefore = (typeof getLayerTextDirection === "function") ? getLayerTextDirection(textLayer) : "ltr";
         var resolvedUpdDir = (opts.direction === "rtl" || opts.direction === "ltr")
             ? opts.direction
-            : ((typeof isArabicText === "function" && isArabicText(String(opts.text))) ? "rtl" : undefined);
+            : ((typeof detectDominantDirection === "function")
+                ? detectDominantDirection(String(opts.text))
+                : ((typeof isArabicText === "function" && isArabicText(String(opts.text))) ? "rtl" : undefined));
+        var shouldEnforceUpdJust = (opts.enforceJustification === true)
+            || (resolvedUpdDir !== undefined && resolvedUpdDir !== currentDirBefore);
 
         if (hasTW) {
             // تحديث Layer Comment (للتخزين)
@@ -231,7 +237,7 @@ function updateLayerText(optsJSON) {
             // تحديث Marker (للـ Expression)
             _updateTextMarker(textLayer.property("ADBE Marker"), opts.text, textLayer);
 
-            // N-04: وضع Live Text - نحدّث نص الطبقة نفسه ونفرض الاتجاه ومحرك التشكيل
+            // N-04: وضع Live Text - نحدّث نص الطبقة نفسه ونفرض الاتجاه ومحرك التشكيل دون تخريب المحاذاة الوسطى
             try {
                 var fxForLive = textLayer.property("ADBE Effect Parade");
                 var liveCtl = (typeof findEffectControl === "function")
@@ -241,11 +247,11 @@ function updateLayerText(optsJSON) {
                         enforceTextDocumentProperties(textLayer, {
                             text: String(opts.text),
                             direction: resolvedUpdDir,
-                            enforceJustification: (resolvedUpdDir !== undefined)
+                            enforceJustification: shouldEnforceUpdJust
                         });
                     } else {
                         var tpDoc = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-                        var docVal = tpDoc.valueAtTime(comp.time, true);
+                        var docVal = (typeof readPreExpressionTextDoc === "function") ? readPreExpressionTextDoc(tpDoc, comp.time) : tpDoc.value;
                         docVal.text = String(opts.text);
                         if (typeof setTextDocumentSafe === "function") setTextDocumentSafe(tpDoc, docVal, comp.time);
                         else if (tpDoc.numKeys > 0) tpDoc.setValueAtTime(comp.time, docVal);
@@ -254,7 +260,7 @@ function updateLayerText(optsJSON) {
                 } else if (resolvedUpdDir !== undefined && typeof enforceTextDocumentProperties === "function") {
                     enforceTextDocumentProperties(textLayer, {
                         direction: resolvedUpdDir,
-                        enforceJustification: true
+                        enforceJustification: shouldEnforceUpdJust
                     });
                 }
                 if (resolvedUpdDir !== undefined) {
@@ -265,12 +271,12 @@ function updateLayerText(optsJSON) {
                 _debugLog("[TEXTORO] updateLayerText live-sync skipped: " + _liveErr.toString());
             }
         } else {
-            // تحديث النص مباشرة وفرض الاتجاه إن تحدّد
+            // تحديث النص مباشرة وفرض الاتجاه دون تدمير المحاذاة الوسطى/اليمنى إن لم يتغير الاتجاه
             if (typeof enforceTextDocumentProperties === "function") {
                 enforceTextDocumentProperties(textLayer, {
                     text: String(opts.text),
                     direction: resolvedUpdDir,
-                    enforceJustification: (resolvedUpdDir !== undefined)
+                    enforceJustification: shouldEnforceUpdJust
                 });
             } else {
                 var textProp = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
@@ -432,7 +438,9 @@ function _applyTypewriter(textLayer, opts) {
         : ((opts.boxRTL !== undefined && opts.boxRTL !== null) ? (opts.boxRTL ? "rtl" : "ltr") : null);
     var isRTL = (explicitDir !== null)
         ? (explicitDir === "rtl")
-        : (typeof isArabicText === "function" && isArabicText(originalText));
+        : ((typeof detectDominantDirection === "function")
+            ? (detectDominantDirection(originalText) === "rtl")
+            : (typeof isArabicText === "function" && isArabicText(originalText)));
 
     // فرض اتجاه الفقرة ومحرك التشكيل والمحاذاة والخط الاختياري على TextDocument لضمان عدم تغلّب افتراضيات AE
     var explicitFontSize = _numOrDefault(opts.fontSize, 0);
@@ -633,6 +641,9 @@ function _removeTypewriter(textLayer) {
         }
         removeEffectControls(fx, controls);
     }
+
+    // إزالة أي Proxy Dropdown متبقٍ من تصدير MOGRT قديم
+    try { removeEffectControls(fx, ["Cursor Style Menu", "Type Easing Menu"]); } catch(_eRMT) {}
     
     // إزالة Animators (الإبقاء على Color Control عند وجود صندوق)
     removeAnimatorsByName(animators, keepBoxShared ? ["Cursor Blink", "Type Blur"] : ["Cursor Blink", "Color Control", "Type Blur"]);
@@ -847,7 +858,7 @@ function _createTypeBlurAnimator(animators, blurAmount) {
         var advanced = blurSel.property("ADBE Text Range Advanced");
         if (advanced) {
             if (advanced.property("ADBE Text Range Shape")) {
-                advanced.property("ADBE Text Range Shape").setValue(2); // Ramp Down for natural optical decay
+                advanced.property("ADBE Text Range Shape").setValue(2); // Ramp Up (enum 2) — blurs active leading characters
             }
             if (advanced.property("ADBE Text Selector Max Amount")) {
                 advanced.property("ADBE Text Selector Max Amount").expression = (typeof buildBlurRangeAmountExpr === "function")
@@ -924,27 +935,52 @@ function _updateBoxLockValues(textLayer) {
         } catch(e) {}
     }
     
-    var textRect = textLayer.sourceRectAtTime(sampleTime, false);
-    if (textRect.width <= 1) {
+    var isManualPartial = false;
+    var twProgPropLk = null;
+    var savedManualProg = 0;
+    try {
+        var twAutoLk = findEffectControl(fx, "TW Auto");
+        var twProgLk = findEffectControl(fx, "TW Progress");
+        if (twAutoLk && twAutoLk.property(1).value == 0 && twProgLk) {
+            twProgPropLk = twProgLk.property(1);
+            savedManualProg = twProgPropLk.value;
+            isManualPartial = isRev ? (savedManualProg > 0) : (savedManualProg < 100);
+        }
+    } catch(_eManLk) {}
+
+    var textRect = null;
+    if (isManualPartial && twProgPropLk && twProgPropLk.numKeys === 0 && !twProgPropLk.expressionEnabled) {
         try {
-            var compTime = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint + 0.1);
-            var altRect = textLayer.sourceRectAtTime(compTime, false);
-            if (altRect.width > textRect.width) textRect = altRect;
-        } catch(_eAltL) {}
+            twProgPropLk.setValue(isRev ? 0 : 100);
+            textRect = textLayer.sourceRectAtTime(sampleTime, false);
+        } finally {
+            try { twProgPropLk.setValue(savedManualProg); } catch(_eResP) {}
+        }
+    } else {
+        textRect = textLayer.sourceRectAtTime(sampleTime, false);
     }
-    if (textRect.width <= 1) {
-        try {
-            var tpLk = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
-            if (tpLk && tpLk.expressionEnabled) {
-                tpLk.expressionEnabled = false;
-                try {
-                    var unExprLk = textLayer.sourceRectAtTime(sampleTime, false);
-                    if (unExprLk.width > textRect.width) textRect = unExprLk;
-                } finally {
-                    try { tpLk.expressionEnabled = true; } catch(_eReLk) {}
+    if (!textRect || textRect.width <= 1 || isManualPartial) {
+        if (!textRect || textRect.width <= 1) {
+            try {
+                var compTime = textLayer.containingComp ? textLayer.containingComp.time : (textLayer.inPoint + 0.1);
+                var altRect = textLayer.sourceRectAtTime(compTime, false);
+                if (!textRect || altRect.width > textRect.width) textRect = altRect;
+            } catch(_eAltL) {}
+        }
+        if (!textRect || textRect.width <= 1) {
+            try {
+                var tpLk = textLayer.property("ADBE Text Properties").property("ADBE Text Document");
+                if (tpLk && tpLk.expressionEnabled) {
+                    tpLk.expressionEnabled = false;
+                    try {
+                        var unExprLk = textLayer.sourceRectAtTime(sampleTime, false);
+                        if (!textRect || unExprLk.width > textRect.width) textRect = unExprLk;
+                    } finally {
+                        try { tpLk.expressionEnabled = true; } catch(_eReLk) {}
+                    }
                 }
-            }
-        } catch(_eUnLk) {}
+            } catch(_eUnLk) {}
+        }
     }
     
     var lockedLeft = findEffectControl(fx, "Locked Left");

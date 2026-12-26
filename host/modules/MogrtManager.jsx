@@ -62,7 +62,7 @@ var MOGRT_BOX_EFFECTS = [
     { name: "Padding Top", label: "Pad Top", egp: "Box Padding Top", bundle: "standard" },
     { name: "Padding Bottom", label: "Pad Bottom", egp: "Box Padding Bottom", bundle: "standard" },
     { name: "Corner Radius", label: "Corner Radius", egp: "Box Corner Radius", bundle: "standard" },
-    { name: "Corner Full Round", label: "Full Pill", egp: "Box Full Round", bundle: "pro" },
+    { name: "Corner Full Round", label: "Full Pill", egp: "Box Full Round", bundle: "standard" },
     { name: "Corner TL", label: "Corner TL", egp: "Box Corner TL", bundle: "standard" },
     { name: "Corner TR", label: "Corner TR", egp: "Box Corner TR", bundle: "standard" },
     { name: "Corner BR", label: "Corner BR", egp: "Box Corner BR", bundle: "standard" },
@@ -88,17 +88,23 @@ var MOGRT_MOTION_EFFECTS = [
     { name: "Animate Position", label: "Anim Pos", egp: "Animate Position", bundle: "pro" },
     { name: "Pos From X", label: "Pos From X", egp: "Motion Pos X", bundle: "pro" },
     { name: "Pos From Y", label: "Pos From Y", egp: "Motion Pos Y", bundle: "pro" },
+    { name: "Pos To X", label: "Pos To X", egp: "Motion Pos To X", bundle: "pro" },
+    { name: "Pos To Y", label: "Pos To Y", egp: "Motion Pos To Y", bundle: "pro" },
     { name: "Animate Scale", label: "Anim Scale", egp: "Animate Scale", bundle: "pro" },
     { name: "Scale From", label: "Scale From", egp: "Motion Scale From", bundle: "pro" },
+    { name: "Scale To", label: "Scale To", egp: "Motion Scale To", bundle: "pro" },
     { name: "Animate Rotation", label: "Anim Rot", egp: "Animate Rotation", bundle: "pro" },
     { name: "Rot From", label: "Rot From", egp: "Motion Rotation From", bundle: "pro" },
+    { name: "Rot To", label: "Rot To", egp: "Motion Rotation To", bundle: "pro" },
     { name: "Animate Opacity", label: "Anim Opacity", egp: "Animate Opacity", bundle: "pro" },
     { name: "Opacity From", label: "Opacity From", egp: "Motion Opacity From", bundle: "pro" },
+    { name: "Opacity To", label: "Opacity To", egp: "Motion Opacity To", bundle: "pro" },
     { name: "Motion Easing Type", label: "Motion Ease", egp: "Motion Easing", bundle: "pro" },
     { name: "Motion Easing Strength", label: "Ease Power", egp: "Motion Ease Power", bundle: "pro" },
     { name: "Spring Stiffness", label: "Stiffness", egp: "Spring Stiffness", bundle: "pro" },
     { name: "Spring Damping", label: "Damping", egp: "Spring Damping", bundle: "pro" },
-    { name: "Spring Mass", label: "Spring Mass", egp: "Spring Mass", bundle: "pro" }
+    { name: "Spring Mass", label: "Spring Mass", egp: "Spring Mass", bundle: "pro" },
+    { name: "Spring Velocity Boost", label: "Vel Boost", egp: "Spring Velocity Boost", bundle: "pro" }
 ];
 
 var MOGRT_TRANSFORM_PROPS = [
@@ -381,14 +387,21 @@ function _mogrtReadCompProtectedRegions(comp) {
             regions.push({ comment: String(mv.comment || ""), start: kt, end: kt + dur });
         }
         out.count = regions.length;
+        var compDurRef = Number(comp.duration) || 0;
         for (var r = 0; r < regions.length; r++) {
             var reg = regions[r];
             var lc = reg.comment.toLowerCase();
-            if (!out.hasIntro && (lc.indexOf("intro") !== -1 || r === 0)) {
+            var isTailOutro = (lc.indexOf("outro") !== -1) ||
+                (lc.indexOf("intro") === -1 && compDurRef > 0.2 && reg.start > 0.05 && Math.abs(reg.end - compDurRef) <= 0.1);
+            if (!out.hasOutro && isTailOutro) {
+                out.hasOutro = true;
+                out.outroStart = reg.start;
+                out.outroEnd = reg.end;
+            } else if (!out.hasIntro && (lc.indexOf("intro") !== -1 || r === 0)) {
                 out.hasIntro = true;
                 out.introStart = reg.start;
                 out.introEnd = reg.end;
-            } else if (!out.hasOutro && (lc.indexOf("outro") !== -1 || r > 0)) {
+            } else if (!out.hasOutro) {
                 out.hasOutro = true;
                 out.outroStart = reg.start;
                 out.outroEnd = reg.end;
@@ -643,7 +656,8 @@ function _mogrtProvisionControlOnComp(comp, item, useDropdowns) {
                 var fxTyp = layer.property("ADBE Effect Parade");
                 var tpTyp = layer.property("ADBE Text Properties").property("ADBE Text Document");
                 var effName = (item.kind === "fontSize") ? "Font Size" : ((item.kind === "tracking") ? "Tracking" : "Line Spacing");
-                if (!findEffectControl(fxTyp, effName)) {
+                var existingTypEff = findEffectControl(fxTyp, effName);
+                if (!existingTypEff) {
                     var initVal = 0;
                     try {
                         var docTyp = (typeof readPreExpressionTextDoc === "function")
@@ -654,23 +668,47 @@ function _mogrtProvisionControlOnComp(comp, item, useDropdowns) {
                         else if (item.kind === "leading") initVal = (docTyp && !docTyp.autoLeading && docTyp.leading > 0) ? Math.round(docTyp.leading) : 0;
                     } catch (_eRT) { initVal = (item.kind === "fontSize") ? 60 : 0; }
                     addSlider(fxTyp, effName, initVal);
+                } else if (item.kind === "fontSize") {
+                    try {
+                        var fsPropP = existingTypEff.property(1);
+                        if (fsPropP && !fsPropP.isTimeVarying && !fsPropP.expressionEnabled && Number(fsPropP.value) <= 0) {
+                            var docFsP = (typeof readPreExpressionTextDoc === "function")
+                                ? readPreExpressionTextDoc(tpTyp, comp.time)
+                                : tpTyp.valueAtTime(comp.time, true);
+                            fsPropP.setValue((docFsP && docFsP.fontSize > 0) ? Math.round(docFsP.fontSize) : 60);
+                        }
+                    } catch (_eFsInitP) {}
                 }
                 _mogrtEnsureTypographyExpression(layer, layer.property("ADBE Effect Parade"));
             } catch (_eTypProv) {}
             return;
         }
 
-        if (item.kind === "effect" && useDropdowns) {
-            try {
-                var eName = String(item.effectName || "");
-                if (MOGRT_DROPDOWN_SPECS[eName]) {
+        if (item.kind === "effect") {
+            var eName = String(item.effectName || "");
+            if (eName === "Font Size") {
+                try {
+                    var fxFsE = layer.property("ADBE Effect Parade");
+                    var effFsE = findEffectControl(fxFsE, "Font Size");
+                    var fsPropE = effFsE ? effFsE.property(1) : null;
+                    if (fsPropE && !fsPropE.isTimeVarying && !fsPropE.expressionEnabled && Number(fsPropE.value) <= 0) {
+                        var tpFsE = layer.property("ADBE Text Properties").property("ADBE Text Document");
+                        var docFsE = (typeof readPreExpressionTextDoc === "function")
+                            ? readPreExpressionTextDoc(tpFsE, comp.time)
+                            : tpFsE.valueAtTime(comp.time, true);
+                        fsPropE.setValue((docFsE && docFsE.fontSize > 0) ? Math.round(docFsE.fontSize) : 60);
+                    }
+                } catch (_eFsInitE) {}
+            }
+            if (useDropdowns && MOGRT_DROPDOWN_SPECS[eName]) {
+                try {
                     var fxDD = layer.property("ADBE Effect Parade");
                     var effDD = findEffectControl(fxDD, eName);
                     if (effDD && effDD.property(1)) {
                         _mogrtEnsureDropdownProxy(layer, fxDD, eName, effDD.property(1));
                     }
-                }
-            } catch (_eDDP) {}
+                } catch (_eDDP) {}
+            }
         }
     } finally {
         if (wasLocked) {
@@ -775,8 +813,19 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
                         var tName = tfNames[tni];
                         try {
                             var tpOrig = oTf.property(tName);
+                            if (tpOrig && tName === "ADBE Position" && tpOrig.dimensionsSeparated) {
+                                var sepNames = ["ADBE Position_0", "ADBE Position_1", "ADBE Position_2"];
+                                for (var sni = 0; sni < sepNames.length; sni++) {
+                                    try {
+                                        var spOrig = oTf.property(sepNames[sni]);
+                                        if (spOrig && !spOrig.isTimeVarying && !spOrig.expressionEnabled) {
+                                            localTf[sepNames[sni]] = spOrig.value;
+                                        }
+                                    } catch (_eSepR) {}
+                                }
+                                continue;
+                            }
                             if (tpOrig && !tpOrig.isTimeVarying && !tpOrig.expressionEnabled) {
-                                if (tName === "ADBE Position" && tpOrig.dimensionsSeparated) continue;
                                 localTf[tName] = tpOrig.value;
                             }
                         } catch (_eTfR) {}
@@ -908,7 +957,7 @@ function _mogrtCreateCleanCloneComp(comp, templateName) {
                     try {
                         var cTf = childLyr.property("ADBE Transform Group");
                         if (cTf) {
-                            var tfKeys = ["ADBE Anchor Point", "ADBE Position", "ADBE Scale", "ADBE Rotate Z", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"];
+                            var tfKeys = ["ADBE Anchor Point", "ADBE Position", "ADBE Position_0", "ADBE Position_1", "ADBE Position_2", "ADBE Scale", "ADBE Rotate Z", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"];
                             for (var tki = 0; tki < tfKeys.length; tki++) {
                                 var tk = tfKeys[tki];
                                 if (savedLocal[tk] !== undefined) {
@@ -1227,6 +1276,9 @@ function inspectCompForMogrt(argsJson) {
         for (var i = 1; i <= comp.numLayers; i++) {
             var lyr = comp.layer(i);
             if (!lyr || !_mogrtIsTextLayer(lyr)) continue;
+            var isGuideOrHidden = false;
+            try { isGuideOrHidden = (!lyr.enabled || !!lyr.guideLayer); } catch (_eGH) {}
+            if (lyr.guideLayer) continue;
 
             var status = getLayerStatus(lyr);
             var fx = null;
@@ -1278,30 +1330,40 @@ function inspectCompForMogrt(argsJson) {
             preview = txTrim(preview).replace(/[\r\n]+/g, " ");
             if (preview.length > 36) preview = preview.substring(0, 36) + "...";
 
-            // RTL readiness via Utilities.jsx (Law 3) + Font Audit for Premiere Pro portability
+            // RTL readiness via Utilities.jsx (Law 3) + Font Audit for Premiere Pro portability (active renderable layers only)
             var rtlInfo = inspectLayerRtlReadiness(lyr);
-            try {
-                var tpFont = lyr.property("ADBE Text Properties").property("ADBE Text Document");
-                var docFont = tpFont
-                    ? ((typeof readPreExpressionTextDoc === "function")
-                        ? readPreExpressionTextDoc(tpFont, comp.time)
-                        : tpFont.valueAtTime(comp.time, true))
-                    : null;
-                if (docFont) {
-                    var fName = String(docFont.font || "");
-                    if (fName && !fontsSeen[fName]) {
-                        fontsSeen[fName] = true;
-                        fontsList.push(fName);
+            if (!isGuideOrHidden) {
+                try {
+                    var tpFont = lyr.property("ADBE Text Properties").property("ADBE Text Document");
+                    var _auditDocFont = function(dObj) {
+                        if (!dObj) return;
+                        var fName = String(dObj.font || "");
+                        if (fName && !fontsSeen[fName]) {
+                            fontsSeen[fName] = true;
+                            fontsList.push(fName);
+                        }
+                        if (dObj.fauxBold || dObj.fauxItalic) {
+                            fauxStyleCount++;
+                        }
+                    };
+                    if (tpFont) {
+                        if (tpFont.numKeys > 0) {
+                            for (var fk = 1; fk <= tpFont.numKeys; fk++) {
+                                try { _auditDocFont(tpFont.keyValue(fk)); } catch (_eFK) {}
+                            }
+                        } else {
+                            var docFont = (typeof readPreExpressionTextDoc === "function")
+                                ? readPreExpressionTextDoc(tpFont, comp.time)
+                                : tpFont.valueAtTime(comp.time, true);
+                            _auditDocFont(docFont);
+                        }
                     }
-                    if (docFont.fauxBold || docFont.fauxItalic) {
-                        fauxStyleCount++;
-                    }
-                }
-            } catch (_eFnt) {}
+                } catch (_eFnt) {}
+            }
 
             // Dormant animators check for Typewriter layers
             var dormantOk = !isTW || _mogrtCheckDormantAnimators(lyr);
-            if (!dormantOk) dormantAnimatorsOk = false;
+            if (!isGuideOrHidden && !dormantOk) dormantAnimatorsOk = false;
 
             // Expression errors on text layer + paired box layer (single-pass O(N) box map)
             var lyrErrs = _mogrtScanLayerExprErrors(lyr, exprErrorDetails);
@@ -1316,15 +1378,15 @@ function inspectCompForMogrt(argsJson) {
             if (boxLayer) {
                 lyrErrs += _mogrtScanLayerExprErrors(boxLayer, exprErrorDetails);
             }
-            totalExprErrors += lyrErrs;
+            if (!isGuideOrHidden) totalExprErrors += lyrErrs;
 
-            if (isTW && (!hasLiveCtrl || !liveVal)) {
+            if (!isGuideOrHidden && isTW && (!hasLiveCtrl || !liveVal)) {
                 liveTextIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
-            if (!rtlInfo.rtlReady) {
+            if (!isGuideOrHidden && !rtlInfo.rtlReady) {
                 rtlIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
-            if (isTW && isBox && !twAutoVal && lockBoxVal) {
+            if (!isGuideOrHidden && isTW && isBox && !twAutoVal && lockBoxVal) {
                 manualLockBoxIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
 
@@ -1334,10 +1396,10 @@ function inspectCompForMogrt(argsJson) {
             if (bounds.hasOut && springSettle > 0 && bounds.outStart + springSettle > compDur + frameDur) {
                 bounds.markersOutOfBounds = true;
             }
-            if (bounds.markersOutOfBounds) {
+            if (!isGuideOrHidden && bounds.markersOutOfBounds) {
                 outOfBoundsIssues.push({ layerIndex: lyr.index, layerName: lyr.name });
             }
-            if (bounds.hasIn) {
+            if (!isGuideOrHidden && bounds.hasIn) {
                 var layerInEnd = bounds.inEnd;
                 if (springSettle > 0) {
                     var mStartBase = bounds.hasMInStart ? bounds.mInStart : Math.max(0, bounds.inStart);
@@ -1347,7 +1409,7 @@ function inspectCompForMogrt(argsJson) {
                 if (layerInEnd > sugInEnd) sugInEnd = layerInEnd;
                 hasInMarkers = true;
             }
-            if (bounds.hasOut) {
+            if (!isGuideOrHidden && bounds.hasOut) {
                 if (sugOutStart < 0 || bounds.outStart < sugOutStart) sugOutStart = bounds.outStart;
                 hasOutMarkers = true;
             }

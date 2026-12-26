@@ -133,19 +133,19 @@ function staggerSelectedLayers(optsJSON) {
         var linkedBoxMap = _collectLinkedBoxIndices(comp, selectedLayers, boxMapStag);
         var layers = [];
         for (var i = 0; i < selectedLayers.length; i++) {
-            if (linkedBoxMap.hasOwnProperty(String(selectedLayers[i].index))) continue;
+            if (selectedLayers[i].locked || linkedBoxMap.hasOwnProperty(String(selectedLayers[i].index))) continue;
             layers.push({
                 layer: selectedLayers[i],
                 index: selectedLayers[i].index,
-                startTime: selectedLayers[i].startTime
+                inPoint: selectedLayers[i].inPoint
             });
         }
         
         // ترتيب حسب index
         layers.sort(function(a, b) { return a.index - b.index; });
 
-        // التقاط baseTime من الطبقة الأولى قبل الترتيب/العكس
-        var baseTime = layers.length > 0 ? layers[0].startTime : 0;
+        // التقاط baseTime من الطبقة غير المقفلة الأولى وفق inPoint المرئي (يدعم الطبقات المقصوصة)
+        var baseTime = layers.length > 0 ? layers[0].inPoint : 0;
         
         // تطبيق الترتيب المطلوب
         if (order === "desc") {
@@ -166,7 +166,9 @@ function staggerSelectedLayers(optsJSON) {
         for (var i = 0; i < layers.length; i++) {
             var targetLayer = layers[i].layer;
             if (targetLayer.locked) continue;
-            var stagStart = baseTime + (delay * step);
+            var targetInPt = baseTime + (delay * step);
+            var deltaStart = targetInPt - targetLayer.inPoint;
+            var stagStart = targetLayer.startTime + deltaStart;
             _syncLinkedBoxStartTime(comp, targetLayer, stagStart, boxMapStag);
             targetLayer.startTime = stagStart;
             step++;
@@ -209,8 +211,10 @@ function alignSelectedLayers(optsJSON) {
         var count = 0;
         for (var i = 0; i < selectedLayers.length; i++) {
             if (selectedLayers[i].locked || linkedBoxMap.hasOwnProperty(String(selectedLayers[i].index))) continue;
-            _syncLinkedBoxStartTime(comp, selectedLayers[i], targetTime, boxMapAln);
-            selectedLayers[i].startTime = targetTime;
+            var deltaAln = targetTime - selectedLayers[i].inPoint;
+            var nextAlnStart = selectedLayers[i].startTime + deltaAln;
+            _syncLinkedBoxStartTime(comp, selectedLayers[i], nextAlnStart, boxMapAln);
+            selectedLayers[i].startTime = nextAlnStart;
             count++;
         }
 
@@ -275,31 +279,36 @@ function _findMarkerByTypeTime(markerProp, markerType, markerTime, usedKeys, tol
     return -1;
 }
 
-function _resolveMarkerKey(markerProp, op) {
+function _resolveMarkerKey(markerProp, op, tolOverride) {
     if (!markerProp || markerProp.numKeys === 0) return -1;
+    var tol = (tolOverride && tolOverride > 0) ? tolOverride : MARKER_TIME_TOLERANCE;
 
     if (op.markerIndex !== null && op.markerIndex !== undefined) {
         if (op.markerIndex >= 1 && op.markerIndex <= markerProp.numKeys) {
             var idxType = markerProp.keyValue(op.markerIndex).comment || "";
             var idxTime = markerProp.keyTime(op.markerIndex);
 
-            // F-13: يجب تطابق النوع والزمن معاً - بعد سحب marker يدوياً نرفض
-            // بدل تحريك الـ marker الخطأ من نفس النوع
-            if (idxType === op.type && Math.abs(idxTime - op.time) < MARKER_TIME_TOLERANCE) {
+            // F-13: يجب تطابق النوع والزمن معاً ضمن نصف فريم
+            if (idxType === op.type && Math.abs(idxTime - op.time) < tol) {
                 return op.markerIndex;
             }
         }
     }
 
-    return _findMarkerByTypeTime(markerProp, op.type, op.time, null);
+    return _findMarkerByTypeTime(markerProp, op.type, op.time, null, tol);
 }
 
 function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, frameDuration) {
+    var fd = (frameDuration && frameDuration > 0) ? frameDuration : 0.04;
+    var matchTol = Math.min(MARKER_TIME_TOLERANCE, fd * 0.45);
+    var sepTol = fd * 0.45;
+    var findTol = Math.min(MARKER_TIME_TOLERANCE, fd * 0.48);
+
     // Phase 1: حل كل المفاتيح وحفظ قيمها ثم إزالتها تنازلياً لمنع تصادم الإزاحة السالبة أو المحاذاة
     var resolved = [];
     for (var i = 0; i < ops.length; i++) {
         var op = ops[i];
-        var keyIndex = _resolveMarkerKey(markerProp, op);
+        var keyIndex = _resolveMarkerKey(markerProp, op, matchTol);
         if (keyIndex === -1) continue;
         var dup = false;
         for (var d = 0; d < resolved.length; d++) {
@@ -320,16 +329,14 @@ function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, fr
         markerProp.removeKey(resolved[r].keyIndex);
     }
 
-    // Phase 2: ترتيب تصاعدي حسب الزمن وإعادة الإدراج بفصل زمني بمقدار فريم كامل (يمنع التقارب <= 0.5 فريم عند <= 30fps)
-    var fd = (frameDuration && frameDuration > 0) ? frameDuration : 0.04;
-    var sepStep = Math.max(fd, 0.01);
-    var sepTol = Math.max(fd * 0.5, 0.015);
-    var findTol = Math.max(MARKER_TIME_TOLERANCE, fd * 0.55);
+    // Phase 2: ترتيب تصاعدي وإدراج على شبكة فريمات صحيحة دقيقة k*fd (تدعم 23.976/29.97/59.94/60/120fps و t < 0)
     resolved.sort(function(a, b) { return a.newTime - b.newTime; });
     var inserted = [];
     for (var k = 0; k < resolved.length; k++) {
         var item = resolved[k];
-        var insertTime = Math.round(item.newTime / fd) * fd;
+        var rawK = item.newTime / fd;
+        var frameIdx = (rawK >= 0) ? Math.floor(rawK + 0.5 + 1e-12) : Math.ceil(rawK - 0.5 - 1e-12);
+        var insertTime = frameIdx * fd;
         var guard = 0;
         while (guard < 60) {
             var collision = false;
@@ -340,7 +347,8 @@ function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, fr
                 }
             }
             if (!collision) break;
-            insertTime += sepStep;
+            frameIdx += 1;
+            insertTime = frameIdx * fd;
             guard++;
         }
         markerProp.setValueAtTime(insertTime, item.markerValue);
@@ -370,6 +378,12 @@ function collectTextoroMarkers(optsJSON) {
         
         var markers = [];
         var selectedIndices = {};
+        if (typeof getSelectedTextLayers === "function") {
+            var selTexts = getSelectedTextLayers(comp);
+            for (var st = 0; st < selTexts.length; st++) {
+                selectedIndices[selTexts[st].index] = true;
+            }
+        }
         for (var s = 0; s < comp.selectedLayers.length; s++) {
             selectedIndices[comp.selectedLayers[s].index] = true;
         }
@@ -459,6 +473,7 @@ function offsetTextoroMarkers(optsJSON) {
         undoStarted = true;
         
         var count = 0;
+        var skippedLocked = 0;
         var updatedMarkers = [];
         
         for (var layerIdx in layerOps) {
@@ -466,7 +481,8 @@ function offsetTextoroMarkers(optsJSON) {
             var parsedLayerIdx = parseInt(layerIdx, 10);
             if (isNaN(parsedLayerIdx) || parsedLayerIdx < 1 || parsedLayerIdx > comp.numLayers) continue;
             var layer = comp.layer(parsedLayerIdx);
-            if (!layer || layer.locked) continue;
+            if (!layer) continue;
+            if (layer.locked) { skippedLocked++; continue; }
             
             var markerProp = layer.property("ADBE Marker");
             if (!markerProp) continue;
@@ -477,6 +493,7 @@ function offsetTextoroMarkers(optsJSON) {
         
         app.endUndoGroup();
         undoStarted = false;
+        if (count === 0 && skippedLocked > 0) return error("Selected marker layers are locked");
         return success("Shifted " + count + " markers", { count: count, markers: updatedMarkers });
         
     } catch(e) {
@@ -523,6 +540,7 @@ function alignTextoroMarkers(optsJSON) {
         undoStarted = true;
         
         var count = 0;
+        var skippedLockedAln = 0;
         var updatedMarkers = [];
         
         for (var layerIdx in layerOps) {
@@ -530,7 +548,8 @@ function alignTextoroMarkers(optsJSON) {
             var parsedLayerIdx = parseInt(layerIdx, 10);
             if (isNaN(parsedLayerIdx) || parsedLayerIdx < 1 || parsedLayerIdx > comp.numLayers) continue;
             var layer = comp.layer(parsedLayerIdx);
-            if (!layer || layer.locked) continue;
+            if (!layer) continue;
+            if (layer.locked) { skippedLockedAln++; continue; }
             
             var markerProp = layer.property("ADBE Marker");
             if (!markerProp) continue;
@@ -541,6 +560,7 @@ function alignTextoroMarkers(optsJSON) {
         
         app.endUndoGroup();
         undoStarted = false;
+        if (count === 0 && skippedLockedAln > 0) return error("Selected marker layers are locked");
         return success("Aligned " + count + " markers", { count: count, markers: updatedMarkers });
         
     } catch(e) {
@@ -588,47 +608,82 @@ function staggerTextoroMarkers(optsJSON) {
         }
         if (markers.length === 0) return error("No valid markers");
         
-        markers.sort(function(a, b) {
-            if (a.layerIndex !== b.layerIndex) return a.layerIndex - b.layerIndex;
-            if (a.time !== b.time) return a.time - b.time;
-            return (a.markerIndex || 0) - (b.markerIndex || 0);
-        });
-        
-        if (order === 'desc') {
-            markers.reverse();
-        } else if (order === 'random') {
-            for (var r = markers.length - 1; r > 0; r--) {
-                var j = Math.floor(Math.random() * (r + 1));
-                var temp = markers[r];
-                markers[r] = markers[j];
-                markers[j] = temp;
+        // تجميع الـ markers حسب الطبقة للحفاظ على الترتيب والمدة الداخلية لكل طبقة (IN_START -> IN_END)
+        var groupMap = {};
+        var groups = [];
+        for (var g = 0; g < markers.length; g++) {
+            var mk = markers[g];
+            var gk = String(mk.layerIndex);
+            if (!groupMap[gk]) {
+                groupMap[gk] = { layerIndex: mk.layerIndex, items: [] };
+                groups.push(groupMap[gk]);
             }
+            groupMap[gk].items.push(mk);
         }
-        
-        var baseTime = markers[0].time;
-        for (var k = 1; k < markers.length; k++) {
-            if (markers[k].time < baseTime) {
-                baseTime = markers[k].time;
-            }
+        for (var gi = 0; gi < groups.length; gi++) {
+            groups[gi].items.sort(function(a, b) {
+                if (a.time !== b.time) return a.time - b.time;
+                return (a.markerIndex || 0) - (b.markerIndex || 0);
+            });
+            groups[gi].anchor = groups[gi].items[0].time;
         }
-        
+        groups.sort(function(a, b) { return a.layerIndex - b.layerIndex; });
+
         var layerOps = {};
-        for (var x = 0; x < markers.length; x++) {
-            var op = {
-                markerIndex: markers[x].markerIndex,
-                type: markers[x].type,
-                time: markers[x].time,
-                newTime: baseTime + (x * delay)
-            };
-            
-            if (!layerOps[markers[x].layerIndex]) layerOps[markers[x].layerIndex] = [];
-            layerOps[markers[x].layerIndex].push(op);
+        if (groups.length > 1) {
+            if (order === 'desc') {
+                groups.reverse();
+            } else if (order === 'random') {
+                for (var r = groups.length - 1; r > 0; r--) {
+                    var j = Math.floor(Math.random() * (r + 1));
+                    var tempG = groups[r];
+                    groups[r] = groups[j];
+                    groups[j] = tempG;
+                }
+            }
+            var baseAnchor = groups[0].anchor;
+            for (var k = 1; k < groups.length; k++) {
+                if (delay >= 0 ? (groups[k].anchor < baseAnchor) : (groups[k].anchor > baseAnchor)) {
+                    baseAnchor = groups[k].anchor;
+                }
+            }
+            for (var gx = 0; gx < groups.length; gx++) {
+                var grp = groups[gx];
+                var targetAnchor = baseAnchor + (gx * delay);
+                layerOps[grp.layerIndex] = [];
+                for (var mi = 0; mi < grp.items.length; mi++) {
+                    var itm = grp.items[mi];
+                    var relOff = itm.time - grp.anchor;
+                    layerOps[grp.layerIndex].push({
+                        markerIndex: itm.markerIndex,
+                        type: itm.type,
+                        time: itm.time,
+                        newTime: targetAnchor + relOff
+                    });
+                }
+            }
+        } else {
+            // طبقة واحدة فقط: توزيع تدريجي تصاعدي يحفظ الترتيب الزمني
+            var singleItems = groups[0].items;
+            var baseT = (delay >= 0) ? singleItems[0].time : singleItems[singleItems.length - 1].time;
+            layerOps[groups[0].layerIndex] = [];
+            for (var sx = 0; sx < singleItems.length; sx++) {
+                var sItem = singleItems[sx];
+                var stepIdx = (delay >= 0) ? sx : (singleItems.length - 1 - sx);
+                layerOps[groups[0].layerIndex].push({
+                    markerIndex: sItem.markerIndex,
+                    type: sItem.type,
+                    time: sItem.time,
+                    newTime: baseT + (stepIdx * delay)
+                });
+            }
         }
         
         app.beginUndoGroup("TEXTORO - Stagger Markers");
         undoStarted = true;
         
         var count = 0;
+        var skippedLockedStag = 0;
         var updatedMarkers = [];
         
         for (var layerIdx in layerOps) {
@@ -636,7 +691,8 @@ function staggerTextoroMarkers(optsJSON) {
             var parsedLayerIdx = parseInt(layerIdx, 10);
             if (isNaN(parsedLayerIdx) || parsedLayerIdx < 1 || parsedLayerIdx > comp.numLayers) continue;
             var layer = comp.layer(parsedLayerIdx);
-            if (!layer || layer.locked) continue;
+            if (!layer) continue;
+            if (layer.locked) { skippedLockedStag++; continue; }
             
             var markerProp = layer.property("ADBE Marker");
             if (!markerProp) continue;
@@ -647,6 +703,7 @@ function staggerTextoroMarkers(optsJSON) {
         
         app.endUndoGroup();
         undoStarted = false;
+        if (count === 0 && skippedLockedStag > 0) return error("Selected marker layers are locked");
         return success("Applied Stagger to " + count + " markers", { count: count, markers: updatedMarkers });
         
     } catch(e) {

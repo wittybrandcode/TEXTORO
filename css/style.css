@@ -1520,7 +1520,8 @@ textarea.ta:focus {
     transition: background 0.1s ease, color 0.1s ease !important;
 }
 
-.custom-select-opt:hover {
+.custom-select-opt:hover,
+.custom-select-opt.highlighted {
     background: #20202e !important;
     color: #ffffff !important;
 }

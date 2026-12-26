@@ -11,6 +11,7 @@
     "paddingBottom": 15,
     "use4Corners": false,
     "cornerRadius": 8,
+    "cornerFullRound": false,
     "cornerTL": 8,
     "cornerTR": 8,
     "cornerBL": 8,

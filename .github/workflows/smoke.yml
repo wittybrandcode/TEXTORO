@@ -6,7 +6,11 @@ on:
 
 jobs:
   smoke:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -15,15 +19,10 @@ jobs:
           node-version: '20'
           check-latest: false
       - name: Verify Node environment
-        shell: pwsh
         run: |
           node -v
           npm -v
       - name: Run cross-platform smoke & drift checks
-        shell: pwsh
-        run: |
-          node tools/run-smoke.js
+        run: node tools/run-smoke.js
       - name: Verify production release staging bundle
-        shell: pwsh
-        run: |
-          node tools/package-release.js --skip-css
+        run: node tools/package-release.js --skip-css

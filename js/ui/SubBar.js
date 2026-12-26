@@ -34,13 +34,13 @@ TEXTORO.UI.SubBar = (function() {
             if (chk && chk.checked) {
                 var rBlur = document.getElementById('rangeTypeBlur');
                 var vBlur = document.getElementById('valTypeBlur');
-                var bBlur = document.getElementById('subTypeBlur');
-                if (rBlur) {
+                if (rBlur && (parseFloat(rBlur.value) || 0) > 0) {
                     rBlur.value = 0;
                     if (vBlur) vBlur.textContent = '0px';
-                    if (bBlur) bBlur.classList.remove('active');
+                    rBlur.dispatchEvent(new Event('input', { bubbles: true }));
                 }
             }
+            syncTypewriter();
         });
 
         // Toggle Cursor Before Text
@@ -53,7 +53,9 @@ TEXTORO.UI.SubBar = (function() {
         bindToggle('subTypeReverse', 'chkReverse');
 
         // Toggle No OUT
-        bindToggle('subTypeNoOut', 'chkNoOut');
+        bindToggle('subTypeNoOut', 'chkNoOut', function() {
+            syncTypewriter();
+        });
 
         // Toggle Blur Out (Settle)
         bindToggle('subTypeBlurOut', 'chkBlurOut');
@@ -72,43 +74,28 @@ TEXTORO.UI.SubBar = (function() {
                     btnBlur._lastBlur = cur;
                     rangeBlur.value = 0;
                     if (valBlur) valBlur.textContent = '0px';
-                    btnBlur.classList.remove('active');
                 } else {
                     var target = btnBlur._lastBlur || 25;
                     rangeBlur.value = target;
                     if (valBlur) valBlur.textContent = target + 'px';
-                    btnBlur.classList.add('active');
-                    // Mutual exclusivity: deactivate cursor
-                    var subCur = document.getElementById('subTypeCursor');
-                    var subCurBefore = document.getElementById('subTypeCursorBefore');
-                    var subBlinkHold = document.getElementById('subTypeBlinkInHold');
-                    var chkCur = document.getElementById('chkCursor');
-                    if (subCur) {
-                        subCur.classList.remove('active');
-                        subCur.setAttribute('disabled', 'true');
-                        subCur.style.opacity = '0.35';
-                        subCur.style.pointerEvents = 'none';
-                    }
-                    if (subCurBefore) {
-                        subCurBefore.setAttribute('disabled', 'true');
-                        subCurBefore.style.opacity = '0.35';
-                        subCurBefore.style.pointerEvents = 'none';
-                    }
-                    if (subBlinkHold) {
-                        subBlinkHold.setAttribute('disabled', 'true');
-                        subBlinkHold.style.opacity = '0.35';
-                        subBlinkHold.style.pointerEvents = 'none';
-                    }
-                    if (chkCur) {
-                        chkCur.checked = false;
-                        chkCur.disabled = true;
-                        var chip = chkCur.closest('.studio-toggle-chip');
-                        if (chip) chip.classList.add('disabled-by-blur');
-                    }
                 }
                 rangeBlur.dispatchEvent(new Event('input', { bubbles: true }));
                 rangeBlur.dispatchEvent(new Event('change', { bubbles: true }));
+                syncTypewriter();
             });
+        }
+    }
+
+    function _setSubBtnDisabled(btn, disabled) {
+        if (!btn) return;
+        if (disabled) {
+            btn.setAttribute('disabled', 'true');
+            btn.style.opacity = '0.35';
+            btn.style.pointerEvents = 'none';
+        } else {
+            btn.removeAttribute('disabled');
+            btn.style.opacity = '';
+            btn.style.pointerEvents = '';
         }
     }
 
@@ -124,22 +111,23 @@ TEXTORO.UI.SubBar = (function() {
         if (btnBlur && rangeBlur) {
             isBlurOn = (parseFloat(rangeBlur.value) || 0) > 0;
             btnBlur.classList.toggle('active', isBlurOn);
+            btnBlur.setAttribute('aria-pressed', isBlurOn ? 'true' : 'false');
         }
+        var chkNoOut = document.getElementById('chkNoOut');
+        var btnBlurOut = document.getElementById('subTypeBlurOut');
+        var blurOutDisabled = !isBlurOn || !!(chkNoOut && chkNoOut.checked);
+        _setSubBtnDisabled(btnBlurOut, blurOutDisabled);
+
         var btnCur = document.getElementById('subTypeCursor');
         var btnCurBefore = document.getElementById('subTypeCursorBefore');
         var chkCur = document.getElementById('chkCursor');
         if (isBlurOn) {
             if (btnCur) {
                 btnCur.classList.remove('active');
-                btnCur.setAttribute('disabled', 'true');
-                btnCur.style.opacity = '0.35';
-                btnCur.style.pointerEvents = 'none';
+                btnCur.setAttribute('aria-pressed', 'false');
             }
-            if (btnCurBefore) {
-                btnCurBefore.setAttribute('disabled', 'true');
-                btnCurBefore.style.opacity = '0.35';
-                btnCurBefore.style.pointerEvents = 'none';
-            }
+            _setSubBtnDisabled(btnCur, true);
+            _setSubBtnDisabled(btnCurBefore, true);
             if (chkCur) {
                 chkCur.checked = false;
                 chkCur.disabled = true;
@@ -149,16 +137,9 @@ TEXTORO.UI.SubBar = (function() {
         } else {
             syncBtnState('subTypeCursor', 'chkCursor');
             syncBtnState('subTypeCursorBefore', 'chkCursorBefore');
-            if (btnCur) {
-                btnCur.removeAttribute('disabled');
-                btnCur.style.opacity = '';
-                btnCur.style.pointerEvents = '';
-            }
-            if (btnCurBefore) {
-                btnCurBefore.removeAttribute('disabled');
-                btnCurBefore.style.opacity = '';
-                btnCurBefore.style.pointerEvents = '';
-            }
+            _setSubBtnDisabled(btnCur, false);
+            var curOff = chkCur ? !chkCur.checked : false;
+            _setSubBtnDisabled(btnCurBefore, curOff);
             if (chkCur) {
                 chkCur.disabled = false;
                 var chip = chkCur.closest('.studio-toggle-chip');
@@ -170,17 +151,7 @@ TEXTORO.UI.SubBar = (function() {
         var holdDisabled = isBlurOn || (chkCur ? !chkCur.checked : false);
         syncBtnState('subTypeBlinkInHold', 'chkBlinkInHold');
         if (chkHold) chkHold.disabled = holdDisabled;
-        if (btnHold) {
-            if (holdDisabled) {
-                btnHold.setAttribute('disabled', 'true');
-                btnHold.style.opacity = '0.35';
-                btnHold.style.pointerEvents = 'none';
-            } else {
-                btnHold.removeAttribute('disabled');
-                btnHold.style.opacity = '';
-                btnHold.style.pointerEvents = '';
-            }
-        }
+        _setSubBtnDisabled(btnHold, holdDisabled);
     }
 
     /**
@@ -203,32 +174,55 @@ TEXTORO.UI.SubBar = (function() {
         if (btnFill && fillOp) {
             btnFill.addEventListener('click', function() {
                 var cur = parseFloat(fillOp.value) || 0;
+                var nextOp;
                 if (cur > 0) {
                     btnFill._lastOp = cur;
-                    fillOp.value = 0;
-                    btnFill.classList.remove('active');
+                    nextOp = 0;
                 } else {
-                    fillOp.value = btnFill._lastOp || 100;
-                    btnFill.classList.add('active');
+                    nextOp = btnFill._lastOp || 100;
                 }
+                fillOp.value = nextOp;
+                var rFill = document.getElementById('rangeFillOp');
+                var vFill = document.getElementById('valFillOp');
+                if (rFill) rFill.value = nextOp;
+                if (vFill) vFill.textContent = Math.round(nextOp) + '%';
+                btnFill.classList.toggle('active', nextOp > 0);
+                btnFill.setAttribute('aria-pressed', nextOp > 0 ? 'true' : 'false');
                 fillOp.dispatchEvent(new Event('change', { bubbles: true }));
             });
         }
 
-        // Toggle Stroke Visibility
+        // Toggle Stroke Visibility (checks width > 0 && opacity > 0 && any side enabled)
         var btnStroke = document.getElementById('subBoxToggleStroke');
         var strokeWidth = document.getElementById('numStrokeW');
         if (btnStroke && strokeWidth) {
             btnStroke.addEventListener('click', function() {
-                var cur = parseFloat(strokeWidth.value) || 0;
-                if (cur > 0) {
-                    btnStroke._lastWidth = cur;
+                var strokeOp = document.getElementById('numStrokeOp');
+                var sideIds = ['chkStrokeTop', 'chkStrokeRight', 'chkStrokeBottom', 'chkStrokeLeft'];
+                var sideEls = sideIds.map(function(id) { return document.getElementById(id); }).filter(Boolean);
+                var anySide = sideEls.length === 0 || sideEls.some(function(el) { return el.checked; });
+                var curW = parseFloat(strokeWidth.value) || 0;
+                var curOp = strokeOp ? (parseFloat(strokeOp.value) || 0) : 100;
+                var isVis = (curW > 0 && curOp > 0 && anySide);
+                if (isVis) {
+                    btnStroke._lastWidth = curW;
+                    btnStroke._lastOp = curOp;
                     strokeWidth.value = 0;
-                    btnStroke.classList.remove('active');
                 } else {
-                    strokeWidth.value = btnStroke._lastWidth || 2;
-                    btnStroke.classList.add('active');
+                    if (curW <= 0) strokeWidth.value = btnStroke._lastWidth || 2;
+                    if (strokeOp && curOp <= 0) {
+                        var restOp = btnStroke._lastOp || 100;
+                        strokeOp.value = restOp;
+                        var rSt = document.getElementById('rangeStrokeOp');
+                        var vSt = document.getElementById('valStrokeOp');
+                        if (rSt) rSt.value = restOp;
+                        if (vSt) vSt.textContent = Math.round(restOp) + '%';
+                    }
+                    if (!anySide) {
+                        sideEls.forEach(function(el) { el.checked = true; });
+                    }
                 }
+                syncBox();
                 strokeWidth.dispatchEvent(new Event('change', { bubbles: true }));
             });
         }
@@ -241,13 +235,23 @@ TEXTORO.UI.SubBar = (function() {
         var fillOp = document.getElementById('numFillOp');
         var btnFill = document.getElementById('subBoxToggleFill');
         if (btnFill && fillOp) {
-            btnFill.classList.toggle('active', (parseFloat(fillOp.value) || 0) > 0);
+            var fillOn = (parseFloat(fillOp.value) || 0) > 0;
+            btnFill.classList.toggle('active', fillOn);
+            btnFill.setAttribute('aria-pressed', fillOn ? 'true' : 'false');
         }
 
         var strokeWidth = document.getElementById('numStrokeW');
+        var strokeOp = document.getElementById('numStrokeOp');
         var btnStroke = document.getElementById('subBoxToggleStroke');
         if (btnStroke && strokeWidth) {
-            btnStroke.classList.toggle('active', (parseFloat(strokeWidth.value) || 0) > 0);
+            var sideIds = ['chkStrokeTop', 'chkStrokeRight', 'chkStrokeBottom', 'chkStrokeLeft'];
+            var sideEls = sideIds.map(function(id) { return document.getElementById(id); }).filter(Boolean);
+            var anySide = sideEls.length === 0 || sideEls.some(function(el) { return el.checked; });
+            var sw = parseFloat(strokeWidth.value) || 0;
+            var sOp = strokeOp ? (parseFloat(strokeOp.value) || 0) : 100;
+            var strokeOn = (sw > 0 && sOp > 0 && anySide);
+            btnStroke.classList.toggle('active', strokeOn);
+            btnStroke.setAttribute('aria-pressed', strokeOn ? 'true' : 'false');
         }
     }
 
@@ -537,11 +541,13 @@ TEXTORO.UI.SubBar = (function() {
             chk.checked = !chk.checked;
             chk.dispatchEvent(new Event('change', { bubbles: true }));
             btn.classList.toggle('active', chk.checked);
+            btn.setAttribute('aria-pressed', chk.checked ? 'true' : 'false');
             if (typeof onChangeCallback === 'function') onChangeCallback(chk.checked);
         });
 
         chk.addEventListener('change', function() {
             btn.classList.toggle('active', chk.checked);
+            btn.setAttribute('aria-pressed', chk.checked ? 'true' : 'false');
         });
     }
 
@@ -550,6 +556,7 @@ TEXTORO.UI.SubBar = (function() {
         var chk = document.getElementById(chkId);
         if (btn && chk) {
             btn.classList.toggle('active', !!chk.checked);
+            btn.setAttribute('aria-pressed', chk.checked ? 'true' : 'false');
         }
     }
 

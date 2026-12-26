@@ -114,11 +114,12 @@ const hostCfg = readText('host/modules/Config.jsx');
 const hostCfgStripped = stripComments(hostCfg);
 assert(/\bDEBUG\s*:\s*false\b/.test(hostCfgStripped) && !/\bDEBUG\s*:\s*true\b/.test(hostCfgStripped), 'host/modules/Config.jsx has active DEBUG: false');
 
-// 5. SubBar dead code removed & ErrorHandler console guard
+// 5. SubBar dead code & retired legacy files stay removed
 const subBar = readText('js/ui/SubBar.js');
-const errHandler = readText('js/core/ErrorHandler.js');
 assert(!subBar.includes('_unusedOldBindSoga') && !/function syncSoga\(/.test(subBar), 'SubBar.js has zero dead _unusedOldBindSoga / duplicate syncSoga code');
-assert(errHandler.includes('_isDebug() && typeof console'), 'ErrorHandler._safeLog guards console.log behind _isDebug()');
+for (const retired of ['assets/icon.png', 'js/core/ErrorHandler.js', 'js/legacy/aliases.js', 'host/expressions/typewriter/v1.0/sourceText.js', 'host/expressions/typewriter/v1.3/sourceText.js']) {
+    assert(!fs.existsSync(path.join(ROOT, retired)), `Retired dead file stays removed: ${retired}`);
+}
 
 // 6. Safe DOM construction in ContextMenu, SettingsPanel, MarkersPanel, MogrtPanel
 const ctxMenu = readText('js/ui/ContextMenu.js');

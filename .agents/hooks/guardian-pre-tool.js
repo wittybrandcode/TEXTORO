@@ -141,8 +141,8 @@ function validate(toolName, relPath, text) {
         return null;
     }
 
-    // Never block documentation, scoped AGENTS.md, tools, git hooks, or guardian files themselves
-    if (/^(docs\/|tools\/|\.agents\/|\.githooks\/|agents\.md$|readme\.md$|readme\.ar\.md$|\.github\/|\.gitignore$|\.gitattributes$)/.test(lowerRel)) {
+    // Never block documentation, license, scoped AGENTS.md, tools, git hooks, or guardian files themselves
+    if (/^(docs\/|tools\/|\.agents\/|\.githooks\/|agents\.md$|readme\.md$|readme\.ar\.md$|contributing\.md$|license$|\.github\/|\.gitignore$|\.gitattributes$)/.test(lowerRel)) {
         return null;
     }
     if (/^(host|host\/expressions|js|config)\/agents\.md$/.test(lowerRel)) {
@@ -158,7 +158,12 @@ function validate(toolName, relPath, text) {
     const RETIRED = new Set([
         'config/defaults.json',
         'config/expressions/_registry.json',
-        'host/expressions/physics/spring.js'
+        'host/expressions/physics/spring.js',
+        'assets/icon.png',
+        'js/core/errorhandler.js',
+        'js/legacy/aliases.js',
+        'host/expressions/typewriter/v1.0/sourcetext.js',
+        'host/expressions/typewriter/v1.3/sourcetext.js'
     ]);
     if (RETIRED.has(lowerRel)) {
         return `File "${relPath}" is a retired dead artifact forbidden by TEXTORO architecture. Use the canonical registries (config/controllers/) or physics kernel (host/expressions/shared/easing.js).`;
@@ -167,7 +172,7 @@ function validate(toolName, relPath, text) {
     // 3. Enforce authorized repository topology on new file writes
     if (toolName === 'write_file') {
         if (!relPath.includes('/')) {
-            const allowedRootFiles = new Set(['index.html', 'README.md', 'README.ar.md', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
+            const allowedRootFiles = new Set(['index.html', 'README.md', 'README.ar.md', 'CONTRIBUTING.md', 'LICENSE', 'AGENTS.md', '.gitignore', '.gitattributes', '.debug']);
             if (!allowedRootFiles.has(relPath)) {
                 return `Unauthorized root file "${relPath}". Place host code in host/modules/, expressions in host/expressions/, UI in js/, styles in css/src/, or dev scripts in tools/.`;
             }

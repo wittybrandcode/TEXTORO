@@ -660,6 +660,76 @@ async function main() {
       holdBlinkCheck.onChecked === true && holdBlinkCheck.onActive === true,
       'Hold Blink SubBar UI: #subTypeBlinkInHold toggles active state & emits blinkInHold=false cleanly in top toolbar');
 
+    // 9. Zero-Defect UI, SSOT Contracts & Accessibility Regressions
+    const zdUiCheck = await cdp.eval(`(async () => {
+      // SSOT-01: 112 live bindings applied to real DOM inputs
+      var padLMax = document.getElementById('numPadL') ? document.getElementById('numPadL').getAttribute('max') : null;
+      var stiffMax = document.getElementById('motionSpringStiffness') ? document.getElementById('motionSpringStiffness').getAttribute('max') : null;
+      var bindKeys = Object.keys((TEXTORO.Contracts && TEXTORO.Contracts.INPUT_BINDINGS) || {});
+      var allBindInDom = bindKeys.every(function(id) { return !!document.getElementById(id); });
+
+      // UI-01: subBoxToggleStroke restores strokeOpacity=100 & strokeWidth>0 from Solid Dark (0px, 0%)
+      document.querySelector('.studio-tab-btn[data-tab="box"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var swEl = document.getElementById('numStrokeW');
+      var sopEl = document.getElementById('numStrokeOp');
+      var btnSt = document.getElementById('subBoxToggleStroke');
+      swEl.value = '0';
+      sopEl.value = '0';
+      TEXTORO.UI.SubBar.syncBox();
+      var offBefore = !btnSt.classList.contains('active');
+      btnSt.click();
+      var restoredW = parseFloat(swEl.value) || 0;
+      var restoredOp = parseFloat(sopEl.value) || 0;
+      var onAfter = btnSt.classList.contains('active') && btnSt.getAttribute('aria-pressed') === 'true';
+
+      // A11Y-01: CustomSelect ArrowDown navigates highlight without closing prematurely, commits on Enter
+      document.querySelector('.studio-tab-btn[data-tab="type"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var selEase = document.getElementById('selEasingType');
+      var wrapEase = document.getElementById('selEasingType-custom-wrap');
+      var trigEase = wrapEase ? wrapEase.querySelector('.custom-select-trigger') : null;
+      var origEaseVal = selEase ? selEase.value : null;
+      var openAfterArrow = false;
+      var unchangedBeforeEnter = false;
+      var changedAfterEnter = false;
+      if (trigEase && selEase) {
+        selEase.value = '0';
+        TEXTORO.UI.CustomSelect.sync(selEase);
+        trigEase.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        trigEase.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        openAfterArrow = wrapEase.classList.contains('open');
+        unchangedBeforeEnter = (selEase.value === '0');
+        trigEase.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        changedAfterEnter = (!wrapEase.classList.contains('open') && selEase.value === '1');
+        selEase.value = origEaseVal;
+        TEXTORO.UI.CustomSelect.sync(selEase);
+      }
+
+      // A11Y-01: Tabs have aria-controls matching role="tabpanel"
+      var tabBtns = Array.from(document.querySelectorAll('.studio-tab-btn[data-tab]'));
+      var tabsAriaOk = tabBtns.length === 8 && tabBtns.every(function(b) {
+        var cid = b.getAttribute('aria-controls');
+        var pane = cid ? document.getElementById(cid) : null;
+        return !!(pane && pane.getAttribute('role') === 'tabpanel' && pane.getAttribute('aria-labelledby') === b.id);
+      });
+
+      return {
+        padLMax, stiffMax, bindCount: bindKeys.length, allBindInDom,
+        offBefore, restoredW, restoredOp, onAfter,
+        openAfterArrow, unchangedBeforeEnter, changedAfterEnter, tabsAriaOk
+      };
+    })()`);
+
+    assert(zdUiCheck.bindCount >= 100 && zdUiCheck.allBindInDom && zdUiCheck.padLMax === '200' && zdUiCheck.stiffMax === '800',
+      `SSOT-01 UI: All ${zdUiCheck.bindCount} ControllerContracts bindings exist in DOM & apply bounds (#numPadL.max=${zdUiCheck.padLMax}, #motionSpringStiffness.max=${zdUiCheck.stiffMax})`);
+    assert(zdUiCheck.offBefore && zdUiCheck.restoredW > 0 && zdUiCheck.restoredOp === 100 && zdUiCheck.onAfter,
+      `UI-01 SubBar: #subBoxToggleStroke restores width (${zdUiCheck.restoredW}px) & opacity (${zdUiCheck.restoredOp}%) from Solid Dark (0px/0%)`);
+    assert(zdUiCheck.openAfterArrow && zdUiCheck.unchangedBeforeEnter && zdUiCheck.changedAfterEnter,
+      'A11Y-01 CustomSelect: ArrowDown navigates highlight while staying open, committing only on Enter');
+    assert(zdUiCheck.tabsAriaOk,
+      'A11Y-01 Tabs: All 8 studio tabs link aria-controls to matching role="tabpanel" elements');
+
     assert(consoleErrors.length === 0, `Zero console errors (${consoleErrors.length}: ${consoleErrors.join(' | ')})`);
     assert(runtimeExceptions.length === 0, `Zero uncaught JS exceptions (${runtimeExceptions.length}: ${runtimeExceptions.join(' | ')})`);
 

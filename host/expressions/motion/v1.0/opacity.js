@@ -70,7 +70,7 @@ if (anim == 0) {
             var tSettle = solveSettlingTime(k, c, m, v0);
             if (hasOut && t >= outS) {
                 var sOutF = outF;
-                if (linkMode == 0 && outS > inS && (outS - inS) < tSettle) {
+                if (linkMode == 0 && outS >= inS && (outS - inS) < tSettle) {
                     sOutF = oF + (oT - oF) * solveSpring(outS - inS, k, c, m, v0);
                 }
                 var tauOut = t - outS;
@@ -114,5 +114,5 @@ if (anim == 0) {
     }
     ov = Math.max(0, Math.min(100, ov));
     
-    ov;
+    Math.max(0, Math.min(100, value * (ov / 100)));
 }

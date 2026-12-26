@@ -46,6 +46,7 @@ const STEPS = [
     { label: 'Architecture Guardian & Methodology Enforcement', script: 'tools/smoke/check-architecture-guardian.js' },
     { label: 'Deep Audit P0/P1 Behavioral Regressions', script: 'tools/smoke/check-deep-audit-regressions.js' },
     { label: 'Pro Upgrade Roadmap (Phases 0-5) Regressions', script: 'tools/smoke/check-pro-roadmap-regressions.js' },
+    { label: 'Zero-Defect Refinement Regressions', script: 'tools/smoke/check-zero-defect-regressions.js' },
     { label: 'Production Readiness Gates', script: 'tools/smoke/check-production-readiness.js' }
 ];
 

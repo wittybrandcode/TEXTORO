@@ -61,10 +61,24 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         return { k: kEff, c: cEff, m: Number(m), v0: vEff, str: str };
     }
 
+    function _getLinearDuration() {
+        try {
+            var sEl = document.getElementById('motionInStart');
+            var eEl = document.getElementById('motionInEnd');
+            if (sEl && eEl) {
+                var s = parseFloat(sEl.value);
+                var e = parseFloat(eEl.value);
+                if (isFinite(s) && isFinite(e) && e > s) return Math.max(0.05, e - s);
+            }
+        } catch (_eDur) {}
+        return 1.0;
+    }
+
     function solveSpring(t, k, c, m, v0, strengthPct, easingType) {
         var eff = _getEffectiveParams(k, c, m, v0, strengthPct, easingType);
         if (eff.str <= 0) {
-            return (t <= 0) ? 0 : Math.max(0, Math.min(1, t));
+            var linDur = _getLinearDuration();
+            return (t <= 0) ? 0 : Math.max(0, Math.min(1, t / linDur));
         }
         if (typeof window !== 'undefined' && typeof window.solveSpring === 'function') {
             return window.solveSpring(t, eff.k, eff.c, eff.m, eff.v0);
@@ -77,7 +91,7 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
 
     function solveSettlingTime(k, c, m, v0, strengthPct, easingType) {
         var eff = _getEffectiveParams(k, c, m, v0, strengthPct, easingType);
-        if (eff.str <= 0) return 1.0;
+        if (eff.str <= 0) return _getLinearDuration();
         if (typeof window !== 'undefined' && typeof window.solveSettlingTime === 'function') {
             return window.solveSettlingTime(eff.k, eff.c, eff.m, eff.v0);
         }
@@ -179,17 +193,38 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         var w0 = Math.sqrt(Math.max(0.01, eff.k) / Math.max(0.001, eff.m));
         var freq = (eff.str <= 0) ? 0 : (w0 / (2 * Math.PI));
 
-        // Coordinate space setup
+        // Coordinate space setup with adaptive Nyquist sampling & auto-fitted Y bounds
         var padLeft = 10;
         var padRight = 10;
-        var padTop = 16;
-        var padBottom = 16;
+        var padTop = 14;
+        var padBottom = 14;
         var plotW = w - padLeft - padRight;
         var plotH = h - padTop - padBottom;
 
-        // Baseline (y=0) and Target line (y=1)
-        var yBaseline = padTop + plotH * 0.88;
-        var yTarget = padTop + plotH * 0.28;
+        var samples = Math.min(800, Math.max(160, Math.ceil(totalTimeWindow * Math.max(freq, 1) * 24)));
+        var sampledVals = new Array(samples + 1);
+        var minVal = 0;
+        var maxVal = 1.0;
+        var maxPeakVal = 1.0;
+        var maxPeakIdx = -1;
+        for (var si = 0; si <= samples; si++) {
+            var tS = (si / samples) * totalTimeWindow;
+            var vS = solveSpring(tS, p.stiffness, p.damping, p.mass, p.boost, p.strength, p.easingType);
+            sampledVals[si] = vS;
+            if (vS < minVal) minVal = vS;
+            if (vS > maxVal) maxVal = vS;
+            if (vS > maxPeakVal) {
+                maxPeakVal = vS;
+                maxPeakIdx = si;
+            }
+        }
+        var yMinVal = Math.min(-0.15, minVal - 0.1);
+        var yMaxVal = Math.max(1.35, maxVal + 0.15);
+        var ySpan = Math.max(0.5, yMaxVal - yMinVal);
+        var valToY = function(v) { return padTop + ((yMaxVal - v) / ySpan) * plotH; };
+
+        var yBaseline = valToY(0);
+        var yTarget = valToY(1);
 
         // Grid Lines
         ctx.strokeStyle = '#1e2430';
@@ -222,36 +257,21 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Label for Settle
             ctx.fillStyle = '#64748b';
             ctx.font = '9px monospace';
             ctx.fillText(tSettle.toFixed(2) + 's', Math.min(w - 35, xSettle + 3), h - 4);
         }
 
         // Draw Impulse Curve
-        var samples = 140;
-        var maxPeakVal = 1.0;
-        var maxPeakX = 0;
-        var maxPeakY = yTarget;
+        var maxPeakX = maxPeakIdx >= 0 ? (padLeft + (maxPeakIdx / samples) * plotW) : 0;
+        var maxPeakY = maxPeakIdx >= 0 ? valToY(maxPeakVal) : yTarget;
 
         ctx.beginPath();
         for (var i = 0; i <= samples; i++) {
-            var tVal = (i / samples) * totalTimeWindow;
-            var val = solveSpring(tVal, p.stiffness, p.damping, p.mass, p.boost, p.strength, p.easingType);
             var x = padLeft + (i / samples) * plotW;
-            var y = yBaseline - val * (yBaseline - yTarget);
-
-            if (val > maxPeakVal) {
-                maxPeakVal = val;
-                maxPeakX = x;
-                maxPeakY = y;
-            }
-
-            if (i === 0) {
-                ctx.moveTo(x, y);
-            } else {
-                ctx.lineTo(x, y);
-            }
+            var y = valToY(sampledVals[i]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
         }
 
         // Gradient Stroke for Curve
@@ -335,6 +355,7 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
      * Interactive Kinetic Test Simulation (Live bounce in CEP)
      */
     function triggerTestSimulation() {
+        readParamsFromUI();
         if (!testSimBoxEl) {
             testSimBoxEl = document.getElementById('physicsTestBox');
         }
@@ -348,7 +369,8 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
         testSimActive = true;
         testSimStartTime = performance.now();
         var cachedSettle = solveSettlingTime(currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
-        var maxSimDur = isFinite(cachedSettle) ? Math.min(10.0, cachedSettle) : 3.0;
+        var isUndamped = !isFinite(cachedSettle);
+        var maxSimDur = isUndamped ? 3.0 : Math.min(10.0, cachedSettle);
 
         function simLoop(now) {
             if (!testSimActive) return;
@@ -362,9 +384,9 @@ TEXTORO.UI.PhysicsVisualizer = (function() {
             }
 
             var progress = solveSpring(elapsedSec, currentParams.stiffness, currentParams.damping, currentParams.mass, currentParams.boost, currentParams.strength, currentParams.easingType);
-            // Translate from -40px to 0px
-            var currentX = -40 * (1 - progress);
-            var currentScale = 0.8 + 0.2 * progress;
+            var clampedP = Math.max(-2.5, Math.min(2.5, progress));
+            var currentX = -40 * (1 - clampedP);
+            var currentScale = Math.max(0.05, 0.8 + 0.2 * clampedP);
 
             testSimBoxEl.style.transform = 'translateX(' + currentX.toFixed(1) + 'px) scale(' + currentScale.toFixed(2) + ')';
             animFrameId = requestAnimationFrame(simLoop);

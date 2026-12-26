@@ -12,10 +12,14 @@ TEXTORO.Panels.Typewriter = (function() {
     var _updateTimer = null;
     var _textDebounce = null;
     var _syncSeq = 0;
+    var _writeSeq = 0;
     var _isUpdatingFromHost = false;
     var _layerSnapshot = null;
+    var _pendingSnapshot = null;
+    var _targetCompId = null;
     var _targetLayerIndex = null;
     var _targetLayerName = null;
+    var _multiTextCount = 0;
     var _forceColorApply = false;
     var _forceDirectionApply = false;
     var _forceFontSizeApply = false;
@@ -463,9 +467,9 @@ TEXTORO.Panels.Typewriter = (function() {
      */
     function getTextFromLayer() {
         TEXTORO.HostBridge.run('getLayerText', null, function(res) {
-            if (res.success && res.data) {
-                var clean = stripCursorFromText(res.data);
-                if (clean) {
+            if (res.success && res.data !== undefined && res.data !== null) {
+                var clean = String(res.data);
+                if (clean.trim().length > 0) {
                     var txtInput = document.getElementById('txtInput');
                     if (txtInput) {
                         txtInput.value = clean;
@@ -518,13 +522,22 @@ TEXTORO.Panels.Typewriter = (function() {
         var blurVal = blurEl ? (parseFloat(blurEl.value) || 0) : 0;
         var cursorActive = (blurVal <= 0) && (chkCurEl ? chkCurEl.checked : true);
 
+        var _clampNonNeg = function(id, def) {
+            var v = getTimeNum(id, def);
+            if (v < 0) {
+                v = 0;
+                var elC = document.getElementById(id);
+                if (elC) elC.value = '0';
+            }
+            return v;
+        };
         var items = [
-            { id: 'numBlinkStart', label: 'BLINK_START', value: getTimeNum('numBlinkStart', 1), active: cursorActive },
-            { id: 'numInStart', label: 'IN_START', value: getTimeNum('numInStart', 2), active: true },
-            { id: 'numInEnd', label: 'IN_END', value: getTimeNum('numInEnd', 3), active: true },
-            { id: 'numOutStart', label: 'OUT_START', value: getTimeNum('numOutStart', 6), active: !noOut },
-            { id: 'numOutEnd', label: 'OUT_END', value: getTimeNum('numOutEnd', 7), active: !noOut },
-            { id: 'numBlinkEnd', label: 'BLINK_END', value: getTimeNum('numBlinkEnd', 10), active: cursorActive }
+            { id: 'numBlinkStart', label: 'BLINK_START', value: _clampNonNeg('numBlinkStart', 1), active: cursorActive },
+            { id: 'numInStart', label: 'IN_START', value: _clampNonNeg('numInStart', 2), active: true },
+            { id: 'numInEnd', label: 'IN_END', value: _clampNonNeg('numInEnd', 3), active: true },
+            { id: 'numOutStart', label: 'OUT_START', value: _clampNonNeg('numOutStart', 6), active: !noOut },
+            { id: 'numOutEnd', label: 'OUT_END', value: _clampNonNeg('numOutEnd', 7), active: !noOut },
+            { id: 'numBlinkEnd', label: 'BLINK_END', value: _clampNonNeg('numBlinkEnd', 10), active: cursorActive }
         ];
         var res = TEXTORO.Time.enforceMarkerGap(items);
         if (res.adjusted && showNotice && TEXTORO.UI && TEXTORO.UI.StatusBar) {
@@ -608,6 +621,7 @@ TEXTORO.Panels.Typewriter = (function() {
      * Debounced live update to active layer
      */
     function debouncedUpdate(delay) {
+        _syncSeq++; // Invalidate any older in-flight syncFromLayer response
         if (_updateTimer) clearTimeout(_updateTimer);
         _updateTimer = setTimeout(function() {
             update();
@@ -625,8 +639,12 @@ TEXTORO.Panels.Typewriter = (function() {
         var values = getValues();
         var fullPayload = buildPayload(values);
         var payload;
+        var savedForceColor = _forceColorApply;
+        var savedForceDir = _forceDirectionApply;
+        var savedForceFs = _forceFontSizeApply;
+        var baseSnap = _pendingSnapshot || _layerSnapshot;
 
-        if (!_layerSnapshot) {
+        if (!baseSnap) {
             // على الطبقات النصية العادية (بدون Typewriter)، نفرض فقط خصائص النص الصريحة (اللون و/أو الاتجاه) دون تلويث الطبقة بكنترولات Typewriter
             payload = {};
             if (_forceColorApply) {
@@ -653,7 +671,7 @@ TEXTORO.Panels.Typewriter = (function() {
             }
         } else {
             payload = (TEXTORO.Utils && typeof TEXTORO.Utils.diffObjects === 'function')
-                ? TEXTORO.Utils.diffObjects(fullPayload, _layerSnapshot, [
+                ? TEXTORO.Utils.diffObjects(fullPayload, baseSnap, [
                     ['inStart', 'inEnd', 'outStart', 'outEnd', 'noOut', 'blinkStart', 'blinkEnd'],
                     ['showCursor', 'blinkStart', 'blinkEnd'],
                     ['cursorType', 'customCursor'],
@@ -692,19 +710,30 @@ TEXTORO.Panels.Typewriter = (function() {
         }
 
         var reqSeq = _syncSeq;
-        var hadSnapshot = !!_layerSnapshot;
+        var wSeq = ++_writeSeq;
+        var hadSnapshot = !!baseSnap;
+        if (hadSnapshot) _pendingSnapshot = fullPayload;
         var writeReq = { typewriter: payload };
-        if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) writeReq.expectedLayerIndex = _targetLayerIndex;
-        if (_targetLayerName) writeReq.expectedLayerName = _targetLayerName;
-        TEXTORO.HostBridge.run('setLayerEffectValues', writeReq, function(res) {
+        if (_targetCompId !== null && _targetCompId !== undefined) writeReq.expectedCompId = _targetCompId;
+        var hostFn = (_multiTextCount > 1) ? 'setLayerEffectValuesMulti' : 'setLayerEffectValues';
+        if (hostFn === 'setLayerEffectValues') {
+            if (_targetLayerIndex !== null && _targetLayerIndex !== undefined) writeReq.expectedLayerIndex = _targetLayerIndex;
+            if (_targetLayerName) writeReq.expectedLayerName = _targetLayerName;
+        }
+        TEXTORO.HostBridge.run(hostFn, writeReq, function(res) {
+            if (wSeq === _writeSeq) _pendingSnapshot = null;
             if (res && res.success) {
-                if (reqSeq === _syncSeq && hadSnapshot) {
+                if (reqSeq === _syncSeq && wSeq === _writeSeq && hadSnapshot) {
                     _layerSnapshot = fullPayload;
                 }
                 TEXTORO.log('Typewriter properties updated on layer');
             } else if (res && res.staleTarget) {
                 syncFromLayer();
             } else {
+                // Restore force flags so failed live edit can retry cleanly on next action
+                if (savedForceColor) _forceColorApply = true;
+                if (savedForceDir) _forceDirectionApply = true;
+                if (savedForceFs) _forceFontSizeApply = true;
                 var errMsg = formatHostError(res, 'Update failed');
                 TEXTORO.error('[TypewriterPanel] live update failed: ' + errMsg);
                 if (TEXTORO.UI && TEXTORO.UI.StatusBar && errMsg.indexOf('Select a text layer') === -1 && errMsg.indexOf('Open a composition') === -1) {
@@ -720,16 +749,28 @@ TEXTORO.Panels.Typewriter = (function() {
      */
     function syncFromLayer(callback) {
         cancelPendingUpdates();
+        _pendingSnapshot = null;
         var seq = ++_syncSeq;
         TEXTORO.HostBridge.run('getLayerEffectValues', null, function(res) {
             if (seq !== _syncSeq) {
                 if (typeof callback === 'function') callback(false, res);
                 return;
             }
+            var prevKey = String(_targetCompId || '') + '|' + String(_targetLayerIndex || '') + '|' + String(_targetLayerName || '');
+            var nextCid = (res && res.success && res.data && Number(res.data.compId) > 0) ? Number(res.data.compId) : null;
+            var nextIdx = (res && res.success && res.data && res.data.layerIndex != null) ? res.data.layerIndex : null;
+            var nextName = (res && res.success && res.data && res.data.layerName) ? res.data.layerName : null;
+            var nextKey = String(nextCid || '') + '|' + String(nextIdx || '') + '|' + String(nextName || '');
+            if (nextKey !== prevKey) {
+                _manualDirectionLock = false;
+            }
+            _targetCompId = nextCid;
+            _multiTextCount = (res && res.success && res.data && typeof res.data.multiCount === 'number') ? res.data.multiCount : (nextName ? 1 : 0);
+
             if (!res || !res.success || !res.data || !res.data.typewriter) {
                 _layerSnapshot = null;
-                _targetLayerIndex = (res && res.success && res.data && res.data.layerIndex != null) ? res.data.layerIndex : null;
-                _targetLayerName = (res && res.success && res.data && res.data.layerName) ? res.data.layerName : null;
+                _targetLayerIndex = nextIdx;
+                _targetLayerName = nextName;
                 if (_txtInputFromSync) {
                     _isUpdatingFromHost = true;
                     try {
@@ -796,9 +837,9 @@ TEXTORO.Panels.Typewriter = (function() {
                 }
 
                 if (tw.text !== undefined && tw.text !== null) {
-                    var cleanTwText = stripCursorFromText(tw.text);
+                    var cleanTwText = String(tw.text);
                     var txtInput = document.getElementById('txtInput');
-                    if (cleanTwText) {
+                    if (cleanTwText.trim().length > 0) {
                         if (txtInput) {
                             txtInput.value = cleanTwText;
                             _txtInputFromSync = true;
@@ -954,12 +995,24 @@ TEXTORO.Panels.Typewriter = (function() {
             }
             var count = (selRes && selRes.success && selRes.data) ? selRes.data.count : 1;
             
+            var refreshTargetIdentity = function() {
+                TEXTORO.HostBridge.run('getLayerEffectValues', null, function(idRes) {
+                    if (reqSeq !== _syncSeq || !idRes || !idRes.success || !idRes.data) return;
+                    _targetCompId = (Number(idRes.data.compId) > 0) ? Number(idRes.data.compId) : null;
+                    _targetLayerIndex = (idRes.data.layerIndex != null) ? idRes.data.layerIndex : null;
+                    _targetLayerName = idRes.data.layerName || null;
+                    _multiTextCount = (typeof idRes.data.multiCount === 'number') ? idRes.data.multiCount : (idRes.data.layerName ? 1 : 0);
+                });
+            };
+
             if (count > 1) {
                 TEXTORO.log('Multi Apply: ' + count + ' layers');
                 TEXTORO.HostBridge.run('applyTypewriterMulti', opts, function(res) {
                     if (reqSeq !== _syncSeq) return;
                     if (res && res.success) {
                         _layerSnapshot = buildPayload(opts);
+                        _pendingSnapshot = null;
+                        refreshTargetIdentity();
                         TEXTORO.UI.StatusBar.success('Typewriter applied to ' + count + ' layers!');
                     } else {
                         TEXTORO.UI.StatusBar.error('Error: ' + formatHostError(res));
@@ -971,7 +1024,9 @@ TEXTORO.Panels.Typewriter = (function() {
                     if (reqSeq !== _syncSeq) return;
                     if (res && res.success) {
                         _layerSnapshot = buildPayload(opts);
+                        _pendingSnapshot = null;
                         if (!opts.customText) _txtInputFromSync = true;
+                        refreshTargetIdentity();
                         TEXTORO.UI.StatusBar.success('Typewriter applied!');
                     } else {
                         TEXTORO.UI.StatusBar.error('Error: ' + formatHostError(res));
@@ -991,8 +1046,11 @@ TEXTORO.Panels.Typewriter = (function() {
             if (reqSeq !== _syncSeq) return;
             if (res && res.success) {
                 _layerSnapshot = null;
+                _pendingSnapshot = null;
+                _targetCompId = null;
                 _targetLayerIndex = null;
                 _targetLayerName = null;
+                _multiTextCount = 0;
                 if (_txtInputFromSync) {
                     var txtEl = document.getElementById('txtInput');
                     if (txtEl) txtEl.value = '';
@@ -1013,8 +1071,9 @@ TEXTORO.Panels.Typewriter = (function() {
         debouncedUpdate: debouncedUpdate,
         syncFromLayer: syncFromLayer,
         cancelPendingUpdates: cancelPendingUpdates,
-        clearLayerSnapshot: function() { cancelPendingUpdates(); _layerSnapshot = null; _targetLayerIndex = null; _targetLayerName = null; },
+        clearLayerSnapshot: function() { cancelPendingUpdates(); _layerSnapshot = null; _pendingSnapshot = null; _targetCompId = null; _targetLayerIndex = null; _targetLayerName = null; _multiTextCount = 0; },
         hasLayerSnapshot: function() { return _layerSnapshot !== null; },
+        hasPendingWrite: function() { return !!(_updateTimer || _textDebounce || _pendingSnapshot); },
         apply: apply,
         remove: remove,
         setDirection: setDirection,

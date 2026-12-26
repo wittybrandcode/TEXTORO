@@ -401,7 +401,7 @@
         },
         "Motion In End": {
             "type": "slider",
-            "default": 1,
+            "default": 0.8,
             "min": 0,
             "max": 3600,
             "unit": "seconds"
@@ -650,23 +650,23 @@
         "typewriter",
         "Easing Strength"
     ],
-    "numPaddingLeft": [
+    "numPadL": [
         "box",
         "Padding Left"
     ],
-    "numPaddingRight": [
+    "numPadR": [
         "box",
         "Padding Right"
     ],
-    "numPaddingTop": [
+    "numPadT": [
         "box",
         "Padding Top"
     ],
-    "numPaddingBottom": [
+    "numPadB": [
         "box",
         "Padding Bottom"
     ],
-    "numCornerRadius": [
+    "numCorner": [
         "box",
         "Corner Radius"
     ],
@@ -686,15 +686,15 @@
         "box",
         "Corner BL"
     ],
-    "numStrokeWidth": [
+    "numStrokeW": [
         "box",
         "Stroke Width"
     ],
-    "rangeStrokeOpacity": [
+    "rangeStrokeOp": [
         "box",
         "Stroke Opacity"
     ],
-    "numStrokeOpacity": [
+    "numStrokeOp": [
         "box",
         "Stroke Opacity"
     ],
@@ -706,19 +706,19 @@
         "box",
         "Stroke Gap"
     ],
-    "rangeBoxOpacity": [
+    "rangeBoxOp": [
         "box",
         "Box Opacity"
     ],
-    "numBoxOpacity": [
+    "numBoxOp": [
         "box",
         "Box Opacity"
     ],
-    "rangeFillOpacity": [
+    "rangeFillOp": [
         "box",
         "Fill Opacity"
     ],
-    "numFillOpacity": [
+    "numFillOp": [
         "box",
         "Fill Opacity"
     ],
@@ -739,6 +739,10 @@
         "Path Offset"
     ],
     "inspFontSize": [
+        "typewriter",
+        "Font Size"
+    ],
+    "inspStandaloneFontSize": [
         "typewriter",
         "Font Size"
     ],
@@ -766,23 +770,23 @@
         "typewriter",
         "Easing Strength"
     ],
-    "inspPaddingLeft": [
+    "inspPadL": [
         "box",
         "Padding Left"
     ],
-    "inspPaddingRight": [
+    "inspPadR": [
         "box",
         "Padding Right"
     ],
-    "inspPaddingTop": [
+    "inspPadT": [
         "box",
         "Padding Top"
     ],
-    "inspPaddingBottom": [
+    "inspPadB": [
         "box",
         "Padding Bottom"
     ],
-    "inspCornerRadius": [
+    "inspCorner": [
         "box",
         "Corner Radius"
     ],
@@ -802,11 +806,15 @@
         "box",
         "Corner BL"
     ],
-    "inspStrokeWidth": [
+    "inspStrokeW": [
         "box",
         "Stroke Width"
     ],
-    "inspStrokeOpacity": [
+    "rangeInspStrokeOp": [
+        "box",
+        "Stroke Opacity"
+    ],
+    "inspStrokeOp": [
         "box",
         "Stroke Opacity"
     ],
@@ -818,29 +826,153 @@
         "box",
         "Stroke Gap"
     ],
-    "inspBoxOpacity": [
+    "rangeInspBoxOp": [
         "box",
         "Box Opacity"
     ],
-    "inspFillOpacity": [
+    "inspBoxOp": [
+        "box",
+        "Box Opacity"
+    ],
+    "rangeInspFillOp": [
         "box",
         "Fill Opacity"
     ],
-    "inspTrimStart": [
+    "inspFillOp": [
         "box",
-        "Trim Start"
+        "Fill Opacity"
     ],
-    "inspTrimEnd": [
-        "box",
-        "Trim End"
+    "inspMotionInStart": [
+        "motion",
+        "Motion In Start"
     ],
-    "inspTrimOffset": [
-        "box",
-        "Trim Offset"
+    "inspMotionInEnd": [
+        "motion",
+        "Motion In End"
     ],
-    "inspPathOffset": [
-        "box",
-        "Path Offset"
+    "inspMotionOutStart": [
+        "motion",
+        "Motion Out Start"
+    ],
+    "inspMotionOutEnd": [
+        "motion",
+        "Motion Out End"
+    ],
+    "inspMotionPosFromX": [
+        "motion",
+        "Pos From X"
+    ],
+    "inspMotionPosFromY": [
+        "motion",
+        "Pos From Y"
+    ],
+    "inspMotionPosToX": [
+        "motion",
+        "Pos To X"
+    ],
+    "inspMotionPosToY": [
+        "motion",
+        "Pos To Y"
+    ],
+    "inspMotionPosOutFromX": [
+        "motion",
+        "Pos Out From X"
+    ],
+    "inspMotionPosOutFromY": [
+        "motion",
+        "Pos Out From Y"
+    ],
+    "inspMotionPosOutToX": [
+        "motion",
+        "Pos Out To X"
+    ],
+    "inspMotionPosOutToY": [
+        "motion",
+        "Pos Out To Y"
+    ],
+    "inspMotionScaleFrom": [
+        "motion",
+        "Scale From"
+    ],
+    "inspMotionScaleTo": [
+        "motion",
+        "Scale To"
+    ],
+    "inspMotionScaleOutFrom": [
+        "motion",
+        "Scale Out From"
+    ],
+    "inspMotionScaleOutTo": [
+        "motion",
+        "Scale Out To"
+    ],
+    "inspMotionRotFrom": [
+        "motion",
+        "Rot From"
+    ],
+    "inspMotionRotTo": [
+        "motion",
+        "Rot To"
+    ],
+    "inspMotionRotOutFrom": [
+        "motion",
+        "Rot Out From"
+    ],
+    "inspMotionRotOutTo": [
+        "motion",
+        "Rot Out To"
+    ],
+    "inspMotionOpacityFrom": [
+        "motion",
+        "Opacity From"
+    ],
+    "inspMotionOpacityTo": [
+        "motion",
+        "Opacity To"
+    ],
+    "inspMotionOpacityOutFrom": [
+        "motion",
+        "Opacity Out From"
+    ],
+    "inspMotionOpacityOutTo": [
+        "motion",
+        "Opacity Out To"
+    ],
+    "inspMotionEasingStrength": [
+        "motion",
+        "Motion Easing Strength"
+    ],
+    "inspSpringStiffness": [
+        "motion",
+        "Spring Stiffness"
+    ],
+    "inspSpringDamping": [
+        "motion",
+        "Spring Damping"
+    ],
+    "inspSpringMass": [
+        "motion",
+        "Spring Mass"
+    ],
+    "inspSpringVelocityBoost": [
+        "motion",
+        "Spring Velocity Boost"
+    ],
+    "motionInStart": [
+        "motion",
+        "Motion In Start"
+    ],
+    "motionInEnd": [
+        "motion",
+        "Motion In End"
+    ],
+    "motionOutStart": [
+        "motion",
+        "Motion Out Start"
+    ],
+    "motionOutEnd": [
+        "motion",
+        "Motion Out End"
     ],
     "motionPosFromX": [
         "motion",
@@ -926,19 +1058,19 @@
         "motion",
         "Motion Easing Strength"
     ],
-    "motionStiffness": [
+    "motionSpringStiffness": [
         "motion",
         "Spring Stiffness"
     ],
-    "motionDamping": [
+    "motionSpringDamping": [
         "motion",
         "Spring Damping"
     ],
-    "motionMass": [
+    "motionSpringMass": [
         "motion",
         "Spring Mass"
     ],
-    "motionVelocity": [
+    "motionSpringVelocityBoost": [
         "motion",
         "Spring Velocity Boost"
     ]

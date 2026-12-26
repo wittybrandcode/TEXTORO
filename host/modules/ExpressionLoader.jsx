@@ -674,7 +674,7 @@ function _getEmbeddedExpression(category, name) {
 '    else if (before == 1) 0;\n' +
 '    else {\n' +
 '        var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }\n' +
-'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
+'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0 && mc.length > 12) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
 '        Math.max(0, (len - curLen) / len) * 100;\n' +
 '    }\n' +
 '}';
@@ -695,7 +695,7 @@ function _getEmbeddedExpression(category, name) {
 '    if (len <= 0) 0;\n' +
 '    else if (before == 1) {\n' +
 '        var curLen = 1; var ct = 0; try { ct = Math.round(effect("Cursor Type")(1).value); } catch(eCt) { ct = 0; }\n' +
-'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
+'        if (ct == -1) { try { var pm = thisLayer.marker; if (pm && pm.numKeys > 0) { for (var mi = 1; mi <= pm.numKeys; mi++) { var mc = pm.key(mi).comment; if (mc && mc.indexOf("CURSOR_CHAR:") == 0 && mc.length > 12) { curLen = Math.max(1, _aeCharCount(mc.substring(12))); break; } } } } catch(eC) {} }\n' +
 '        Math.min(100, (curLen / len) * 100);\n' +
 '    } else 100;\n' +
 '}';
@@ -713,6 +713,7 @@ function _getEmbeddedExpression(category, name) {
 'var blinkInHold = 1; try { blinkInHold = effect("Blink In Hold")(1).value; } catch(e) { blinkInHold = 1; }\n' +
 'var auto = 1; try { auto = effect("TW Auto")(1).value; } catch(e) { auto = 1; }\n' +
 'var twProg = 0; try { twProg = effect("TW Progress")(1).value; } catch(e) { twProg = 0; }\n' +
+'var isRev = 0; try { isRev = effect("TW Reverse")(1).value; } catch(e) { isRev = 0; }\n' +
 'var inStart = 0, inEnd = 0, outStart = 0, outEnd = 0, blinkStart = 0, blinkEnd = 0;\n' +
 'var hasInStart = false, hasInEnd = false, hasOutStart = false, hasOutEnd = false, hasBlinkStart = false, hasBlinkEnd = false;\n' +
 'var m = thisLayer.marker;\n' +
@@ -732,15 +733,23 @@ function _getEmbeddedExpression(category, name) {
 '    var currentTime = time - inPoint;\n' +
 '    var effInStart = hasInStart ? inStart : 0;\n' +
 '    var shouldBlink = false;\n' +
-'    if (auto == 0) { if ((twProg > 0 && twProg < 100) || blinkInHold == 1) shouldBlink = true; }\n' +
+'    if (auto == 0) { if ((twProg > 0 && twProg < 100) || (blinkInHold == 1 && ((isRev == 0 && twProg >= 100) || (isRev == 1 && twProg <= 0)))) shouldBlink = true; }\n' +
 '    else {\n' +
 '        var effInEnd = (hasInEnd && inEnd > effInStart) ? inEnd : (effInStart + 2);\n' +
+'        var effOutEnd = hasOutStart ? ((hasOutEnd && outEnd > outStart) ? outEnd : (outStart + 2)) : -1;\n' +
+'        var inHoldPhase = (isRev == 0) ? (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart)) : (currentTime < effInStart || (hasOutStart && currentTime >= effOutEnd));\n' +
+'        var inEmptyPhase = (isRev == 1) && (currentTime >= effInEnd && (!hasOutStart || currentTime < outStart));\n' +
 '        if (currentTime >= effInStart && currentTime < effInEnd) shouldBlink = true;\n' +
-'        if (hasOutStart) { var effOutEnd = (hasOutEnd && outEnd > outStart) ? outEnd : (outStart + 2); if (currentTime >= outStart && currentTime < effOutEnd) shouldBlink = true; }\n' +
-'        if (blinkInHold == 1) {\n' +
-'            if (hasBlinkStart && hasBlinkEnd) { if (currentTime >= blinkStart && currentTime < blinkEnd) shouldBlink = true; }\n' +
-'            else { var holdEnd = hasOutStart ? outStart : Infinity; if (currentTime >= effInEnd && currentTime < holdEnd) shouldBlink = true; }\n' +
-'        }\n' +
+'        if (hasOutStart && currentTime >= outStart && currentTime < effOutEnd) shouldBlink = true;\n' +
+'        var hasAnyBlinkMk = (hasBlinkStart || hasBlinkEnd);\n' +
+'        var withinBlinkBounds = (!hasBlinkStart || currentTime >= blinkStart) && (!hasBlinkEnd || currentTime < blinkEnd);\n' +
+'        if (hasAnyBlinkMk) {\n' +
+'            if (withinBlinkBounds) {\n' +
+'                if (inEmptyPhase) shouldBlink = false;\n' +
+'                else if (inHoldPhase) { if (blinkInHold == 1) shouldBlink = true; }\n' +
+'                else if (isRev == 0 && ((currentTime < effInStart && hasBlinkStart && currentTime >= blinkStart) || (hasOutStart && currentTime >= effOutEnd && hasBlinkEnd && currentTime < blinkEnd))) shouldBlink = true;\n' +
+'            }\n' +
+'        } else if (blinkInHold == 1 && inHoldPhase) shouldBlink = true;\n' +
 '    }\n' +
 '    if (!shouldBlink) 0;\n' +
 '    else { var halfPeriod = 0.5 / blinkSpeed; var phaseIdx = Math.floor(Math.max(0, currentTime) / halfPeriod); (phaseIdx % 2 == 0) ? 100 : 0; }\n' +
