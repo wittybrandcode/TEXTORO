@@ -1678,27 +1678,27 @@ function _extractBoxValues(layer, comp) {
     var isLocked = _bBool("Lock Box Size", false);
     
     var values = {
-        paddingLeft: _bNum("Padding Left", 40),
-        paddingRight: _bNum("Padding Right", 40),
+        paddingLeft: _bNum("Padding Left", 45),
+        paddingRight: _bNum("Padding Right", 45),
         paddingTop: _bNum("Padding Top", 20),
         paddingBottom: _bNum("Padding Bottom", 20),
         use4Corners: use4Corners,
-        cornerFullRound: _bBool("Corner Full Round", false),
-        strokeWidth: _bNum("Stroke Width", 2),
-        strokeOpacity: _bNum("Stroke Opacity", 100),
+        cornerFullRound: _bBool("Corner Full Round", true),
+        strokeWidth: _bNum("Stroke Width", 0),
+        strokeOpacity: _bNum("Stroke Opacity", 0),
         strokeColor: _bCol("Stroke Color", [1, 1, 1]),
         strokeTop: _bBool("Stroke Top", true),
         strokeRight: _bBool("Stroke Right", true),
         strokeBottom: _bBool("Stroke Bottom", true),
         strokeLeft: _bBool("Stroke Left", true),
         strokeAlign: Math.round(_bNum("Stroke Align", 0)),
-        strokeCap: Math.round(_bNum("Stroke Cap", 1)),
-        strokeJoin: Math.round(_bNum("Stroke Join", 1)),
+        strokeCap: Math.round(_bNum("Stroke Cap", 2)),
+        strokeJoin: Math.round(_bNum("Stroke Join", 2)),
         strokeDash: _bNum("Stroke Dash", 0),
         strokeGap: _bNum("Stroke Gap", 0),
         boxOpacity: _bNum("Box Opacity", 100),
         fillOpacity: _bNum("Fill Opacity", 100),
-        fillColor: _bCol("Fill Color", [0.2, 0.4, 0.9]),
+        fillColor: _bCol("Fill Color", [0.0627, 0.7255, 0.5059]),
         trimStart: _bNum("Trim Start", 0),
         trimEnd: _bNum("Trim End", 100),
         trimOffset: _bNum("Trim Offset", 0),
@@ -2310,11 +2310,15 @@ function applyPreset(optsJSON) {
             var presetNewColor = "#ffffff";
             if (category === "type" && pv.applyTextColor === true && pv.textColor) presetNewColor = pv.textColor;
             else if (pv.type && pv.type.applyTextColor === true && pv.type.textColor) presetNewColor = pv.type.textColor;
+            var presetNewFs = (CONFIG && CONFIG.DEFAULTS && CONFIG.DEFAULTS.FONT_SIZE > 0) ? CONFIG.DEFAULTS.FONT_SIZE : 64;
+            if (category === "type" && pv.fontSize > 0) presetNewFs = Number(pv.fontSize);
+            else if (pv.type && pv.type.fontSize > 0) presetNewFs = Number(pv.type.fontSize);
             if (typeof enforceTextDocumentProperties === "function") {
                 enforceTextDocumentProperties(newLayer, {
                     isNewLayer: true,
                     direction: isRTL ? "rtl" : "ltr",
                     enforceJustification: true,
+                    fontSize: presetNewFs,
                     applyTextColor: true,
                     textColor: presetNewColor
                 });

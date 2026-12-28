@@ -1,0 +1,93 @@
+{
+  "name": "News Bar Emerald",
+  "id": "news-bar-emerald",
+  "category": "compound",
+  "description": "Broadcast white bar with emerald bottom rule and word-by-word emerald text",
+  "builtin": true,
+  "faIcon": "ph-bold ph-broadcast",
+  "values": {
+    "type": {
+      "twProgress": 0,
+      "twAuto": true,
+      "twReverse": false,
+      "wordMode": true,
+      "randomSpeed": 0,
+      "showCursor": false,
+      "cursorBefore": false,
+      "cursorType": 0,
+      "customCursor": "",
+      "cursorColor": [
+        1,
+        1,
+        1
+      ],
+      "cursorSpacing": 1,
+      "blinkSpeed": 2,
+      "blinkInHold": true,
+      "boxRTL": false,
+      "liveText": true,
+      "typeBlur": 0,
+      "blurOut": true,
+      "easingType": 1,
+      "easingStrength": 100,
+      "inStart": 0.5,
+      "inEnd": 2,
+      "outStart": 5,
+      "outEnd": 6,
+      "noOut": false,
+      "blinkStart": 0.1,
+      "blinkEnd": 8,
+      "applyTextColor": true,
+      "textColor": [
+        0.0627,
+        0.7255,
+        0.5059
+      ],
+      "applyTypography": false
+    },
+    "box": {
+      "paddingLeft": 34,
+      "paddingRight": 34,
+      "paddingTop": 16,
+      "paddingBottom": 18,
+      "use4Corners": false,
+      "cornerFullRound": false,
+      "cornerRadius": 0,
+      "cornerTL": 0,
+      "cornerTR": 0,
+      "cornerBR": 0,
+      "cornerBL": 0,
+      "strokeWidth": 6,
+      "strokeOpacity": 100,
+      "strokeColor": [
+        0.0627,
+        0.7255,
+        0.5059
+      ],
+      "strokeTop": false,
+      "strokeRight": false,
+      "strokeBottom": true,
+      "strokeLeft": false,
+      "strokeAlign": 1,
+      "strokeCap": 1,
+      "strokeJoin": 1,
+      "strokeDash": 0,
+      "strokeGap": 0,
+      "boxOpacity": 100,
+      "fillOpacity": 100,
+      "fillColor": [
+        1,
+        1,
+        1
+      ],
+      "trimStart": 0,
+      "trimEnd": 100,
+      "trimOffset": 0,
+      "pathOffset": 0,
+      "lockBoxSize": false,
+      "parentToText": true,
+      "autoResize": true,
+      "hideWhenEmpty": true
+    }
+  }
+}

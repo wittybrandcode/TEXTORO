@@ -118,13 +118,13 @@
     },
     "Font Size": {
       "type": "slider",
-      "default": 0,
+      "default": 64,
       "min": 0,
       "max": 2000,
       "unit": "pixels",
       "group": "mode",
-      "description": "حجم الخط (0 = افتراضي الطبقة، قابل للتمرير في الموغرت)",
-      "descriptionEn": "Font size override (0 = inherit layer size, MOGRT-ready)",
+      "description": "حجم الخط (64px افتراضي، 0 = افتراضي الطبقة، قابل للتمرير في الموغرت)",
+      "descriptionEn": "Font size override (64px studio default, 0 = inherit layer size, MOGRT-ready)",
       "expressionRef": "effect(\"Font Size\")(\"Slider\")",
       "usedInExpressions": ["typewriter/sourceText"]
     },

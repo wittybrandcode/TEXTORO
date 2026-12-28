@@ -324,26 +324,6 @@ TEXTORO.UI.CollapsibleSection = (function() {
                 });
             }
         });
-
-        // Settings Tab Sections
-        var settingsSections = [
-            { id: 'settings-presets', defaultCollapsed: false },
-            { id: 'settings-about', defaultCollapsed: false },
-            { id: 'settings-maint', defaultCollapsed: false }
-        ];
-        
-        settingsSections.forEach(function(s) {
-            var header = document.getElementById(s.id + '-header');
-            var content = document.getElementById(s.id + '-content');
-            if (header && content) {
-                init({
-                    id: s.id,
-                    header: header,
-                    content: content,
-                    defaultCollapsed: s.defaultCollapsed
-                });
-            }
-        });
         
         // Inspector Tab Sections
         var inspectorSections = [

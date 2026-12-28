@@ -1,0 +1,47 @@
+{
+  "name": "Kinetic Blur",
+  "id": "kinetic-blur",
+  "category": "type",
+  "description": "Cinematic directional Type Blur reveal with smooth Blur Out settle",
+  "builtin": true,
+  "faIcon": "ph-bold ph-drop",
+  "values": {
+    "twProgress": 0,
+    "twAuto": true,
+    "twReverse": false,
+    "wordMode": false,
+    "randomSpeed": 0,
+    "showCursor": false,
+    "cursorBefore": false,
+    "cursorType": 0,
+    "customCursor": "",
+    "cursorColor": [
+      1,
+      1,
+      1
+    ],
+    "cursorSpacing": 1,
+    "blinkSpeed": 2,
+    "blinkInHold": true,
+    "boxRTL": false,
+    "liveText": true,
+    "typeBlur": 35,
+    "blurOut": true,
+    "easingType": 1,
+    "easingStrength": 100,
+    "inStart": 0.4,
+    "inEnd": 2,
+    "outStart": 5,
+    "outEnd": 6.2,
+    "noOut": false,
+    "blinkStart": 0,
+    "blinkEnd": 7,
+    "applyTextColor": false,
+    "textColor": [
+      1,
+      1,
+      1
+    ],
+    "applyTypography": false
+  }
+}

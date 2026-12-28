@@ -344,15 +344,37 @@ if (previewStyleMatch) {
     );
 }
 
-// Verify type presets protect user textColor (applyTextColor: false) while full templates opt in (applyTextColor: true)
-for (const rel of ['config/presets/type/classic.json']) {
+// Verify type presets protect user textColor (applyTextColor: false) while all compound & templates opt in (applyTextColor: true) with strict Emerald/White palette
+function _isBrandColor(rgb) {
+    if (!Array.isArray(rgb) || rgb.length < 3) return false;
+    const isWhite = Math.abs(rgb[0] - 1) < 0.01 && Math.abs(rgb[1] - 1) < 0.01 && Math.abs(rgb[2] - 1) < 0.01;
+    const isEmerald = Math.abs(rgb[0] - 0.0627) < 0.01 && Math.abs(rgb[1] - 0.7255) < 0.01 && Math.abs(rgb[2] - 0.5059) < 0.01;
+    return isWhite || isEmerald;
+}
+for (const file of fs.readdirSync(path.join(ROOT, 'config', 'presets', 'type')).filter(f => f.endsWith('.json'))) {
+    const rel = 'config/presets/type/' + file;
     const data = readJson(rel);
     assert(data.values && data.values.applyTextColor === false, rel + ' protects user text color with applyTextColor: false');
 }
-for (const rel of ['config/presets/templates/complete-dark.json', 'config/presets/templates/slide-up-blue.json']) {
+for (const dir of ['compound', 'templates']) {
+    const files = fs.readdirSync(path.join(ROOT, 'config', 'presets', dir)).filter(f => f.endsWith('.json'));
+    assert(files.length >= 8, `config/presets/${dir}/ has enriched >= 8 presets (found ${files.length})`);
+    for (const file of files) {
+        const rel = `config/presets/${dir}/${file}`;
+        const data = readJson(rel);
+        const tVals = data.values && data.values.type;
+        const bVals = data.values && data.values.box;
+        assert(tVals && Array.isArray(tVals.textColor) && tVals.applyTextColor === true && _isBrandColor(tVals.textColor),
+            rel + ' opts in with applyTextColor: true & TEXTORO Emerald/White textColor');
+        assert(bVals && _isBrandColor(bVals.fillColor) && _isBrandColor(bVals.strokeColor),
+            rel + ' uses strict TEXTORO Emerald/White box palette');
+    }
+}
+for (const file of fs.readdirSync(path.join(ROOT, 'config', 'presets', 'box')).filter(f => f.endsWith('.json'))) {
+    const rel = 'config/presets/box/' + file;
     const data = readJson(rel);
-    const vals = data.values && data.values.type;
-    assert(vals && Array.isArray(vals.textColor) && vals.applyTextColor === true, rel + ' explicitly opts in with applyTextColor: true');
+    assert(data.values && _isBrandColor(data.values.fillColor) && _isBrandColor(data.values.strokeColor),
+        rel + ' uses strict TEXTORO Emerald/White box palette');
 }
 
 // 5. Systematic TextDocument Property Enforcement (ParagraphDirection, ComposerEngine, Justification, FillColor, Smoothness=0)

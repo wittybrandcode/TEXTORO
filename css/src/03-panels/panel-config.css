@@ -1,55 +1,57 @@
 /* ============================================================
-   TEXTORO PANEL: CONFIG / SETTINGS (System Tuning Layout)
+   TEXTORO PANEL: CONFIG / SETTINGS (Minimal Studio Layout)
    ============================================================ */
 
 #panel-settings .studio-card {
-    gap: 4px !important;
+    gap: 6px !important;
 }
 
-.settings-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.settings-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 28px;
-    padding: 0 4px;
-}
-
-.settings-label {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #c9c9d4;
-}
-
-.settings-desc {
-    font-size: 9.5px;
-    color: #68687a;
-    line-height: 1.4;
-    padding: 0 4px;
-}
-
-.p-val {
-    display: flex !important;
+#panel-settings .square-icon-btn {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
     align-items: center !important;
-    color: #e2e8f0 !important;
-    font-size: 10.5px !important;
-    font-weight: 600 !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
 }
 
-/* About TEXTORO Studio Card */
-.about-brand-head {
+/* Compact 3-Column Maintenance Bar */
+.settings-tools-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+}
+
+.settings-tool-btn {
+    height: 28px !important;
+    padding: 0 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+}
+
+.settings-tool-btn i {
+    font-size: 13px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Compact Brand & GitHub Footer */
+.about-footer-bar {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
-    padding: 4px 2px 6px 2px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    padding: 8px 10px !important;
+    background: var(--bg-card, #16161f) !important;
+    border: 1px solid var(--border-medium, rgba(255, 255, 255, 0.08)) !important;
+    box-sizing: border-box !important;
 }
 
 .about-brand-title {
@@ -59,103 +61,63 @@
 }
 
 .about-brand-name {
-    font-size: 13px !important;
+    font-size: 11px !important;
     font-weight: 800 !important;
-    letter-spacing: 1px !important;
+    letter-spacing: 0.9px !important;
     color: #ffffff !important;
 }
 
 .about-ver-pill {
     display: inline-flex !important;
     align-items: center !important;
-    padding: 1px 6px !important;
-    font-size: 9.5px !important;
+    padding: 1px 5px !important;
+    font-size: 9px !important;
     font-weight: 700 !important;
     color: #10b981 !important;
     background: rgba(16, 185, 129, 0.14) !important;
     border: 1px solid rgba(16, 185, 129, 0.35) !important;
 }
 
-.about-build-pill {
-    font-size: 9.5px !important;
-    font-weight: 600 !important;
-    color: #94a3b8 !important;
-    letter-spacing: 0.3px !important;
-}
-
-.about-desc {
-    margin: 6px 0 2px 0 !important;
-    font-size: 10.5px !important;
-    line-height: 1.45 !important;
-    color: #94a3b8 !important;
-}
-
-.about-meta-val {
-    flex: 1 !important;
-    justify-content: center !important;
-    font-size: 10.5px !important;
-    color: #cbd5e1 !important;
-}
-
-.about-github-btn {
-    width: 100% !important;
-    height: 30px !important;
-    padding: 0 10px !important;
-    display: flex !important;
+.about-github-pill {
+    height: 24px !important;
+    padding: 0 8px !important;
+    display: inline-flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
+    gap: 5px !important;
     background: #14141c !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 0 !important;
     color: #e2e8f0 !important;
-    font-size: 10.5px !important;
+    font-size: 10px !important;
     font-weight: 600 !important;
     cursor: pointer !important;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
-    box-sizing: border-box !important;
 }
 
-.about-github-btn:hover {
+.about-github-pill:hover {
     background: #192420 !important;
     border-color: #10b981 !important;
     color: #ffffff !important;
 }
 
-.about-github-left {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 7px !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-}
-
-.about-github-left i {
-    font-size: var(--icon-lg, 17px) !important;
+.about-github-pill i:first-child {
+    font-size: 13px !important;
     color: #10b981 !important;
-    flex-shrink: 0 !important;
 }
 
-.about-github-btn > i {
-    font-size: var(--icon-md, 15.5px) !important;
-    flex-shrink: 0 !important;
+.about-github-pill i:last-child {
+    font-size: 11px !important;
+    opacity: 0.75 !important;
 }
 
-/* Path Status Indicators */
+/* Path Status Indicators (only shown on warning/error) */
 .path-status {
     font-size: 9.5px !important;
     color: #f59e0b !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    padding: 4px 0 !important;
-}
-
-.path-status i {
-    font-size: var(--icon-sm, 14.5px) !important;
-    flex-shrink: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 2px 0 2px;
 }
 
 .path-status.valid {
@@ -165,4 +127,3 @@
 .path-status.invalid {
     color: #ef4444 !important;
 }
-

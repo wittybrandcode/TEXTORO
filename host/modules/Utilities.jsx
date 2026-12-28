@@ -751,6 +751,10 @@ function enforceTextDocumentProperties(textLayer, opts) {
             if (opts.preserveStroke !== true) {
                 try { d.applyStroke = false; didChange = true; } catch(_eAS) {}
             }
+            var defaultNewFs = (opts.fontSize !== undefined && opts.fontSize !== null && Number(opts.fontSize) > 0)
+                ? Number(opts.fontSize)
+                : ((typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEFAULTS && CONFIG.DEFAULTS.FONT_SIZE > 0) ? CONFIG.DEFAULTS.FONT_SIZE : 64);
+            try { d.fontSize = defaultNewFs; didChange = true; } catch(_eDFS) {}
             try { d.fauxBold = false; } catch(_eFB) {}
             try { d.fauxItalic = false; } catch(_eFI) {}
             try { d.allCaps = false; } catch(_eAC) {}

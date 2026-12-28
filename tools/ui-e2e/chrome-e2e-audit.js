@@ -354,6 +354,13 @@ async function main() {
 
     // 3. Box Opacity Collapsible Section
     const boxCollapseCheck = await cdp.eval(`(() => {
+      var initFontSize = document.getElementById('numFontSize') ? document.getElementById('numFontSize').value : null;
+      var initTextColor = document.getElementById('colorText') ? document.getElementById('colorText').value.toLowerCase() : null;
+      var initFillColor = document.getElementById('colorFill') ? document.getElementById('colorFill').value.toLowerCase() : null;
+      var initFullRound = document.getElementById('chkCornerFullRound') ? document.getElementById('chkCornerFullRound').checked : false;
+      var initStrokeW = document.getElementById('numStrokeW') ? document.getElementById('numStrokeW').value : null;
+      var initPadL = document.getElementById('numPadL') ? document.getElementById('numPadL').value : null;
+
       document.querySelector('.studio-tab-btn[data-tab="box"]').click();
       var hdr = document.getElementById('box-opacity-header');
       var cnt = document.getElementById('box-opacity-content');
@@ -583,6 +590,13 @@ async function main() {
         return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       }
 
+      var initFontSize = document.getElementById('numFontSize') ? document.getElementById('numFontSize').value : null;
+      var initTextColor = document.getElementById('colorText') ? document.getElementById('colorText').value.toLowerCase() : null;
+      var initFillColor = document.getElementById('colorFill') ? document.getElementById('colorFill').value.toLowerCase() : null;
+      var initFullRound = document.getElementById('chkCornerFullRound') ? document.getElementById('chkCornerFullRound').checked : false;
+      var initStrokeW = document.getElementById('numStrokeW') ? document.getElementById('numStrokeW').value : null;
+      var initPadL = document.getElementById('numPadL') ? document.getElementById('numPadL').value : null;
+
       document.querySelector('.studio-tab-btn[data-tab="box"]').click();
       await new Promise(r => setTimeout(r, 60));
 
@@ -618,6 +632,7 @@ async function main() {
       var fullOffAfterChip = !chkFull.checked && numCorner.value === '8' && unitTag.textContent.trim() === 'px';
 
       return {
+        initFontSize, initTextColor, initFillColor, initFullRound, initStrokeW, initPadL,
         val30, chip30Active, fullOn, unitAuto, pillBtnContrast,
         cornerFullRoundPayload: valsWithPill.cornerFullRound,
         chipCount: chipRects.length,
@@ -628,6 +643,8 @@ async function main() {
       };
     })()`);
 
+    assert(pillUiCheck.initFontSize === '64' && pillUiCheck.initTextColor === '#ffffff' && pillUiCheck.initFillColor === '#10b981' && pillUiCheck.initFullRound === true && pillUiCheck.initStrokeW === '0' && pillUiCheck.initPadL === '45',
+      `Studio Defaults UI: White 64px text + Emerald (#10b981) Auto-Pill Box (pad=45, stroke=0) active on fresh load`);
     assert(pillUiCheck.val30 === '30' && pillUiCheck.chip30Active,
       `Smart Pill UI: Quick chip "30" sets #numCorner=30 & highlights active chip`);
     assert(pillUiCheck.fullOn && pillUiCheck.unitAuto === 'AUTO' && pillUiCheck.cornerFullRoundPayload === true && pillUiCheck.pillBtnContrast >= 7.0,
@@ -668,7 +685,14 @@ async function main() {
       var bindKeys = Object.keys((TEXTORO.Contracts && TEXTORO.Contracts.INPUT_BINDINGS) || {});
       var allBindInDom = bindKeys.every(function(id) { return !!document.getElementById(id); });
 
-      // UI-01: subBoxToggleStroke restores strokeOpacity=100 & strokeWidth>0 from Solid Dark (0px, 0%)
+      // UI-01: subBoxToggleStroke restores strokeOpacity=100 & strokeWidth>0 from clean default Pill (0px, 0%)
+      var initFontSize = document.getElementById('numFontSize') ? document.getElementById('numFontSize').value : null;
+      var initTextColor = document.getElementById('colorText') ? document.getElementById('colorText').value.toLowerCase() : null;
+      var initFillColor = document.getElementById('colorFill') ? document.getElementById('colorFill').value.toLowerCase() : null;
+      var initFullRound = document.getElementById('chkCornerFullRound') ? document.getElementById('chkCornerFullRound').checked : false;
+      var initStrokeW = document.getElementById('numStrokeW') ? document.getElementById('numStrokeW').value : null;
+      var initPadL = document.getElementById('numPadL') ? document.getElementById('numPadL').value : null;
+
       document.querySelector('.studio-tab-btn[data-tab="box"]').click();
       await new Promise(r => setTimeout(r, 40));
       var swEl = document.getElementById('numStrokeW');
@@ -724,7 +748,7 @@ async function main() {
     assert(zdUiCheck.bindCount >= 100 && zdUiCheck.allBindInDom && zdUiCheck.padLMax === '200' && zdUiCheck.stiffMax === '800',
       `SSOT-01 UI: All ${zdUiCheck.bindCount} ControllerContracts bindings exist in DOM & apply bounds (#numPadL.max=${zdUiCheck.padLMax}, #motionSpringStiffness.max=${zdUiCheck.stiffMax})`);
     assert(zdUiCheck.offBefore && zdUiCheck.restoredW > 0 && zdUiCheck.restoredOp === 100 && zdUiCheck.onAfter,
-      `UI-01 SubBar: #subBoxToggleStroke restores width (${zdUiCheck.restoredW}px) & opacity (${zdUiCheck.restoredOp}%) from Solid Dark (0px/0%)`);
+      `UI-01 SubBar: #subBoxToggleStroke restores width (${zdUiCheck.restoredW}px) & opacity (${zdUiCheck.restoredOp}%) from default 0px/0%`);
     assert(zdUiCheck.openAfterArrow && zdUiCheck.unchangedBeforeEnter && zdUiCheck.changedAfterEnter,
       'A11Y-01 CustomSelect: ArrowDown navigates highlight while staying open, committing only on Enter');
     assert(zdUiCheck.tabsAriaOk,

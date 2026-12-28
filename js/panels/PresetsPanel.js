@@ -1332,6 +1332,16 @@ TEXTORO.Panels.Presets = (function() {
         var coreElement = textContainer;
         var onBoxStep = null;
         if (boxVals) {
+            if (!typeVals && boxVals.fillColor) {
+                var boxFillOp = (boxVals.fillOpacity != null) ? Number(boxVals.fillOpacity) : 100;
+                if (boxFillOp >= 40) {
+                    var boxFillRgb = parsePresetColor(boxVals.fillColor, 16, 185, 129);
+                    var boxLum = (0.299 * boxFillRgb[0] + 0.587 * boxFillRgb[1] + 0.114 * boxFillRgb[2]) / 255;
+                    if (boxLum > 0.65) {
+                        textEl.style.setProperty('color', '#10b981', 'important');
+                    }
+                }
+            }
             var boxEl = document.createElement('div');
             boxEl.className = 'preview-box-shape';
             var contentWrap = document.createElement('div');

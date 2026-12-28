@@ -1,0 +1,52 @@
+{
+  "name": "News Side Accent",
+  "id": "news-side-accent",
+  "category": "box",
+  "description": "Broadcast white lower-third bar with bold left emerald accent stripe",
+  "builtin": true,
+  "faIcon": "ph-bold ph-broadcast",
+  "values": {
+    "paddingLeft": 36,
+    "paddingRight": 32,
+    "paddingTop": 18,
+    "paddingBottom": 18,
+    "use4Corners": false,
+    "cornerFullRound": false,
+    "cornerRadius": 0,
+    "cornerTL": 0,
+    "cornerTR": 0,
+    "cornerBR": 0,
+    "cornerBL": 0,
+    "strokeWidth": 8,
+    "strokeOpacity": 100,
+    "strokeColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "strokeTop": false,
+    "strokeRight": false,
+    "strokeBottom": false,
+    "strokeLeft": true,
+    "strokeAlign": 1,
+    "strokeCap": 1,
+    "strokeJoin": 1,
+    "strokeDash": 0,
+    "strokeGap": 0,
+    "boxOpacity": 100,
+    "fillOpacity": 100,
+    "fillColor": [
+      1,
+      1,
+      1
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}

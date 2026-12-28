@@ -1,0 +1,52 @@
+{
+  "name": "Chat Bubble 4-Corners",
+  "id": "chat-bubble-emerald",
+  "category": "box",
+  "description": "Asymmetric 4-corner emerald speech bubble (28/28/28/4px)",
+  "builtin": true,
+  "faIcon": "ph-bold ph-rectangle",
+  "values": {
+    "paddingLeft": 36,
+    "paddingRight": 36,
+    "paddingTop": 18,
+    "paddingBottom": 18,
+    "use4Corners": true,
+    "cornerFullRound": false,
+    "cornerRadius": 28,
+    "cornerTL": 28,
+    "cornerTR": 28,
+    "cornerBR": 28,
+    "cornerBL": 4,
+    "strokeWidth": 0,
+    "strokeOpacity": 0,
+    "strokeColor": [
+      1,
+      1,
+      1
+    ],
+    "strokeTop": true,
+    "strokeRight": true,
+    "strokeBottom": true,
+    "strokeLeft": true,
+    "strokeAlign": 0,
+    "strokeCap": 2,
+    "strokeJoin": 2,
+    "strokeDash": 0,
+    "strokeGap": 0,
+    "boxOpacity": 100,
+    "fillOpacity": 100,
+    "fillColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}

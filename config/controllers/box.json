@@ -49,7 +49,7 @@
   "controllers": {
     "Padding Left": {
       "type": "slider",
-      "default": 40,
+      "default": 45,
       "min": 0,
       "max": 200,
       "unit": "pixels",
@@ -61,7 +61,7 @@
     },
     "Padding Right": {
       "type": "slider",
-      "default": 40,
+      "default": 45,
       "min": 0,
       "max": 200,
       "unit": "pixels",
@@ -97,7 +97,7 @@
     },
     "Corner Radius": {
       "type": "slider",
-      "default": 15,
+      "default": 16,
       "min": 0,
       "max": 500,
       "unit": "pixels",
@@ -110,7 +110,7 @@
     },
     "Corner Full Round": {
       "type": "checkbox",
-      "default": false,
+      "default": true,
       "group": "corner",
       "description": "تدوير ذكي كامل (نصف دائرة / كبسولة تلقائياً مهما تغير حجم النص أو الحشو)",
       "descriptionEn": "Smart full-pill rounding (auto semicircle regardless of text size or padding)",
@@ -119,7 +119,7 @@
     },
     "Corner TL": {
       "type": "slider",
-      "default": 15,
+      "default": 16,
       "min": 0,
       "max": 500,
       "unit": "pixels",
@@ -132,7 +132,7 @@
     },
     "Corner TR": {
       "type": "slider",
-      "default": 15,
+      "default": 16,
       "min": 0,
       "max": 500,
       "unit": "pixels",
@@ -145,7 +145,7 @@
     },
     "Corner BR": {
       "type": "slider",
-      "default": 15,
+      "default": 16,
       "min": 0,
       "max": 500,
       "unit": "pixels",
@@ -158,7 +158,7 @@
     },
     "Corner BL": {
       "type": "slider",
-      "default": 15,
+      "default": 16,
       "min": 0,
       "max": 500,
       "unit": "pixels",
@@ -171,7 +171,7 @@
     },
     "Stroke Width": {
       "type": "slider",
-      "default": 2,
+      "default": 0,
       "min": 0,
       "max": 50,
       "unit": "pixels",
@@ -183,7 +183,7 @@
     },
     "Stroke Opacity": {
       "type": "slider",
-      "default": 100,
+      "default": 0,
       "min": 0,
       "max": 100,
       "unit": "percent",
@@ -277,7 +277,7 @@
     },
     "Stroke Cap": {
       "type": "slider",
-      "default": 1,
+      "default": 2,
       "min": 1,
       "max": 3,
       "unit": "enum",
@@ -289,7 +289,7 @@
     },
     "Stroke Join": {
       "type": "slider",
-      "default": 1,
+      "default": 2,
       "min": 1,
       "max": 3,
       "unit": "enum",
@@ -325,11 +325,11 @@
     },
     "Fill Color": {
       "type": "color",
-      "default": [0.2, 0.4, 0.9],
-      "defaultHex": "#3366E6",
+      "default": [0.0627, 0.7255, 0.5059],
+      "defaultHex": "#10B981",
       "group": "fill",
-      "description": "لون التعبئة",
-      "descriptionEn": "Fill color",
+      "description": "لون التعبئة (أخضر TEXTORO القياسي)",
+      "descriptionEn": "Fill color (TEXTORO Signature Emerald)",
       "expressionRef": "parent.effect(\"Fill Color\")(\"Color\")",
       "usedInExpressions": ["box shape fill"]
     },

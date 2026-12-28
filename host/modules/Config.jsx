@@ -300,7 +300,8 @@ var CONFIG = {
         BLINK_MODE: 1,
         CURSOR_SPACING: 0,
         HIDE_DELAY: 0.5,
-        RANDOM_SPEED: 0
+        RANDOM_SPEED: 0,
+        FONT_SIZE: 64
     },
     
     TEXT: {
@@ -361,20 +362,21 @@ var BOX_CONFIG = {
     // ثوابت الرسم
     LABEL_BOX: 9,      // Purple label for box layers
     
-    // القيم الافتراضية - C-05: المصدر الوحيد للحقيقة (كانت متضاربة في 3 أماكن)
+    // القيم الافتراضية - C-05: المصدر الوحيد للحقيقة (TEXTORO Signature Emerald Pill)
     DEFAULTS: {
-        PADDING_H: 40,
+        PADDING_H: 45,
         PADDING_V: 20,
-        CORNER_RADIUS: 15,
-        STROKE_WIDTH: 2,
+        CORNER_RADIUS: 16,
+        STROKE_WIDTH: 0,
+        STROKE_OPACITY: 0,
         STROKE_ALIGN: 0,
-        STROKE_CAP: 1,
-        STROKE_JOIN: 1,
-        FILL_COLOR: [0.2, 0.4, 0.9],
+        STROKE_CAP: 2,
+        STROKE_JOIN: 2,
+        FILL_COLOR: [0.0627, 0.7255, 0.5059],
         STROKE_COLOR: [1, 1, 1],
         OPACITY: 100,
         BOX_OPACITY: 100,
-        CORNER_FULL_ROUND: false
+        CORNER_FULL_ROUND: true
     },
     
     // الحدود

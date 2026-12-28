@@ -704,18 +704,18 @@
         // ════════════════════════════════════════════════════════════════
         var allPRes = safeJSONParse(getAllPresets(JSON.stringify({ forceReload: true })), null);
         var allPCount = (allPRes && allPRes.success && allPRes.data && allPRes.data.presets) ? allPRes.data.presets.length : 0;
-        var allPHasValues = (allPCount >= 32);
+        var allPHasValues = (allPCount >= 56);
         if (allPHasValues) {
             for (var api = 0; api < allPCount; api++) {
                 if (!allPRes.data.presets[api].values) { allPHasValues = false; break; }
             }
         }
-        record(allPHasValues, "L3: getAllPresets(forceReload) returns all built-in presets with full values in 1 call", "count=" + allPCount);
+        record(allPHasValues, "L3: getAllPresets(forceReload) returns all 56+ built-in studio presets with full values in 1 call", "count=" + allPCount);
 
         for (var dsi3 = 1; dsi3 <= comp23976.numLayers; dsi3++) comp23976.layer(dsi3).selected = false;
         var arPresetRes = safeJSONParse(applyPreset(JSON.stringify({
             category: "compound",
-            fileName: "blue-rounded.json",
+            fileName: "emerald-pill-classic.json",
             preferredDirection: "rtl"
         })), null);
         var arLayer = getSelectedTextLayer(comp23976);
@@ -1379,6 +1379,49 @@
         } catch (_eAlt) {
             record(true, "L4: Alternate expression engine switch skipped/unsupported", String(_eAlt));
         }
+
+        // Studio Defaults & Emerald/White Inverse Template Real AE Check
+        var brandComp = app.project.items.addComp("TEXTORO_BRAND_DEFAULTS", 1920, 1080, 1.0, 10.0, 25);
+        brandComp.openInViewer();
+        var defTwRes = safeJSONParse(applyTypewriter(JSON.stringify({})), null);
+        var defLyr = getSelectedTextLayer(brandComp);
+        var defBxRes = defLyr ? safeJSONParse(createBox(JSON.stringify({})), null) : null;
+        var defBxLyr = defLyr ? _findAssociatedBoxLayer(defLyr, brandComp) : null;
+        var defDoc = defLyr ? readPreExpressionTextDoc(defLyr.property("ADBE Text Properties").property("ADBE Text Document"), 0) : null;
+        var defFx = defLyr ? defLyr.property("ADBE Effect Parade") : null;
+        var defFill = (defFx && defFx.property("Fill Color")) ? defFx.property("Fill Color").property(1).value : [0, 0, 0];
+        var defFullR = (defFx && defFx.property("Corner Full Round")) ? defFx.property("Corner Full Round").property(1).value : 0;
+        var defSw = (defFx && defFx.property("Stroke Width")) ? defFx.property("Stroke Width").property(1).value : -1;
+        var defPadL = (defFx && defFx.property("Padding Left")) ? defFx.property("Padding Left").property(1).value : -1;
+        var defFs = (defFx && defFx.property("Font Size")) ? defFx.property("Font Size").property(1).value : 0;
+        var defBrandOk = !!(
+            defTwRes && defTwRes.success && defBxRes && defBxRes.success && defDoc && defBxLyr &&
+            Math.abs(defDoc.fontSize - 64) < 0.5 && Math.abs(defFs - 64) < 0.5 &&
+            _colorNear(defDoc.fillColor, 1, 1, 1) &&
+            _colorNear(defFill, 0.0627, 0.7255, 0.5059) &&
+            defFullR === 1 && defSw === 0 && defPadL === 45
+        );
+        if (defLyr) scanExpressionErrors(defLyr, "StudioDefaultText");
+        if (defBxLyr) scanExpressionErrors(defBxLyr, "StudioDefaultBox");
+        record(defBrandOk, "L4: Studio Defaults enforce 64px White text + Emerald (#10B981) Auto-Pill Box (pad=45, stroke=0)",
+            "fs=" + defFs + " fill=" + String(defFill) + " pill=" + defFullR + " sw=" + defSw + " padL=" + defPadL);
+
+        // Apply White Inverse Full Template (studio-white-inverse.json)
+        for (var biDes = 1; biDes <= brandComp.numLayers; biDes++) brandComp.layer(biDes).selected = false;
+        var invRes = safeJSONParse(applyPreset(JSON.stringify({ category: "templates", fileName: "studio-white-inverse.json" })), null);
+        var invLyr = getSelectedTextLayer(brandComp);
+        var invBox = invLyr ? _findAssociatedBoxLayer(invLyr, brandComp) : null;
+        var invFx = invLyr ? invLyr.property("ADBE Effect Parade") : null;
+        var invTextCol = (invFx && invFx.property("Text Color")) ? invFx.property("Text Color").property(1).value : [0, 0, 0];
+        var invBoxFill = (invFx && invFx.property("Fill Color")) ? invFx.property("Fill Color").property(1).value : [0, 0, 0];
+        var invLink = (invFx && invFx.property("Pos Link Mode")) ? invFx.property("Pos Link Mode").property(1).value : -1;
+        var invOk = !!(invRes && invRes.success && invLyr && invBox &&
+            _colorNear(invTextCol, 0.0627, 0.7255, 0.5059) && _colorNear(invBoxFill, 1, 1, 1) && invLink === 2);
+        if (invLyr) scanExpressionErrors(invLyr, "StudioWhiteInverseText");
+        if (invBox) scanExpressionErrors(invBox, "StudioWhiteInverseBox");
+        record(invOk, "L4: Template studio-white-inverse applies White Pill + Emerald text + Continue Motion with 0 errors",
+            "txt=" + String(invTextCol) + " box=" + String(invBoxFill) + " link=" + invLink);
+        brandComp.remove();
 
         // ════════════════════════════════════════════════════════════════
         // 8. Layer 5 Performance Benchmark (10 paired layers x 20 frames)

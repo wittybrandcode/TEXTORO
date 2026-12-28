@@ -315,8 +315,7 @@ TEXTORO.UI.SubBar = (function() {
         } },
         { btnId: 'subMarkersExpandAll', sectionIds: ['markers-filter', 'markers-list', 'markers-ops'] },
         { btnId: 'subMotionExpandAll', sectionIds: ['motion-timing', 'motion-pos', 'motion-scale', 'motion-rot', 'motion-opacity', 'motion-easing', 'motion-presets'] },
-        { btnId: 'subMogrtExpandAll', sectionIds: ['mogrt-template', 'mogrt-controls', 'mogrt-regions', 'mogrt-preflight'] },
-        { btnId: 'subSettingsExpandAll', sectionIds: ['settings-presets', 'settings-about', 'settings-maint'] }
+        { btnId: 'subMogrtExpandAll', sectionIds: ['mogrt-template', 'mogrt-controls', 'mogrt-regions', 'mogrt-preflight'] }
     ];
 
     function getExpandTargetIds(cfg) {

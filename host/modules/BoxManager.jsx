@@ -471,7 +471,7 @@ function _createBox(textLayer, comp, opts) {
         "Padding Bottom": (opts.paddingBottom != null) ? opts.paddingBottom : BOX_CONFIG.DEFAULTS.PADDING_V,
         // Stroke
         "Stroke Width": (opts.strokeWidth != null) ? opts.strokeWidth : BOX_CONFIG.DEFAULTS.STROKE_WIDTH,
-        "Stroke Opacity": (opts.strokeOpacity != null) ? opts.strokeOpacity : BOX_CONFIG.DEFAULTS.OPACITY,
+        "Stroke Opacity": (opts.strokeOpacity != null) ? opts.strokeOpacity : ((BOX_CONFIG.DEFAULTS.STROKE_OPACITY !== undefined) ? BOX_CONFIG.DEFAULTS.STROKE_OPACITY : BOX_CONFIG.DEFAULTS.OPACITY),
         "Stroke Color": opts.strokeColor || BOX_CONFIG.DEFAULTS.STROKE_COLOR,
         "Stroke Top": (opts.strokeTop !== undefined && opts.strokeTop !== null) ? (opts.strokeTop !== false && opts.strokeTop !== 0) : true,
         "Stroke Right": (opts.strokeRight !== undefined && opts.strokeRight !== null) ? (opts.strokeRight !== false && opts.strokeRight !== 0) : true,
@@ -501,7 +501,9 @@ function _createBox(textLayer, comp, opts) {
     };
     
     // Corner - Smart Full Round (auto semicircle/pill) + depends on use4Corners
-    controllerValues["Corner Full Round"] = (opts.cornerFullRound === true || opts.cornerFullRound === 1);
+    controllerValues["Corner Full Round"] = (opts.cornerFullRound !== undefined && opts.cornerFullRound !== null)
+        ? (opts.cornerFullRound === true || opts.cornerFullRound === 1)
+        : (BOX_CONFIG.DEFAULTS.CORNER_FULL_ROUND === true);
     if (opts.use4Corners) {
         controllerValues["Corner TL"] = (opts.cornerTL !== null && opts.cornerTL !== undefined) ? opts.cornerTL : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;
         controllerValues["Corner TR"] = (opts.cornerTR !== null && opts.cornerTR !== undefined) ? opts.cornerTR : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;

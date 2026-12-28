@@ -69,9 +69,9 @@
             <button type="button" class="tb active square-icon-btn" id="btnLTR" title="Left to Right (English)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-left"></i></button>
             <button type="button" class="tb square-icon-btn" id="btnRTL" title="Right to Left (Arabic)" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;"><i class="ph-bold ph-text-align-right"></i></button>
         </div>
-        <div class="precision-input-box" style="flex:1;min-width:68px;max-width:98px;" title="Font Size (px) — 0 = Auto (MOGRT-ready)">
+        <div class="precision-input-box" style="flex:1;min-width:68px;max-width:98px;" title="Font Size (px) — 64px default, 0 = Auto (MOGRT-ready)">
             <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-            <input type="number" id="numFontSize" class="ni" value="0" step="2" min="0" max="2000" title="Font Size (px)">
+            <input type="number" id="numFontSize" class="ni" value="64" step="2" min="0" max="2000" title="Font Size (px)">
             <span class="unit-tag">px</span>
             <div class="stepper-actions">
                 <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -100,7 +100,7 @@
     <div class="metrics-grid-4">
         <div class="precision-input-box" title="IN Start Time (s)">
             <span class="p-label" title="IN Start Cue (s)"><i class="ph-bold ph-sign-in"></i><small>S</small></span>
-            <input type="number" id="numInStart" class="ni" value="2" step="0.1" min="0">
+            <input type="number" id="numInStart" class="ni" value="0.5" step="0.1" min="0">
             <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -109,7 +109,7 @@
 </div>
         <div class="precision-input-box" title="IN End Time (s)">
             <span class="p-label" title="IN End Cue (s)"><i class="ph-bold ph-sign-in"></i><small>E</small></span>
-            <input type="number" id="numInEnd" class="ni" value="3" step="0.1" min="0">
+            <input type="number" id="numInEnd" class="ni" value="2" step="0.1" min="0">
             <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -118,7 +118,7 @@
 </div>
         <div class="precision-input-box" title="OUT Start Time (s)">
             <span class="p-label" title="OUT Start Cue (s)"><i class="ph-bold ph-sign-out"></i><small>S</small></span>
-            <input type="number" id="numOutStart" class="ni" value="6" step="0.1" min="0">
+            <input type="number" id="numOutStart" class="ni" value="5" step="0.1" min="0">
             <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -127,7 +127,7 @@
 </div>
         <div class="precision-input-box" title="OUT End Time (s)">
             <span class="p-label" title="OUT End Cue (s)"><i class="ph-bold ph-sign-out"></i><small>E</small></span>
-            <input type="number" id="numOutEnd" class="ni" value="7" step="0.1" min="0">
+            <input type="number" id="numOutEnd" class="ni" value="6" step="0.1" min="0">
             <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -189,7 +189,7 @@
         <div class="metrics-grid-2 mt-6">
             <div class="precision-input-box" title="Blink Start Time (s)">
                 <span class="p-label" title="Blink Start Time (s)"><i class="ph-bold ph-timer"></i><small>S</small></span>
-                <input type="number" id="numBlinkStart" class="ni" value="1" step="0.1" min="0">
+                <input type="number" id="numBlinkStart" class="ni" value="0.2" step="0.1" min="0">
                 <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -198,7 +198,7 @@
 </div>
             <div class="precision-input-box" title="Blink End Time (s)">
                 <span class="p-label" title="Blink End Time (s)"><i class="ph-bold ph-timer"></i><small>E</small></span>
-                <input type="number" id="numBlinkEnd" class="ni" value="10" step="0.1" min="0">
+                <input type="number" id="numBlinkEnd" class="ni" value="8" step="0.1" min="0">
                 <span class="unit-tag">s</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -306,7 +306,7 @@
 <div class="panel-subbar studio-icon-filter-bar">
     <button type="button" class="subbar-btn square-icon-btn" id="subBox4Corners" title="Toggle Independent 4 Corners Mode" aria-label="4 Corners"><i class="ph-bold ph-corners-out"></i></button>
     <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleFill" title="Toggle Box Fill Visibility" aria-label="Toggle Fill"><i class="ph-bold ph-paint-bucket"></i></button>
-    <button type="button" class="subbar-btn square-icon-btn active" id="subBoxToggleStroke" title="Toggle Box Stroke / Border" aria-label="Toggle Stroke"><i class="ph-bold ph-selection"></i></button>
+    <button type="button" class="subbar-btn square-icon-btn" id="subBoxToggleStroke" title="Toggle Box Stroke / Border" aria-label="Toggle Stroke"><i class="ph-bold ph-selection"></i></button>
     <button type="button" class="subbar-btn square-icon-btn" id="subBoxLockSize" title="Toggle Lock Box Dimensions" aria-label="Lock Size"><i class="ph-bold ph-lock-simple"></i></button>
     <div class="subbar-spacer"></div>
     <div class="subbar-divider"></div>
@@ -315,7 +315,7 @@
 <!-- State Backing Inputs for Box SubBar Toggles -->
 <div class="sr-only-controls" hidden>
     <input type="checkbox" id="chk4Corners">
-    <input type="checkbox" id="chkCornerFullRound">
+    <input type="checkbox" id="chkCornerFullRound" checked>
     <input type="checkbox" id="chkLockSize">
 </div>
 <!-- 0. Master Box Opacity Section -->
@@ -353,7 +353,7 @@
     <div class="metrics-grid-4">
         <div class="precision-input-box" title="Padding Left (px)">
             <span class="p-label" title="Padding Left (px)"><i class="ph-bold ph-arrow-line-left"></i></span>
-            <input type="number" id="numPadL" class="ni" value="40" step="5" min="0">
+            <input type="number" id="numPadL" class="ni" value="45" step="5" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -362,7 +362,7 @@
 </div>
         <div class="precision-input-box" title="Padding Right (px)">
             <span class="p-label" title="Padding Right (px)"><i class="ph-bold ph-arrow-line-right"></i></span>
-            <input type="number" id="numPadR" class="ni" value="40" step="5" min="0">
+            <input type="number" id="numPadR" class="ni" value="45" step="5" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -400,11 +400,11 @@
     </div>
     <div id="box-corner-content" class="collapsible-content">
     <div id="singleCornerRow">
-        <div class="precision-input-box corner-radius-box" id="boxCornerInputWrap" title="Uniform corner radius">
+        <div class="precision-input-box corner-radius-box is-full-round" id="boxCornerInputWrap" title="Uniform corner radius">
             <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
-            <input type="number" id="numCorner" class="ni" value="15" step="1" min="0">
-            <span class="unit-tag" id="boxCornerUnitTag">px</span>
-            <button type="button" class="inline-pill-btn" id="btnCornerFullRound" aria-pressed="false" title="Smart Full Round (Half-Circle / Pill) — keeps full semicircular ends automatically regardless of text size or padding">
+            <input type="number" id="numCorner" class="ni" value="16" step="1" min="0">
+            <span class="unit-tag" id="boxCornerUnitTag">AUTO</span>
+            <button type="button" class="inline-pill-btn active" id="btnCornerFullRound" aria-pressed="true" title="Smart Full Round (Half-Circle / Pill) — keeps full semicircular ends automatically regardless of text size or padding">
                 <svg class="corner-pill-svg" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="9" rx="4.5"/><path d="M6 2v8M14 2v8" stroke-dasharray="1.4 1.4" stroke-opacity="0.5"/></svg>
             </button>
     <div class="stepper-actions">
@@ -416,7 +416,7 @@
     <div id="fourCornersRow" class="metrics-grid-4" style="display:none">
         <div class="precision-input-box" title="Top-Left Corner (px)">
             <span class="p-label" title="Top-Left Corner (px)"><i class="ph-bold ph-arrow-up-left"></i></span>
-            <input type="number" id="numCornerTL" class="ni" value="15" step="1" min="0">
+            <input type="number" id="numCornerTL" class="ni" value="16" step="1" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -425,7 +425,7 @@
 </div>
         <div class="precision-input-box" title="Top-Right Corner (px)">
             <span class="p-label" title="Top-Right Corner (px)"><i class="ph-bold ph-arrow-up-right"></i></span>
-            <input type="number" id="numCornerTR" class="ni" value="15" step="1" min="0">
+            <input type="number" id="numCornerTR" class="ni" value="16" step="1" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -434,7 +434,7 @@
 </div>
         <div class="precision-input-box" title="Bottom-Left Corner (px)">
             <span class="p-label" title="Bottom-Left Corner (px)"><i class="ph-bold ph-arrow-down-left"></i></span>
-            <input type="number" id="numCornerBL" class="ni" value="15" step="1" min="0">
+            <input type="number" id="numCornerBL" class="ni" value="16" step="1" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -443,7 +443,7 @@
 </div>
         <div class="precision-input-box" title="Bottom-Right Corner (px)">
             <span class="p-label" title="Bottom-Right Corner (px)"><i class="ph-bold ph-arrow-down-right"></i></span>
-            <input type="number" id="numCornerBR" class="ni" value="15" step="1" min="0">
+            <input type="number" id="numCornerBR" class="ni" value="16" step="1" min="0">
             <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -460,7 +460,7 @@
         <button type="button" class="corner-preset-chip" data-radius="30" title="30px rounded corners">30</button>
         <button type="button" class="corner-preset-chip" data-radius="40" title="40px deep rounded corners">40</button>
         <button type="button" class="corner-preset-chip" data-radius="50" title="50px large corner radius">50</button>
-        <button type="button" class="corner-preset-chip corner-preset-pill" id="chipCornerFullRound" data-radius="full" aria-pressed="false" title="Smart Full Round (Auto Half-Circle / Pill) — always maintains full semicircular ends regardless of text size or padding">
+        <button type="button" class="corner-preset-chip corner-preset-pill active" id="chipCornerFullRound" data-radius="full" aria-pressed="true" title="Smart Full Round (Auto Half-Circle / Pill) — always maintains full semicircular ends regardless of text size or padding">
             <svg class="corner-pill-svg-sm" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.2" y="1.2" width="15.6" height="7.6" rx="3.8"/></svg>
         </button>
     </div>
@@ -478,7 +478,7 @@
         <div class="studio-combo-row">
             <div class="precision-input-box" style="flex: 1;" title="Stroke width (px)">
                 <span class="p-label" title="Stroke width (px)"><i class="ph-bold ph-ruler"></i></span>
-                <input type="number" id="numStrokeW" class="ni" value="2" step="1" min="0">
+                <input type="number" id="numStrokeW" class="ni" value="0" step="1" min="0">
                 <span class="unit-tag">px</span>
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -487,7 +487,7 @@
             </div>
             <div class="precision-input-box" style="flex: 1;" title="Stroke opacity (%)">
                 <span class="p-label" title="Stroke opacity (%)"><i class="ph-bold ph-drop"></i></span>
-                <input type="number" id="numStrokeOp" class="ni" value="100" step="5" min="0" max="100">
+                <input type="number" id="numStrokeOp" class="ni" value="0" step="5" min="0" max="100">
                 <span class="unit-tag">%</span>
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -502,9 +502,9 @@
         <div class="studio-slider-row mt-6" title="Stroke opacity slider (0-100%)">
             <span class="slider-label">STROKE OP</span>
             <div class="slider-track-wrap">
-                <input type="range" id="rangeStrokeOp" class="sl" value="100" min="0" max="100" step="1">
+                <input type="range" id="rangeStrokeOp" class="sl" value="0" min="0" max="100" step="1">
             </div>
-            <span class="sv slider-val-badge" id="valStrokeOp">100%</span>
+            <span class="sv slider-val-badge" id="valStrokeOp">0%</span>
         </div>
         <div class="icon-toggle-strip mt-6" title="Enable / Disable Stroke per Box Side">
             <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Top Stroke" aria-label="Top Stroke">
@@ -541,12 +541,12 @@
         </div>
         <div class="stroke-option-row" title="Stroke Line Cap style">
             <span class="stroke-option-label">CAP</span>
-            <input type="hidden" id="numStrokeCap" value="1">
+            <input type="hidden" id="numStrokeCap" value="2">
             <div class="icon-toggle-strip">
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H8" stroke="currentColor" stroke-width="6" stroke-linecap="butt" opacity="0.65"/><circle cx="8" cy="7" r="1.4" fill="currentColor"/><line x1="8" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
                 <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeCap" data-seg-val="3" title="Projecting Cap" aria-label="Projecting Cap">
@@ -556,12 +556,12 @@
         </div>
         <div class="stroke-option-row" title="Stroke Corner Join style">
             <span class="stroke-option-label">CORNER</span>
-            <input type="hidden" id="numStrokeJoin" value="1">
+            <input type="hidden" id="numStrokeJoin" value="2">
             <div class="icon-toggle-strip">
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="miter" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="numStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="round" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
                 <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="numStrokeJoin" data-seg-val="3" title="Bevel Join" aria-label="Bevel Join">
@@ -612,7 +612,7 @@
 </div>
             <div class="precision-color-box compact-color-swatch" data-base-tip="Fill Color" title="Fill Color">
                 <i class="ph-bold ph-palette color-swatch-icon"></i>
-                <input type="color" id="colorFill" class="ci" value="#3366e6" title="Fill Color">
+                <input type="color" id="colorFill" class="ci" value="#10b981" title="Fill Color">
             </div>
         </div>
         <div class="studio-slider-row mt-6" title="Fill opacity slider (0-100%)">
@@ -1168,7 +1168,7 @@
 </div>
             <div class="precision-color-box compact-color-swatch" data-base-tip="Fill Color" title="Fill Color">
                 <i class="ph-bold ph-palette color-swatch-icon"></i>
-                <input type="color" id="inspFillColor" class="ci" value="#3366e6" title="Fill Color">
+                <input type="color" id="inspFillColor" class="ci" value="#10b981" title="Fill Color">
             </div>
             <label class="studio-toggle-chip icon-toggle-chip" title="Lock Box Size (Prevent Auto-Resize)" aria-label="Lock Size">
                 <input type="checkbox" id="inspLockSize">
@@ -1810,7 +1810,7 @@
         <div class="studio-combo-row mt-6">
             <div class="precision-input-box" style="flex: 1; min-width: 85px;" title="Stagger delay in seconds:frames">
                 <span class="p-label">STAGGER</span>
-                <input type="text" id="markersStagger" class="ni time-input" value="1:00" placeholder="0:00">
+                <input type="text" id="markersStagger" class="ni time-input" value="0:15" placeholder="0:00">
                 <span class="unit-tag">s:f</span>
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" id="btnStaggerPlus" tabindex="-1" title="Increase 1 second">▲</button>
@@ -2478,80 +2478,44 @@
 
 <!-- SETTINGS PANEL -->
 <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
-<!-- Secondary SubBar (Fixed Studio Tools) -->
-<div class="panel-subbar studio-icon-filter-bar">
-    <div class="subbar-spacer"></div>
-    <button type="button" class="subbar-btn square-icon-btn subbar-expand-btn" id="subSettingsExpandAll" title="Collapse All Sections" aria-label="Collapse All Sections"><i class="ph-bold ph-caret-double-up"></i></button>
-</div>
-<!-- 1. Presets Folder Section -->
+<!-- 1. Presets Folder -->
 <div class="studio-card">
-    <div class="card-header-studio collapsible-header" id="settings-presets-header">
-        <span class="card-title-studio"><i class="ph-bold ph-folder-notch-open"></i> PRESETS FOLDER
-        </span>
-        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+    <div class="card-header-studio">
+        <span class="card-title-studio"><i class="ph-bold ph-folder-notch-open"></i> PRESETS</span>
     </div>
-    <div id="settings-presets-content" class="collapsible-content">
-        <div class="studio-combo-row">
-            <div class="precision-input-box" style="flex: 1;" title="Path to custom presets folder">
-                <input type="text" id="txtPresetsPath" class="ni" readonly placeholder="Click Browse..." style="text-align:left;padding-left:8px;">
-            </div>
-            <button type="button" class="btn-s square-icon-btn" id="btnBrowsePresets" title="Browse for presets folder" style="width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-folder-open"></i></button>
-            <button type="button" class="btn-s square-icon-btn" id="btnOpenPresetsFolder" title="Open user presets folder in Explorer" style="width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-arrow-square-out"></i></button>
+    <div class="studio-combo-row">
+        <div class="precision-input-box" style="flex: 1;" title="User presets folder">
+            <input type="text" id="txtPresetsPath" class="ni" readonly placeholder="Select folder..." style="text-align:left;padding-left:8px;">
         </div>
-        <div class="path-status mt-4" id="pathStatus" title="Folder status"><i class="ph-bold ph-warning"></i> No folder selected</div>
+        <button type="button" class="btn-s square-icon-btn" id="btnBrowsePresets" title="Browse presets folder"><i class="ph-bold ph-folder-open"></i></button>
+        <button type="button" class="btn-s square-icon-btn" id="btnOpenPresetsFolder" title="Open presets folder"><i class="ph-bold ph-arrow-square-out"></i></button>
+    </div>
+    <div class="path-status" id="pathStatus" style="display:none"></div>
+</div>
+
+<!-- 2. Tools -->
+<div class="studio-card">
+    <div class="card-header-studio">
+        <span class="card-title-studio"><i class="ph-bold ph-wrench"></i> TOOLS</span>
+    </div>
+    <div class="settings-tools-grid">
+        <button type="button" class="btn-s settings-tool-btn" id="btnClearCache" title="Clear cache &amp; reset UI state"><i class="ph-bold ph-trash"></i><span>CACHE</span></button>
+        <button type="button" class="btn-s settings-tool-btn" id="btnReloadPanel" title="Reload panel"><i class="ph-bold ph-arrow-counter-clockwise"></i><span>RELOAD</span></button>
+        <button type="button" class="btn-s settings-tool-btn" id="btnRepairPresetIndex" title="Rebuild user presets index (_index.json)"><i class="ph-bold ph-shield-check"></i><span>INDEX</span></button>
     </div>
 </div>
 
-<!-- 2. Maintenance Section -->
-<div class="studio-card">
-    <div class="card-header-studio collapsible-header" id="settings-maint-header">
-        <span class="card-title-studio"><i class="ph-bold ph-wrench"></i> MAINTENANCE
-        </span>
-        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
+<!-- 3. Compact Brand & GitHub Footer -->
+<div class="about-footer-bar">
+    <div class="about-brand-title">
+        <span class="about-brand-name">TEXTORO</span>
+        <span class="about-ver-pill" id="aboutVersion" title="Version">v1.1.0</span>
     </div>
-    <div id="settings-maint-content" class="collapsible-content">
-        <div class="studio-combo-row">
-            <button type="button" class="btn-s" id="btnClearCache" title="Clear cached data and settings" style="flex:1;height:28px;"><i class="ph-bold ph-trash" style="margin-right:4px;"></i> CLEAR CACHE</button>
-            <button type="button" class="btn-s" id="btnReloadPanel" title="Reload the panel interface" style="flex:1;height:28px;"><i class="ph-bold ph-arrow-counter-clockwise" style="margin-right:4px;"></i> RELOAD PANEL</button>
-        </div>
-        <button type="button" class="btn-s mt-6" id="btnRepairPresetIndex" title="Scan user preset folder and rebuild _index.json safely with automatic backup" style="width:100%;height:28px;"><i class="ph-bold ph-shield-check" style="margin-right:4px;"></i> REPAIR PRESET INDEX</button>
-    </div>
-</div>
-
-<!-- 3. About & GitHub Section -->
-<div class="studio-card">
-    <div class="card-header-studio collapsible-header" id="settings-about-header">
-        <span class="card-title-studio"><i class="ph-bold ph-info"></i> ABOUT TEXTORO
-        </span>
-        <span class="collapsible-chevron" title="Toggle section"><i class="ph-bold ph-caret-down"></i></span>
-    </div>
-    <div id="settings-about-content" class="collapsible-content">
-        <div class="about-brand-head">
-            <div class="about-brand-title">
-                <span class="about-brand-name">TEXTORO</span>
-                <span class="about-ver-pill" id="aboutVersion" title="Current extension version">v1.1.0</span>
-            </div>
-            <span class="about-build-pill" id="aboutBuild" title="Release build channel">Studio Release</span>
-        </div>
-        <p class="about-desc">Kinetic typography, parametric shape boxes, native Arabic RTL &amp; spring physics studio for Adobe After Effects.</p>
-        <div class="metrics-grid-2 mt-6">
-            <div class="precision-input-box" title="Developer">
-                <span class="p-label">AUTHOR</span>
-                <span class="p-val about-meta-val">WittyBrandCode</span>
-            </div>
-            <div class="precision-input-box" title="Supported host application">
-                <span class="p-label">HOST</span>
-                <span class="p-val about-meta-val">After Effects</span>
-            </div>
-        </div>
-        <button type="button" class="about-github-btn mt-6" id="btnOpenGitHub" data-url="https://github.com/wittybrandcode/TEXTORO" title="Open TEXTORO on GitHub (https://github.com/wittybrandcode/TEXTORO)">
-            <span class="about-github-left">
-                <i class="ph-bold ph-github-logo"></i>
-                <span>github.com/wittybrandcode/TEXTORO</span>
-            </span>
-            <i class="ph-bold ph-arrow-square-out"></i>
-        </button>
-    </div>
+    <button type="button" class="about-github-pill" id="btnOpenGitHub" data-url="https://github.com/wittybrandcode/TEXTORO" title="https://github.com/wittybrandcode/TEXTORO">
+        <i class="ph-bold ph-github-logo"></i>
+        <span>GitHub</span>
+        <i class="ph-bold ph-arrow-square-out"></i>
+    </button>
 </div>
 </section>
 </main>

@@ -149,17 +149,21 @@ TEXTORO.Panels.Settings = (function() {
 
                 if (pathStatus) {
                     if (res.data.path && res.data.exists && res.data.writable) {
-                        pathStatus.textContent = res.data.isDefault ? 'Default folder ready' : 'Custom folder ready';
+                        pathStatus.textContent = '';
                         pathStatus.className = 'path-status valid';
+                        pathStatus.style.display = 'none';
                     } else if (res.data.path && res.data.exists) {
-                        pathStatus.textContent = 'Folder exists but may not be writable';
+                        pathStatus.textContent = 'Folder not writable';
                         pathStatus.className = 'path-status invalid';
+                        pathStatus.style.display = '';
                     } else if (res.data.path) {
-                        pathStatus.textContent = 'Folder does not exist (will be created)';
+                        pathStatus.textContent = 'Will be created on save';
                         pathStatus.className = 'path-status';
+                        pathStatus.style.display = '';
                     } else {
-                        pathStatus.textContent = 'No folder selected - click Browse';
+                        pathStatus.textContent = 'No folder selected';
                         pathStatus.className = 'path-status invalid';
+                        pathStatus.style.display = '';
                     }
                 }
                 return;
@@ -170,8 +174,9 @@ TEXTORO.Panels.Settings = (function() {
 
             var status = document.getElementById('pathStatus');
             if (status) {
-                status.textContent = 'Failed to read presets folder setting';
+                status.textContent = 'Read failed';
                 status.className = 'path-status invalid';
+                status.style.display = '';
             }
         });
     }
@@ -193,11 +198,13 @@ TEXTORO.Panels.Settings = (function() {
                     if (saveRes && saveRes.success) {
                         if (pathStatus) {
                             if (isWritable) {
-                                pathStatus.textContent = 'Folder saved and ready';
+                                pathStatus.textContent = '';
                                 pathStatus.className = 'path-status valid';
+                                pathStatus.style.display = 'none';
                             } else {
-                                pathStatus.textContent = 'Folder saved, but may not be writable';
+                                pathStatus.textContent = 'Folder not writable';
                                 pathStatus.className = 'path-status invalid';
+                                pathStatus.style.display = '';
                             }
                         }
                         TEXTORO.UI.StatusBar.success('Presets folder saved');
@@ -209,8 +216,9 @@ TEXTORO.Panels.Settings = (function() {
                         }
                     } else {
                         if (pathStatus) {
-                            pathStatus.textContent = 'Failed to save presets folder';
+                            pathStatus.textContent = 'Save failed';
                             pathStatus.className = 'path-status invalid';
+                            pathStatus.style.display = '';
                         }
                         TEXTORO.UI.StatusBar.error(formatHostError(saveRes, 'Failed to save presets folder'));
                     }

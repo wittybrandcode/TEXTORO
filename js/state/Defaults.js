@@ -12,7 +12,7 @@ TEXTORO.Defaults = {
         twReverse: false,
         wordMode: false,
         randomSpeed: 0,
-        fontSize: 0,
+        fontSize: 64,
         tracking: 0,
         lineSpacing: 0,
         typeBlur: 0,
@@ -33,34 +33,34 @@ TEXTORO.Defaults = {
         textColor: [1, 1, 1]
     },
     
-    /** إعدادات Box الافتراضية */
+    /** إعدادات Box الافتراضية (TEXTORO Signature Emerald Pill) */
     box: {
-        paddingLeft: 40,
-        paddingRight: 40,
+        paddingLeft: 45,
+        paddingRight: 45,
         paddingTop: 20,
         paddingBottom: 20,
         use4Corners: false,
-        cornerFullRound: false,
-        cornerRadius: 15,
-        cornerTL: 15,
-        cornerTR: 15,
-        cornerBL: 15,
-        cornerBR: 15,
-        strokeWidth: 2,
-        strokeOpacity: 100,
+        cornerFullRound: true,
+        cornerRadius: 16,
+        cornerTL: 16,
+        cornerTR: 16,
+        cornerBL: 16,
+        cornerBR: 16,
+        strokeWidth: 0,
+        strokeOpacity: 0,
         strokeColor: [1, 1, 1],
         strokeTop: true,
         strokeRight: true,
         strokeBottom: true,
         strokeLeft: true,
         strokeAlign: 0,
-        strokeCap: 1,
-        strokeJoin: 1,
+        strokeCap: 2,
+        strokeJoin: 2,
         strokeDash: 0,
         strokeGap: 0,
         boxOpacity: 100,
         fillOpacity: 100,
-        fillColor: [0.2, 0.4, 0.9],
+        fillColor: [0.0627, 0.7255, 0.5059],
         trimStart: 0,
         trimEnd: 100,
         trimOffset: 0,
@@ -114,7 +114,7 @@ TEXTORO.Defaults = {
     /** إعدادات Markers الافتراضية */
     markers: {
         offset: '1:00',      // 1 ثانية
-        stagger: '1:00',     // 1 ثانية (مطابق لقيمة #markersStagger في index.html)
+        stagger: '0:15',     // 15 إطار (مطابق لقيمة #markersStagger في index.html)
         alignTime: '5:00',   // 5 ثواني
         staggerOrder: 'asc'
     },

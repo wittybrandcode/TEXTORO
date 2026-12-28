@@ -1,0 +1,47 @@
+{
+  "name": "Reverse Delete",
+  "id": "reverse-delete",
+  "category": "type",
+  "description": "Reverse deletion mode starting from full text with underscore cursor",
+  "builtin": true,
+  "faIcon": "ph-bold ph-arrow-counter-clockwise",
+  "values": {
+    "twProgress": 0,
+    "twAuto": true,
+    "twReverse": true,
+    "wordMode": false,
+    "randomSpeed": 0,
+    "showCursor": true,
+    "cursorBefore": false,
+    "cursorType": 1,
+    "customCursor": "",
+    "cursorColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "cursorSpacing": 0,
+    "blinkSpeed": 2.5,
+    "blinkInHold": true,
+    "boxRTL": false,
+    "liveText": true,
+    "typeBlur": 0,
+    "blurOut": true,
+    "easingType": 2,
+    "easingStrength": 100,
+    "inStart": 0.6,
+    "inEnd": 2.4,
+    "outStart": 5.2,
+    "outEnd": 6.4,
+    "noOut": false,
+    "blinkStart": 0,
+    "blinkEnd": 7.5,
+    "applyTextColor": false,
+    "textColor": [
+      1,
+      1,
+      1
+    ],
+    "applyTypography": false
+  }
+}

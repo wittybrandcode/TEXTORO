@@ -63,11 +63,15 @@ function applyTypewriter(optsJSON) {
                 opts.applyTextColor = true;
                 if (!opts.textColor) opts.textColor = "#ffffff";
             }
+            var defNewFs = (CONFIG && CONFIG.DEFAULTS && CONFIG.DEFAULTS.FONT_SIZE > 0) ? CONFIG.DEFAULTS.FONT_SIZE : 64;
+            var newFontSize = (opts.fontSize !== undefined && opts.fontSize !== null && Number(opts.fontSize) > 0) ? Number(opts.fontSize) : defNewFs;
+            if (opts.fontSize === undefined || opts.fontSize === null) opts.fontSize = newFontSize;
             if (typeof enforceTextDocumentProperties === "function") {
                 enforceTextDocumentProperties(textLayer, {
                     isNewLayer: true,
                     direction: newDir,
                     enforceJustification: true,
+                    fontSize: newFontSize,
                     applyTextColor: enforceNewColor,
                     textColor: opts.textColor || "#ffffff"
                 });

@@ -1,0 +1,93 @@
+{
+  "name": "White Pill Inverse",
+  "id": "white-pill-emerald",
+  "category": "compound",
+  "description": "Pure white circular pill with signature emerald typewriter text",
+  "builtin": true,
+  "faIcon": "ph-bold ph-selection-inverse",
+  "values": {
+    "type": {
+      "twProgress": 0,
+      "twAuto": true,
+      "twReverse": false,
+      "wordMode": false,
+      "randomSpeed": 0,
+      "showCursor": true,
+      "cursorBefore": false,
+      "cursorType": 0,
+      "customCursor": "",
+      "cursorColor": [
+        0.0627,
+        0.7255,
+        0.5059
+      ],
+      "cursorSpacing": 1,
+      "blinkSpeed": 2,
+      "blinkInHold": true,
+      "boxRTL": false,
+      "liveText": true,
+      "typeBlur": 0,
+      "blurOut": true,
+      "easingType": 1,
+      "easingStrength": 100,
+      "inStart": 0.5,
+      "inEnd": 2,
+      "outStart": 5,
+      "outEnd": 6,
+      "noOut": false,
+      "blinkStart": 0.1,
+      "blinkEnd": 8,
+      "applyTextColor": true,
+      "textColor": [
+        0.0627,
+        0.7255,
+        0.5059
+      ],
+      "applyTypography": false
+    },
+    "box": {
+      "paddingLeft": 45,
+      "paddingRight": 45,
+      "paddingTop": 20,
+      "paddingBottom": 20,
+      "use4Corners": false,
+      "cornerFullRound": true,
+      "cornerRadius": 16,
+      "cornerTL": 16,
+      "cornerTR": 16,
+      "cornerBR": 16,
+      "cornerBL": 16,
+      "strokeWidth": 0,
+      "strokeOpacity": 0,
+      "strokeColor": [
+        0.0627,
+        0.7255,
+        0.5059
+      ],
+      "strokeTop": true,
+      "strokeRight": true,
+      "strokeBottom": true,
+      "strokeLeft": true,
+      "strokeAlign": 0,
+      "strokeCap": 2,
+      "strokeJoin": 2,
+      "strokeDash": 0,
+      "strokeGap": 0,
+      "boxOpacity": 100,
+      "fillOpacity": 100,
+      "fillColor": [
+        1,
+        1,
+        1
+      ],
+      "trimStart": 0,
+      "trimEnd": 100,
+      "trimOffset": 0,
+      "pathOffset": 0,
+      "lockBoxSize": false,
+      "parentToText": true,
+      "autoResize": true,
+      "hideWhenEmpty": true
+    }
+  }
+}

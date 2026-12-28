@@ -1,0 +1,52 @@
+{
+  "name": "White Framed Pill",
+  "id": "white-framed-pill",
+  "category": "box",
+  "description": "White circular pill framed by a crisp inside emerald border",
+  "builtin": true,
+  "faIcon": "ph-bold ph-corners-out",
+  "values": {
+    "paddingLeft": 48,
+    "paddingRight": 48,
+    "paddingTop": 20,
+    "paddingBottom": 20,
+    "use4Corners": false,
+    "cornerFullRound": true,
+    "cornerRadius": 16,
+    "cornerTL": 16,
+    "cornerTR": 16,
+    "cornerBR": 16,
+    "cornerBL": 16,
+    "strokeWidth": 3,
+    "strokeOpacity": 100,
+    "strokeColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "strokeTop": true,
+    "strokeRight": true,
+    "strokeBottom": true,
+    "strokeLeft": true,
+    "strokeAlign": 1,
+    "strokeCap": 2,
+    "strokeJoin": 2,
+    "strokeDash": 0,
+    "strokeGap": 0,
+    "boxOpacity": 100,
+    "fillOpacity": 100,
+    "fillColor": [
+      1,
+      1,
+      1
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}

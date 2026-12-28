@@ -69,7 +69,7 @@
         },
         "Font Size": {
             "type": "slider",
-            "default": 0,
+            "default": 64,
             "min": 0,
             "max": 2000,
             "unit": "pixels"
@@ -148,39 +148,39 @@
         },
         "Corner BL": {
             "type": "slider",
-            "default": 15,
+            "default": 16,
             "min": 0,
             "max": 500,
             "unit": "pixels"
         },
         "Corner BR": {
             "type": "slider",
-            "default": 15,
+            "default": 16,
             "min": 0,
             "max": 500,
             "unit": "pixels"
         },
         "Corner Full Round": {
             "type": "checkbox",
-            "default": false
+            "default": true
         },
         "Corner Radius": {
             "type": "slider",
-            "default": 15,
+            "default": 16,
             "min": 0,
             "max": 500,
             "unit": "pixels"
         },
         "Corner TL": {
             "type": "slider",
-            "default": 15,
+            "default": 16,
             "min": 0,
             "max": 500,
             "unit": "pixels"
         },
         "Corner TR": {
             "type": "slider",
-            "default": 15,
+            "default": 16,
             "min": 0,
             "max": 500,
             "unit": "pixels"
@@ -188,9 +188,9 @@
         "Fill Color": {
             "type": "color",
             "default": [
-                0.2,
-                0.4,
-                0.9
+                0.0627,
+                0.7255,
+                0.5059
             ]
         },
         "Fill Opacity": {
@@ -248,14 +248,14 @@
         },
         "Padding Left": {
             "type": "slider",
-            "default": 40,
+            "default": 45,
             "min": 0,
             "max": 200,
             "unit": "pixels"
         },
         "Padding Right": {
             "type": "slider",
-            "default": 40,
+            "default": 45,
             "min": 0,
             "max": 200,
             "unit": "pixels"
@@ -287,7 +287,7 @@
         },
         "Stroke Cap": {
             "type": "slider",
-            "default": 1,
+            "default": 2,
             "min": 1,
             "max": 3,
             "unit": "enum"
@@ -316,7 +316,7 @@
         },
         "Stroke Join": {
             "type": "slider",
-            "default": 1,
+            "default": 2,
             "min": 1,
             "max": 3,
             "unit": "enum"
@@ -327,7 +327,7 @@
         },
         "Stroke Opacity": {
             "type": "slider",
-            "default": 100,
+            "default": 0,
             "min": 0,
             "max": 100,
             "unit": "percent"
@@ -342,7 +342,7 @@
         },
         "Stroke Width": {
             "type": "slider",
-            "default": 2,
+            "default": 0,
             "min": 0,
             "max": 50,
             "unit": "pixels"

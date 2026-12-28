@@ -1,0 +1,52 @@
+{
+  "name": "Broadcast Underline",
+  "id": "broadcast-underline",
+  "category": "box",
+  "description": "Partial bottom-only emerald accent rule with crisp sharp corners",
+  "builtin": true,
+  "faIcon": "ph-bold ph-rows",
+  "values": {
+    "paddingLeft": 32,
+    "paddingRight": 32,
+    "paddingTop": 16,
+    "paddingBottom": 18,
+    "use4Corners": false,
+    "cornerFullRound": false,
+    "cornerRadius": 0,
+    "cornerTL": 0,
+    "cornerTR": 0,
+    "cornerBR": 0,
+    "cornerBL": 0,
+    "strokeWidth": 6,
+    "strokeOpacity": 100,
+    "strokeColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "strokeTop": false,
+    "strokeRight": false,
+    "strokeBottom": true,
+    "strokeLeft": false,
+    "strokeAlign": 1,
+    "strokeCap": 1,
+    "strokeJoin": 1,
+    "strokeDash": 0,
+    "strokeGap": 0,
+    "boxOpacity": 100,
+    "fillOpacity": 100,
+    "fillColor": [
+      1,
+      1,
+      1
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}

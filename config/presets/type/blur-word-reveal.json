@@ -1,0 +1,47 @@
+{
+  "name": "Word Blur Focus",
+  "id": "blur-word-reveal",
+  "category": "type",
+  "description": "Word-by-word cinematic optical blur focus reveal",
+  "builtin": true,
+  "faIcon": "ph-bold ph-drop-half",
+  "values": {
+    "twProgress": 0,
+    "twAuto": true,
+    "twReverse": false,
+    "wordMode": true,
+    "randomSpeed": 0,
+    "showCursor": false,
+    "cursorBefore": false,
+    "cursorType": 0,
+    "customCursor": "",
+    "cursorColor": [
+      1,
+      1,
+      1
+    ],
+    "cursorSpacing": 1,
+    "blinkSpeed": 2,
+    "blinkInHold": true,
+    "boxRTL": false,
+    "liveText": true,
+    "typeBlur": 42,
+    "blurOut": true,
+    "easingType": 3,
+    "easingStrength": 100,
+    "inStart": 0.4,
+    "inEnd": 2.2,
+    "outStart": 5.2,
+    "outEnd": 6.4,
+    "noOut": false,
+    "blinkStart": 0,
+    "blinkEnd": 7,
+    "applyTextColor": false,
+    "textColor": [
+      1,
+      1,
+      1
+    ],
+    "applyTypography": false
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Dashed Emerald Tag",
+  "id": "dashed-emerald-tag",
+  "category": "box",
+  "description": "Technical dashed emerald outline with rounded caps and soft corners",
+  "builtin": true,
+  "faIcon": "ph-bold ph-circle-dashed",
+  "values": {
+    "paddingLeft": 36,
+    "paddingRight": 36,
+    "paddingTop": 18,
+    "paddingBottom": 18,
+    "use4Corners": false,
+    "cornerFullRound": false,
+    "cornerRadius": 16,
+    "cornerTL": 16,
+    "cornerTR": 16,
+    "cornerBR": 16,
+    "cornerBL": 16,
+    "strokeWidth": 3,
+    "strokeOpacity": 100,
+    "strokeColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "strokeTop": true,
+    "strokeRight": true,
+    "strokeBottom": true,
+    "strokeLeft": true,
+    "strokeAlign": 0,
+    "strokeCap": 2,
+    "strokeJoin": 2,
+    "strokeDash": 12,
+    "strokeGap": 8,
+    "boxOpacity": 100,
+    "fillOpacity": 0,
+    "fillColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}

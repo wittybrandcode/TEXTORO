@@ -532,12 +532,12 @@ TEXTORO.Panels.Typewriter = (function() {
             return v;
         };
         var items = [
-            { id: 'numBlinkStart', label: 'BLINK_START', value: _clampNonNeg('numBlinkStart', 1), active: cursorActive },
-            { id: 'numInStart', label: 'IN_START', value: _clampNonNeg('numInStart', 2), active: true },
-            { id: 'numInEnd', label: 'IN_END', value: _clampNonNeg('numInEnd', 3), active: true },
-            { id: 'numOutStart', label: 'OUT_START', value: _clampNonNeg('numOutStart', 6), active: !noOut },
-            { id: 'numOutEnd', label: 'OUT_END', value: _clampNonNeg('numOutEnd', 7), active: !noOut },
-            { id: 'numBlinkEnd', label: 'BLINK_END', value: _clampNonNeg('numBlinkEnd', 10), active: cursorActive }
+            { id: 'numBlinkStart', label: 'BLINK_START', value: _clampNonNeg('numBlinkStart', 0.2), active: cursorActive },
+            { id: 'numInStart', label: 'IN_START', value: _clampNonNeg('numInStart', 0.5), active: true },
+            { id: 'numInEnd', label: 'IN_END', value: _clampNonNeg('numInEnd', 2), active: true },
+            { id: 'numOutStart', label: 'OUT_START', value: _clampNonNeg('numOutStart', 5), active: !noOut },
+            { id: 'numOutEnd', label: 'OUT_END', value: _clampNonNeg('numOutEnd', 6), active: !noOut },
+            { id: 'numBlinkEnd', label: 'BLINK_END', value: _clampNonNeg('numBlinkEnd', 8), active: cursorActive }
         ];
         var res = TEXTORO.Time.enforceMarkerGap(items);
         if (res.adjusted && showNotice && TEXTORO.UI && TEXTORO.UI.StatusBar) {
@@ -582,10 +582,10 @@ TEXTORO.Panels.Typewriter = (function() {
             direction: getDirection(),
             customText: (customText.length > 0) ? customText : null,
             // Timing - 4 markers
-            inStart: getTimeNum('numInStart', 2),
-            inEnd: getTimeNum('numInEnd', 3),
-            outStart: noOut ? -1 : getTimeNum('numOutStart', 6),
-            outEnd: noOut ? -1 : getTimeNum('numOutEnd', 7),
+            inStart: getTimeNum('numInStart', 0.5),
+            inEnd: getTimeNum('numInEnd', 2),
+            outStart: noOut ? -1 : getTimeNum('numOutStart', 5),
+            outEnd: noOut ? -1 : getTimeNum('numOutEnd', 6),
             noOut: noOut,
             // Cursor options
             showCursor: getChk('chkCursor'),
@@ -596,14 +596,14 @@ TEXTORO.Panels.Typewriter = (function() {
             cursorSpacing: getNum('numCursorSpacing', 0),
             blinkSpeed: getNum('numBlinkSpeed', 2),
             // Cursor Blink Timing & Hold Pause
-            blinkStart: getTimeNum('numBlinkStart', 1),
-            blinkEnd: getTimeNum('numBlinkEnd', 10),
+            blinkStart: getTimeNum('numBlinkStart', 0.2),
+            blinkEnd: getTimeNum('numBlinkEnd', 8),
             blinkInHold: (function() { var bhEl = document.getElementById('chkBlinkInHold'); return bhEl ? bhEl.checked : true; })(),
             // Advanced options
             reverse: getChk('chkReverse'),
             wordMode: getChk('chkWordMode'),
             randomSpeed: getNum('rangeRandom', 0),
-            fontSize: getNum('numFontSize', 0),
+            fontSize: getNum('numFontSize', 64),
             typeBlur: getNum('rangeTypeBlur', 0),
             blurOut: (function() { var bEl = document.getElementById('chkBlurOut'); return bEl ? bEl.checked : true; })(),
             // Easing options

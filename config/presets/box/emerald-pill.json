@@ -1,0 +1,52 @@
+{
+  "name": "Emerald Pill",
+  "id": "emerald-pill",
+  "category": "box",
+  "description": "Signature TEXTORO emerald box with automatic circular pill ends",
+  "builtin": true,
+  "faIcon": "ph-bold ph-bounding-box",
+  "values": {
+    "paddingLeft": 45,
+    "paddingRight": 45,
+    "paddingTop": 20,
+    "paddingBottom": 20,
+    "use4Corners": false,
+    "cornerFullRound": true,
+    "cornerRadius": 16,
+    "cornerTL": 16,
+    "cornerTR": 16,
+    "cornerBR": 16,
+    "cornerBL": 16,
+    "strokeWidth": 0,
+    "strokeOpacity": 0,
+    "strokeColor": [
+      1,
+      1,
+      1
+    ],
+    "strokeTop": true,
+    "strokeRight": true,
+    "strokeBottom": true,
+    "strokeLeft": true,
+    "strokeAlign": 0,
+    "strokeCap": 2,
+    "strokeJoin": 2,
+    "strokeDash": 0,
+    "strokeGap": 0,
+    "boxOpacity": 100,
+    "fillOpacity": 100,
+    "fillColor": [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    "trimStart": 0,
+    "trimEnd": 100,
+    "trimOffset": 0,
+    "pathOffset": 0,
+    "lockBoxSize": false,
+    "parentToText": true,
+    "autoResize": true,
+    "hideWhenEmpty": true
+  }
+}
