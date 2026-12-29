@@ -184,6 +184,20 @@ TEXTORO.Panels.Inspector = (function() {
                     // Validate frame-gap on explicit commit/blur, not mid-keystroke
                 }
                 _forceChangedIds[id] = true;
+                if (id === 'inspStrokeW') {
+                    var nextInspSw = parseFloat(el.value) || 0;
+                    var prevInspSw = (formSnapshot && formSnapshot.inspStrokeW !== undefined) ? (parseFloat(formSnapshot.inspStrokeW) || 0) : 0;
+                    var inspOpEl = getDom('inspStrokeOp');
+                    var curInspOp = inspOpEl ? (parseFloat(inspOpEl.value) || 0) : 100;
+                    if (prevInspSw <= 0 && nextInspSw > 0 && inspOpEl && curInspOp <= 0) {
+                        inspOpEl.value = 100;
+                        var rIOp = getDom('rangeInspStrokeOp');
+                        var vIOp = getDom('valInspStrokeOp');
+                        if (rIOp) rIOp.value = 100;
+                        if (vIOp) vIOp.textContent = '100%';
+                        _forceChangedIds['inspStrokeOp'] = true;
+                    }
+                }
                 // Mirror or Continue linked IN edits into OUT inputs immediately so OUT tab stays in sync
                 if (motionLinkModes.pos === 0) {
                     if (id === 'inspMotionPosFromX') setValue('inspMotionPosOutToX', el.value);
@@ -815,14 +829,14 @@ TEXTORO.Panels.Inspector = (function() {
         if (bx.use4Corners) {
             if (corners4Row) corners4Row.style.display = '';
             if (cornerSingleRow) cornerSingleRow.style.display = 'none';
-            setValue('inspCornerTL', (bx.cornerTL != null) ? bx.cornerTL : 15);
-            setValue('inspCornerTR', (bx.cornerTR != null) ? bx.cornerTR : 15);
-            setValue('inspCornerBR', (bx.cornerBR != null) ? bx.cornerBR : 15);
-            setValue('inspCornerBL', (bx.cornerBL != null) ? bx.cornerBL : 15);
+            setValue('inspCornerTL', (bx.cornerTL != null) ? bx.cornerTL : 16);
+            setValue('inspCornerTR', (bx.cornerTR != null) ? bx.cornerTR : 16);
+            setValue('inspCornerBR', (bx.cornerBR != null) ? bx.cornerBR : 16);
+            setValue('inspCornerBL', (bx.cornerBL != null) ? bx.cornerBL : 16);
         } else {
             if (corners4Row) corners4Row.style.display = 'none';
             if (cornerSingleRow) cornerSingleRow.style.display = '';
-            setValue('inspCorner', (bx.cornerRadius != null) ? bx.cornerRadius : 15);
+            setValue('inspCorner', (bx.cornerRadius != null) ? bx.cornerRadius : 16);
         }
         
         boxUse4Corners = bx.use4Corners;
@@ -842,8 +856,8 @@ TEXTORO.Panels.Inspector = (function() {
         setChecked('inspStrokeLeft', bx.strokeLeft !== false);
         if (TEXTORO.Utils && typeof TEXTORO.Utils.syncSegmentedGroup === 'function') {
             TEXTORO.Utils.syncSegmentedGroup('inspStrokeAlign', (bx.strokeAlign != null) ? bx.strokeAlign : 0);
-            TEXTORO.Utils.syncSegmentedGroup('inspStrokeCap', (bx.strokeCap != null) ? bx.strokeCap : 1);
-            TEXTORO.Utils.syncSegmentedGroup('inspStrokeJoin', (bx.strokeJoin != null) ? bx.strokeJoin : 1);
+            TEXTORO.Utils.syncSegmentedGroup('inspStrokeCap', (bx.strokeCap != null) ? bx.strokeCap : 2);
+            TEXTORO.Utils.syncSegmentedGroup('inspStrokeJoin', (bx.strokeJoin != null) ? bx.strokeJoin : 2);
         }
         setValue('inspStrokeDash', bx.strokeDash || 0);
         setValue('inspStrokeGap', bx.strokeGap || 0);

@@ -117,14 +117,18 @@ function handleProjectHealth() {
     if (fs.existsSync(aePath)) {
         try {
             const rep = JSON.parse(fs.readFileSync(aePath, 'utf8'));
+            const repSha = rep.commitSha || rep.gitSha || '';
+            const total = rep.totalAssertions !== undefined ? rep.totalAssertions : (rep.total || 0);
+            const failed = rep.failedAssertions !== undefined ? rep.failedAssertions : (rep.failed || 0);
             aeReport = {
                 exists: true,
                 aeVersion: rep.aeVersion,
-                total: rep.total,
-                failed: rep.failed,
+                total: total,
+                failed: failed,
+                passed: Boolean(rep.passed),
                 expressionErrors: rep.expressionErrors,
-                gitSha: rep.gitSha,
-                shaMatchesHead: Boolean(rep.gitSha && rep.gitSha === head),
+                commitSha: repSha,
+                shaMatchesHead: Boolean(repSha && repSha === head),
                 benchmarkMsPerFrame: rep.benchmarkMsPerFrame
             };
         } catch (e) {

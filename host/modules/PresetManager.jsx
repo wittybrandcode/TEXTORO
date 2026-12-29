@@ -314,7 +314,7 @@ function _ensureIndexFile(folderPath) {
                 for (var jf = 0; jf < jsonFiles.length; jf++) {
                     var candF = jsonFiles[jf];
                     if (!(candF instanceof File)) continue;
-                    var cName = String(candF.name || "");
+                    var cName = (typeof txDecodeFileName === "function") ? txDecodeFileName(candF) : String(candF.displayName || candF.name || "");
                     if (cName === "_index.json" || cName.charAt(0) === "_") continue;
                     var loadedC = loadPresetSafe(candF);
                     if (loadedC && loadedC.success && loadedC.preset) {
@@ -626,14 +626,15 @@ function _findUserPresetDiskFileById(category, id) {
     var files = folder.getFiles("*.json");
     for (var fi = 0; fi < files.length; fi++) {
         var f = files[fi];
-        if (!f || !_isSafePresetFileName(f.name)) continue;
+        var decFName = (typeof txDecodeFileName === "function") ? txDecodeFileName(f) : String((f && (f.displayName || f.name)) || "");
+        if (!f || !_isSafePresetFileName(decFName)) continue;
         try {
             f.encoding = "UTF-8";
             if (!f.open("r")) continue;
             var raw = "";
             try { raw = f.read(); } finally { try { f.close(); } catch(_eFC) {} }
             var obj = safeJSONParse(raw, null);
-            if (obj && obj.id === id) return { file: f, fileName: f.name, preset: obj };
+            if (obj && obj.id === id) return { file: f, fileName: decFName, preset: obj };
         } catch(_eDF) {}
     }
     return null;
@@ -765,10 +766,11 @@ function _loadPresetsData(category, forceReload) {
         var builtinFiles = builtinFolder.getFiles("*.json");
         for (var i = 0; i < builtinFiles.length; i++) {
             var file = builtinFiles[i];
-            if (file.name.charAt(0) === '_') continue;
+            var bName = (typeof txDecodeFileName === "function") ? txDecodeFileName(file) : String(file.displayName || file.name || "");
+            if (bName.charAt(0) === '_') continue;
             var result = loadPresetSafe(file);
             if (result.success) {
-                result.preset.fileName = file.name;
+                result.preset.fileName = bName;
                 result.preset.filePath = file.fsName;
                 result.preset.source = "builtin";
                 if (result.preset.builtin === undefined) result.preset.builtin = true;
@@ -785,10 +787,11 @@ function _loadPresetsData(category, forceReload) {
         var userFiles = userFolder.getFiles("*.json");
         for (var j = 0; j < userFiles.length; j++) {
             var uFile = userFiles[j];
-            if (uFile.name.charAt(0) === '_') continue;
+            var uName = (typeof txDecodeFileName === "function") ? txDecodeFileName(uFile) : String(uFile.displayName || uFile.name || "");
+            if (uName.charAt(0) === '_') continue;
             var uResult = loadPresetSafe(uFile);
             if (uResult.success) {
-                uResult.preset.fileName = uFile.name;
+                uResult.preset.fileName = uName;
                 uResult.preset.filePath = uFile.fsName;
                 uResult.preset.source = "user";
                 if (uResult.preset.builtin === undefined) uResult.preset.builtin = false;
@@ -853,12 +856,13 @@ function _discoverBuiltinPresets(normCat) {
     var files = builtinDir.getFiles("*.json");
     for (var i = 0; i < files.length; i++) {
         var f = files[i];
-        if (!f || f.name.charAt(0) === "_") continue;
+        var bfName = (typeof txDecodeFileName === "function") ? txDecodeFileName(f) : String((f && (f.displayName || f.name)) || "");
+        if (!f || bfName.charAt(0) === "_") continue;
         var loaded = loadPresetSafe(f);
         if (loaded.success && loaded.preset) {
             var bp = loaded.preset;
-            bp.file = f.name;
-            bp.fileName = f.name;
+            bp.file = bfName;
+            bp.fileName = bfName;
             bp.category = normCat;
             bp.source = "builtin";
             bp.builtin = true;
@@ -908,15 +912,16 @@ function _discoverUserPresets(category) {
             var files = userFolder.getFiles("*.json");
             for (var fi = 0; fi < files.length; fi++) {
                 var f = files[fi];
-                if (!f || f.name.charAt(0) === "_" || f.name.indexOf(".bak-") !== -1 || f.name.indexOf(".tmp") !== -1) continue;
-                if (seenFiles.hasOwnProperty(f.name)) continue;
+                var ufName = (typeof txDecodeFileName === "function") ? txDecodeFileName(f) : String((f && (f.displayName || f.name)) || "");
+                if (!f || ufName.charAt(0) === "_" || ufName.indexOf(".bak-") !== -1 || ufName.indexOf(".tmp") !== -1) continue;
+                if (seenFiles.hasOwnProperty(ufName)) continue;
                 var loaded = loadPresetSafe(f);
                 if (loaded.success && loaded.preset && !loaded.preset.builtin) {
                     var p = loaded.preset;
                     list.push({
-                        id: p.id || ("user_" + f.name.replace(/\.json$/i, "")),
-                        file: f.name,
-                        name: p.name || f.name.replace(/\.json$/i, ""),
+                        id: p.id || ("user_" + ufName.replace(/\.json$/i, "")),
+                        file: ufName,
+                        name: p.name || ufName.replace(/\.json$/i, ""),
                         icon: p.icon || "\uD83D\uDCC4",
                         faIcon: p.faIcon || p.icon || "ph-bold ph-cards-three",
                         modules: p.modules || [category],
@@ -925,7 +930,7 @@ function _discoverUserPresets(category) {
                         category: category,
                         source: "user"
                     });
-                    seenFiles[f.name] = true;
+                    seenFiles[ufName] = true;
                 }
             }
         }
@@ -1292,8 +1297,9 @@ function repairPresetIndex(optsJSON) {
         var skipped = 0;
         for (var i = 0; i < files.length; i++) {
             var f = files[i];
-            if (f.name === "_index.json" || f.name.indexOf(".bak-") !== -1) continue;
-            if (f.name.indexOf(".tmp") !== -1) continue;
+            var rfName = (typeof txDecodeFileName === "function") ? txDecodeFileName(f) : String((f && (f.displayName || f.name)) || "");
+            if (rfName === "_index.json" || rfName.indexOf(".bak-") !== -1) continue;
+            if (rfName.indexOf(".tmp") !== -1) continue;
             try {
                 f.encoding = "UTF-8";
                 if (!f.open("r")) { skipped++; continue; }
@@ -1304,7 +1310,7 @@ function repairPresetIndex(optsJSON) {
                 if (obj.builtin) continue;
                 newIndex.presets.push({
                     id: obj.id,
-                    file: f.name,
+                    file: rfName,
                     name: obj.name,
                     icon: obj.icon || "📄",
                     faIcon: obj.faIcon || obj.icon || "ph-bold ph-cards-three",
@@ -1677,15 +1683,16 @@ function _extractBoxValues(layer, comp) {
     var use4Corners = hasCornerTL;
     var isLocked = _bBool("Lock Box Size", false);
     
+    var extSW = _bNum("Stroke Width", 0);
     var values = {
         paddingLeft: _bNum("Padding Left", 45),
         paddingRight: _bNum("Padding Right", 45),
         paddingTop: _bNum("Padding Top", 20),
         paddingBottom: _bNum("Padding Bottom", 20),
         use4Corners: use4Corners,
-        cornerFullRound: _bBool("Corner Full Round", true),
-        strokeWidth: _bNum("Stroke Width", 0),
-        strokeOpacity: _bNum("Stroke Opacity", 0),
+        cornerFullRound: _bBool("Corner Full Round", false),
+        strokeWidth: extSW,
+        strokeOpacity: _bNum("Stroke Opacity", extSW > 0 ? 100 : 0),
         strokeColor: _bCol("Stroke Color", [1, 1, 1]),
         strokeTop: _bBool("Stroke Top", true),
         strokeRight: _bBool("Stroke Right", true),

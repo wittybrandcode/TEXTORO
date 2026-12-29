@@ -53,6 +53,7 @@ const TARGETS = [
         transform: (s) => s
             .replace(/((?:src|href)="(?:js\/[^"]*|css\/style\.css|host\/expressions\/shared\/easing\.js)\?v=)[\d.]+(")/g, `$1${nextVer}$2`)
             .replace(/(id="verBadge"[^>]*>)v[^<]+(<)/, `$1v${nextVer}$2`)
+            .replace(/(id="aboutVersion"[^>]*>)v[^<]+(<)/, `$1v${nextVer}$2`)
     },
     {
         rel: 'js/main-entry.js',

@@ -563,6 +563,10 @@
     box-sizing: border-box !important;
 }
 
+.markers-phase-bar[style*="none"] {
+    display: none !important;
+}
+
 .markers-phase-track {
     display: flex !important;
     width: 100% !important;

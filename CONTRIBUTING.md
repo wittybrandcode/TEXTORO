@@ -25,7 +25,7 @@ Before making changes, review [AGENTS.md](AGENTS.md) (and scoped `AGENTS.md` fil
 - **ExtendScript & Expressions (`host/`):** Strict ES3 syntax (`var`, `function() {}`, no arrow functions, no template literals, no trailing commas) so both `javascript-1.0` and legacy `extendscript` engines run cleanly.
 - **Modular CSS (`css/src/`):** Never edit compiled `css/style.css` directly — edit `css/src/*.css` and run `node tools/build-css.js`.
 - **Single Source of Truth (`config/controllers/`):** After modifying controller definitions, regenerate UI contracts via `node tools/gen-contracts.js`.
-- **Phosphor Icons:** Only use icons included in the bundled 128-icon subset (`css/phosphor/bold/style.css`). Run `node tools/smoke/check-phosphor-icons.js --list` to browse available icons.
+- **Phosphor Icons:** Only use icons included in the bundled 136-icon subset (`css/phosphor/bold/style.css`). Run `node tools/smoke/check-phosphor-icons.js --list` to browse available icons.
 - **Production Flags:** Keep `DEBUG: false` in both `js/core/Config.js` and `host/modules/Config.jsx`.
 
 ## Verification Commands
@@ -33,7 +33,7 @@ Before making changes, review [AGENTS.md](AGENTS.md) (and scoped `AGENTS.md` fil
 Run these checks before opening a Pull Request:
 
 ```bash
-# 1. Full cross-platform smoke & drift suite (34 checks)
+# 1. Full cross-platform smoke & drift suite (35 checks)
 node tools/run-smoke.js
 
 # 2. Headless Chrome UI E2E audit (requires Chrome/Edge installed)

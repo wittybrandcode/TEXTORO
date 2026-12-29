@@ -58,9 +58,12 @@ process.stdin.on('end', () => {
         if (fs.existsSync(aeReportPath)) {
             try {
                 const rep = JSON.parse(fs.readFileSync(aeReportPath, 'utf8'));
-                const shaMatch = rep.gitSha && headFull !== 'unknown' && rep.gitSha === headFull;
-                const passed = rep.passed !== undefined ? rep.passed : (rep.total || 0) - (rep.failed || 0);
-                aeSummary = `AE ${rep.aeVersion || '?'} (${passed}/${rep.total || '?'} PASS, errs=${rep.expressionErrors || 0}, sha=${shaMatch ? 'FRESH' : 'STALE'})`;
+                const repSha = rep.commitSha || rep.gitSha || '';
+                const total = rep.totalAssertions !== undefined ? rep.totalAssertions : (rep.total || 0);
+                const failed = rep.failedAssertions !== undefined ? rep.failedAssertions : (rep.failed || 0);
+                const shaMatch = Boolean(repSha && headFull !== 'unknown' && repSha === headFull);
+                const passed = Math.max(0, total - failed);
+                aeSummary = `AE ${rep.aeVersion || '?'} (${passed}/${total || '?'} PASS, errs=${rep.expressionErrors || 0}, sha=${shaMatch ? 'FRESH' : 'STALE'})`;
             } catch (_eR) {
                 aeSummary = 'unreadable';
             }

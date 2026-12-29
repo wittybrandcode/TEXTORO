@@ -28,13 +28,13 @@
   Animate text character-by-character or word-by-word with customizable cursors, blink timing, soft reveal blur, multi-line staggering, and live font size, spacing, and color controls — with natural Arabic shaping and mixed Arabic/English support.
 
 - **Dynamic Responsive Boxes**
-  Build smart background boxes in 2D and 3D that automatically resize around your text, with independent 4-corner rounding, per-side strokes (Top / Right / Bottom / Left), stroke alignment (Inside / Center / Outside), dashes, trim paths, and separate fill & stroke opacity.
+  Build smart background boxes in 2D and 3D that automatically resize around your text, with smart auto-pill rounding, independent 4-corner rounding, per-side strokes (Top / Right / Bottom / Left), stroke alignment (Inside / Center / Outside), dashes, trim paths, and separate fill & stroke opacity.
 
-- **Visual Presets Library**
-  Browse, favorite, save, and apply Type, Box, Motion, and complete Title presets with instant live animated previews — including a one-click **English / Arabic** preview toggle.
+- **Visual Presets Library (56 Built-in Presets)**
+  Browse, favorite, save, import/export, and apply **56 built-in presets** across **Type, Box, Compound, Motion, and Complete Templates** with instant live animated previews — including a one-click **English / Arabic** preview toggle.
 
 - **Smooth Motion & Physics**
-  Animate Position, Scale, Rotation, and Opacity independently for both IN and OUT phases using classic easing curves or responsive spring physics with an interactive live preview.
+  Animate Position, Scale, Rotation, and Opacity for both IN and OUT phases using classic easing curves or analytical spring physics with 6 quick spring presets, tunable physics parameters (Stiffness, Damping, Mass, Velocity), and 3-state OUT link modes (Mirror / Continue / Custom).
 
 - **Smart Timeline Markers**
   Filter, offset, stagger, and align animation markers across multiple layers with frame-accurate precision across all standard video frame rates.

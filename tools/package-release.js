@@ -187,7 +187,7 @@ if (args.has('--require-ae-report')) {
     }
 }
 
-// Gate C: All paths referenced in CSXS/manifest.xml must exist inside dist/TEXTORO
+// Gate D: All paths referenced in CSXS/manifest.xml must exist inside dist/TEXTORO
 const manifestPath = path.join(STAGE_DIR, 'CSXS/manifest.xml');
 const manifestXml = fs.readFileSync(manifestPath, 'utf8');
 const verMatch = manifestXml.match(/ExtensionBundleVersion="([^"]+)"/);
@@ -205,7 +205,7 @@ for (const m of refTags) {
     }
 }
 
-// Gate D: Every local <script src> and <link href> in dist/TEXTORO/index.html must exist inside dist/TEXTORO
+// Gate E: Every local <script src> and <link href> in dist/TEXTORO/index.html must exist inside dist/TEXTORO
 const stagedHtml = fs.readFileSync(path.join(STAGE_DIR, 'index.html'), 'utf8');
 for (const m of stagedHtml.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+)"/gi)) {
     const rawRef = m[1].trim().split('?')[0].split('#')[0];

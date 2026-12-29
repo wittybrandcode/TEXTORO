@@ -462,6 +462,10 @@ function _createBox(textLayer, comp, opts) {
     // ─────────────────────────────────────────────────────────────
     if (CONFIG && CONFIG.DEBUG) $.writeln("[TEXTORO] Creating box controllers...");
     
+    var effStrokeW = (opts.strokeWidth != null) ? opts.strokeWidth : BOX_CONFIG.DEFAULTS.STROKE_WIDTH;
+    var defaultStrokeOp = (effStrokeW > 0)
+        ? BOX_CONFIG.DEFAULTS.OPACITY
+        : ((BOX_CONFIG.DEFAULTS.STROKE_OPACITY !== undefined) ? BOX_CONFIG.DEFAULTS.STROKE_OPACITY : BOX_CONFIG.DEFAULTS.OPACITY);
     // تحضير القيم للـ Controllers - C-05: الافتراضيات من BOX_CONFIG.DEFAULTS
     var controllerValues = {
         // Padding
@@ -470,8 +474,8 @@ function _createBox(textLayer, comp, opts) {
         "Padding Top": (opts.paddingTop != null) ? opts.paddingTop : BOX_CONFIG.DEFAULTS.PADDING_V,
         "Padding Bottom": (opts.paddingBottom != null) ? opts.paddingBottom : BOX_CONFIG.DEFAULTS.PADDING_V,
         // Stroke
-        "Stroke Width": (opts.strokeWidth != null) ? opts.strokeWidth : BOX_CONFIG.DEFAULTS.STROKE_WIDTH,
-        "Stroke Opacity": (opts.strokeOpacity != null) ? opts.strokeOpacity : ((BOX_CONFIG.DEFAULTS.STROKE_OPACITY !== undefined) ? BOX_CONFIG.DEFAULTS.STROKE_OPACITY : BOX_CONFIG.DEFAULTS.OPACITY),
+        "Stroke Width": effStrokeW,
+        "Stroke Opacity": (opts.strokeOpacity != null) ? opts.strokeOpacity : defaultStrokeOp,
         "Stroke Color": opts.strokeColor || BOX_CONFIG.DEFAULTS.STROKE_COLOR,
         "Stroke Top": (opts.strokeTop !== undefined && opts.strokeTop !== null) ? (opts.strokeTop !== false && opts.strokeTop !== 0) : true,
         "Stroke Right": (opts.strokeRight !== undefined && opts.strokeRight !== null) ? (opts.strokeRight !== false && opts.strokeRight !== 0) : true,
@@ -501,9 +505,12 @@ function _createBox(textLayer, comp, opts) {
     };
     
     // Corner - Smart Full Round (auto semicircle/pill) + depends on use4Corners
+    var hasExplicitCorner = !!opts.use4Corners ||
+        opts.cornerRadius != null || opts.cornerTL != null ||
+        opts.cornerTR != null || opts.cornerBR != null || opts.cornerBL != null;
     controllerValues["Corner Full Round"] = (opts.cornerFullRound !== undefined && opts.cornerFullRound !== null)
         ? (opts.cornerFullRound === true || opts.cornerFullRound === 1)
-        : (BOX_CONFIG.DEFAULTS.CORNER_FULL_ROUND === true);
+        : (hasExplicitCorner ? false : (BOX_CONFIG.DEFAULTS.CORNER_FULL_ROUND === true));
     if (opts.use4Corners) {
         controllerValues["Corner TL"] = (opts.cornerTL !== null && opts.cornerTL !== undefined) ? opts.cornerTL : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;
         controllerValues["Corner TR"] = (opts.cornerTR !== null && opts.cornerTR !== undefined) ? opts.cornerTR : BOX_CONFIG.DEFAULTS.CORNER_RADIUS;
@@ -587,8 +594,8 @@ function _createBox(textLayer, comp, opts) {
     var _boxOpts = {
         use4Corners: !!opts.use4Corners,
         hideWhenEmpty: opts.hideWhenEmpty,
-        strokeCap: opts.strokeCap,
-        strokeJoin: opts.strokeJoin
+        strokeCap: controllerValues["Stroke Cap"],
+        strokeJoin: controllerValues["Stroke Join"]
     };
 
     var _zeroThrowSrc = 'var p=(typeof hasParent!=="undefined")?(hasParent?parent:null):((typeof parent!=="undefined")?parent:null);if(!p){try{var _tt=effect("Target Text")(1);if(_tt&&!_tt.name&&_tt.value)_tt=_tt.value;if(_tt!=null&&_tt.name!="")p=_tt;}catch(eT){}} ';
@@ -717,8 +724,10 @@ function _createStrokeRunGroup(parentContents, groupName, runIdx, opts) {
     trimPaths.property("ADBE Vector Trim Offset").expression = srcRes + '(p && p.name != "") ? p.effect("Trim Offset")(1) : value;';
 
     var stroke = sContents.addProperty("ADBE Vector Graphic - Stroke");
-    var capVal = (opts.strokeCap != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeCap))) : 1;
-    var joinVal = (opts.strokeJoin != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeJoin))) : 1;
+    var defCap = (BOX_CONFIG && BOX_CONFIG.DEFAULTS && BOX_CONFIG.DEFAULTS.STROKE_CAP != null) ? BOX_CONFIG.DEFAULTS.STROKE_CAP : 2;
+    var defJoin = (BOX_CONFIG && BOX_CONFIG.DEFAULTS && BOX_CONFIG.DEFAULTS.STROKE_JOIN != null) ? BOX_CONFIG.DEFAULTS.STROKE_JOIN : 2;
+    var capVal = (opts.strokeCap != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeCap))) : defCap;
+    var joinVal = (opts.strokeJoin != null) ? Math.max(1, Math.min(3, Math.round(opts.strokeJoin))) : defJoin;
     // Note: AE ADBE Vector Stroke Line Cap / Join are non-animatable enums (canSetExpression === false);
     // kept synced imperatively via syncBoxStrokeStyle().
     try {

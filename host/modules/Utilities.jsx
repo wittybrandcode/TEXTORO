@@ -172,6 +172,24 @@ function txTrim(s) {
 }
 
 /**
+ * فك ترميز اسم الملف في ExtendScript بأمان (يمنع %20 و%D8% للأسماء العربية والمسافات)
+ * @param {File|Folder} fileObj
+ * @returns {string}
+ */
+function txDecodeFileName(fileObj) {
+    if (!fileObj) return "";
+    try {
+        if (fileObj.displayName && String(fileObj.displayName).length > 0) {
+            return String(fileObj.displayName);
+        }
+    } catch(_eDN) {}
+    var raw = "";
+    try { raw = String(fileObj.name || ""); } catch(_eRN) { raw = ""; }
+    if (!raw) return "";
+    try { return decodeURI(raw); } catch(_eDec) { return raw; }
+}
+
+/**
  * تجريد رموز المؤشر من النص والتأكد من عدم إعادة رمز المؤشر فقط
  * @param {string} text
  * @returns {string}

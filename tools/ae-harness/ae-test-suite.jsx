@@ -1421,6 +1421,46 @@
         if (invBox) scanExpressionErrors(invBox, "StudioWhiteInverseBox");
         record(invOk, "L4: Template studio-white-inverse applies White Pill + Emerald text + Continue Motion with 0 errors",
             "txt=" + String(invTextCol) + " box=" + String(invBoxFill) + " link=" + invLink);
+
+        // Final Close-Out P0/P1 Real AE Runtime Checks
+        var coColRes = safeJSONParse(collectTextoroMarkers("{}"), null);
+        record(!!(coColRes && coColRes.success && coColRes.data && coColRes.data.markers && coColRes.data.markers.length >= 4),
+            "L3: CloseOut P0-1 collectTextoroMarkers('{}') succeeds in AE without ReferenceError",
+            "count=" + (coColRes && coColRes.data && coColRes.data.markers ? coColRes.data.markers.length : -1));
+
+        var coNewRes = safeJSONParse(createNewTextLayer(), null);
+        var coNewLyr = brandComp.layer(1);
+        var coNewDoc = coNewLyr ? readPreExpressionTextDoc(coNewLyr.property("ADBE Text Properties").property("ADBE Text Document"), 0) : null;
+        record(!!(coNewRes && coNewRes.success && coNewDoc && Math.abs(coNewDoc.fontSize - 64) < 0.5),
+            "L3: CloseOut P0-2 createNewTextLayer() creates 64px White text layer without ReferenceError",
+            "fs=" + (coNewDoc ? coNewDoc.fontSize : -1));
+
+        // P0-3: applyMotionPreset mode='out' on Continue preset (slide-pass.json) sets Pos Out To X == +140
+        for (var coDi = 1; coDi <= brandComp.numLayers; coDi++) brandComp.layer(coDi).selected = false;
+        coNewLyr.selected = true;
+        var coOutRes = safeJSONParse(applyMotionPreset(JSON.stringify({ fileName: "slide-pass.json", mode: "out" })), null);
+        var coOutFx = coNewLyr.property("ADBE Effect Parade");
+        var coOutX = (coOutFx && coOutFx.property("Pos Out To X")) ? coOutFx.property("Pos Out To X").property(1).value : 0;
+        var coOutLm = (coOutFx && coOutFx.property("Pos Link Mode")) ? coOutFx.property("Pos Link Mode").property(1).value : -1;
+        record(!!(coOutRes && coOutRes.success && coOutLm === 1 && Math.abs(coOutX - 140) < 0.5),
+            "L4: CloseOut P0-3 applyMotionPreset(slide-pass, mode='out') computes Continue exit +140px",
+            "lm=" + coOutLm + " outToX=" + coOutX);
+
+        // P0-4 & P1-1 & P1-5a: createBox({strokeWidth:4}) promotes Stroke Opacity=100 & Round Cap=2; use4Corners clears Auto-Pill
+        var coBx1 = safeJSONParse(createBox(JSON.stringify({ strokeWidth: 4 })), null);
+        var coBx1So = (coOutFx && coOutFx.property("Stroke Opacity")) ? coOutFx.property("Stroke Opacity").property(1).value : 0;
+        var coBx1Lyr = _findAssociatedBoxLayer(coNewLyr, brandComp);
+        var coBx1Cap = 0;
+        try {
+            coBx1Cap = coBx1Lyr.property("ADBE Root Vectors Group").property("Box").property("ADBE Vectors Group")
+                .property("Stroke Primary").property("ADBE Vectors Group").property("ADBE Vector Graphic - Stroke")
+                .property("ADBE Vector Stroke Line Cap").value;
+        } catch (_eCapRd) {}
+        var coBx2 = safeJSONParse(createBox(JSON.stringify({ use4Corners: true, cornerTL: 28, cornerTR: 28, cornerBR: 28, cornerBL: 4 })), null);
+        var coBx2FR = (coOutFx && coOutFx.property("Corner Full Round")) ? coOutFx.property("Corner Full Round").property(1).value : -1;
+        record(!!(coBx1 && coBx1.success && coBx1So === 100 && coBx1Cap === 2 && coBx2 && coBx2.success && coBx2FR === 0),
+            "L4: CloseOut P0-4/P1-1/P1-5a Box stroke auto-opacity=100%, Round Cap=2 & 4-Corners clears Auto-Pill",
+            "so=" + coBx1So + " cap=" + coBx1Cap + " fullR4C=" + coBx2FR);
         brandComp.remove();
 
         // ════════════════════════════════════════════════════════════════

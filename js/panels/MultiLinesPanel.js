@@ -113,12 +113,12 @@ TEXTORO.Panels.MultiLines = (function() {
 
         if (TEXTORO.Time && typeof TEXTORO.Time.enforceMarkerGap === 'function') {
             var gapItems = [
-                { id: 'numBlinkStart', label: 'BLINK_START', value: getTimeNum('numBlinkStart', 1), active: showCur },
-                { id: 'numInStart', label: 'IN_START', value: getTimeNum('numInStart', 2), active: true },
-                { id: 'numInEnd', label: 'IN_END', value: getTimeNum('numInEnd', 3), active: true },
-                { id: 'numOutStart', label: 'OUT_START', value: getTimeNum('numOutStart', 6), active: !noOut },
-                { id: 'numOutEnd', label: 'OUT_END', value: getTimeNum('numOutEnd', 7), active: !noOut },
-                { id: 'numBlinkEnd', label: 'BLINK_END', value: getTimeNum('numBlinkEnd', 10), active: showCur }
+                { id: 'numBlinkStart', label: 'BLINK_START', value: getTimeNum('numBlinkStart', 0.2), active: showCur },
+                { id: 'numInStart', label: 'IN_START', value: getTimeNum('numInStart', 0.5), active: true },
+                { id: 'numInEnd', label: 'IN_END', value: getTimeNum('numInEnd', 2), active: true },
+                { id: 'numOutStart', label: 'OUT_START', value: getTimeNum('numOutStart', 5), active: !noOut },
+                { id: 'numOutEnd', label: 'OUT_END', value: getTimeNum('numOutEnd', 6), active: !noOut },
+                { id: 'numBlinkEnd', label: 'BLINK_END', value: getTimeNum('numBlinkEnd', 8), active: showCur }
             ];
             var gapRes = TEXTORO.Time.enforceMarkerGap(gapItems);
             if (gapRes && gapRes.adjusted && TEXTORO.UI && TEXTORO.UI.StatusBar) {
@@ -137,14 +137,14 @@ TEXTORO.Panels.MultiLines = (function() {
             applyType: true,
             applyBox: false,
             
-            // Typewriter options
+            // Typewriter options (preserve source layer fontSize on split via 0)
             direction: getDirection(),
             boxRTL: getDirection() === 'rtl',
-            fontSize: getNum('numFontSize', 0),
-            inStart: getTimeNum('numInStart', 2),
-            inEnd: getTimeNum('numInEnd', 3),
-            outStart: noOut ? -1 : getTimeNum('numOutStart', 6),
-            outEnd: noOut ? -1 : getTimeNum('numOutEnd', 7),
+            fontSize: 0,
+            inStart: getTimeNum('numInStart', 0.5),
+            inEnd: getTimeNum('numInEnd', 2),
+            outStart: noOut ? -1 : getTimeNum('numOutStart', 5),
+            outEnd: noOut ? -1 : getTimeNum('numOutEnd', 6),
             noOut: noOut,
             showCursor: showCur,
             cursorBefore: chkCursorBeforeEl ? chkCursorBeforeEl.checked : false,
@@ -153,8 +153,8 @@ TEXTORO.Panels.MultiLines = (function() {
             cursorColor: colorCursorEl ? colorCursorEl.value : '#ffffff',
             cursorSpacing: getNum('numCursorSpacing', 0),
             blinkSpeed: getNum('numBlinkSpeed', 2),
-            blinkStart: getTimeNum('numBlinkStart', 1),
-            blinkEnd: getTimeNum('numBlinkEnd', 10),
+            blinkStart: getTimeNum('numBlinkStart', 0.2),
+            blinkEnd: getTimeNum('numBlinkEnd', 8),
             blinkInHold: (function() { var el = document.getElementById('chkBlinkInHold'); return el ? el.checked : true; })(),
             reverse: chkReverseEl ? chkReverseEl.checked : false,
             wordMode: chkWordModeEl ? chkWordModeEl.checked : false,

@@ -3558,11 +3558,14 @@ button.copied {
     font-size: var(--icon-md, 15.5px) !important;
 }
 
-/* Subbar Filter Active States */
+/* Subbar Filter Active States (explicit child i color overrides .subbar-btn.active i) */
 .filter-btn.type.active {
     color: #10b981 !important;
     border-color: #10b981 !important;
     background: rgba(16, 185, 129, 0.16) !important;
+}
+.filter-btn.type.active i {
+    color: #10b981 !important;
 }
 
 .filter-btn.box.active {
@@ -3570,17 +3573,26 @@ button.copied {
     border-color: #0284c7 !important;
     background: rgba(2, 132, 199, 0.16) !important;
 }
+.filter-btn.box.active i {
+    color: #38bdf8 !important;
+}
 
 .filter-btn.motion.active {
     color: #a78bfa !important;
     border-color: #8b5cf6 !important;
     background: rgba(139, 92, 246, 0.16) !important;
 }
+.filter-btn.motion.active i {
+    color: #a78bfa !important;
+}
 
 .filter-btn.fav.active {
     color: #f59e0b !important;
     border-color: #f59e0b !important;
     background: rgba(245, 158, 11, 0.16) !important;
+}
+.filter-btn.fav.active i {
+    color: #f59e0b !important;
 }
 
 /* Favorite Button */
@@ -3797,7 +3809,8 @@ button.copied {
     color: #ffffff !important;
 }
 
-.presets-search .presets-sort-toggle.active {
+.presets-search .presets-sort-toggle.active,
+.presets-search .presets-sort-toggle.active i {
     color: #10b981 !important;
 }
 
@@ -4808,6 +4821,10 @@ button.copied {
     box-sizing: border-box !important;
 }
 
+.markers-phase-bar[style*="none"] {
+    display: none !important;
+}
+
 .markers-phase-track {
     display: flex !important;
     width: 100% !important;
@@ -5266,12 +5283,6 @@ button.copied {
     border-color: #10b981 !important;
 }
 
-.preset-emoji {
-    font-size: 11px !important;
-    line-height: 1 !important;
-    display: inline-block !important;
-}
-
 /* ═══════════════════════════════════════════════════════════════
    LIVE HOVER DISC MOTION ANIMATIONS (Exact Kinematic Emulation)
    ═══════════════════════════════════════════════════════════════ */
@@ -5467,15 +5478,22 @@ button.copied {
     color: #10b981 !important;
 }
 
-/* 3-State Link Mode Continue State (LinkMode == 2) */
-.link-btn.continue {
+/* 3-State Link Mode Continue State (LinkMode == 2, scoped above #panel-motion .link-btn) */
+#panel-motion .link-btn.continue {
     background: rgba(139, 92, 246, 0.18) !important;
     border-color: #8b5cf6 !important;
     color: #c4b5fd !important;
 }
 
-.link-btn.continue:hover {
+#panel-motion .link-btn.continue i.ph-bold {
+    color: #c4b5fd !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+
+#panel-motion .link-btn.continue:hover {
     background: rgba(139, 92, 246, 0.28) !important;
+    border-color: #a78bfa !important;
     color: #ede9fe !important;
 }
 

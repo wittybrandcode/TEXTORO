@@ -17,7 +17,7 @@ const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 
 const LAYERS = [
     { id: '1_registry', label: 'Controller Registry (config/controllers)', dirs: ['config/controllers'] },
-    { id: '2_contracts_defaults', label: 'Contracts & Defaults (js/state)', files: ['js/state/ControllerContracts.js', 'js/state/Defaults.js'] },
+    { id: '2_contracts_defaults', label: 'Contracts & Defaults (js/generated, js/state)', files: ['js/generated/ControllerContracts.js', 'js/state/Defaults.js'] },
     { id: '3_html_subbar', label: 'UI Shell & SubBar (index.html, SubBar.js)', files: ['index.html', 'js/ui/SubBar.js'] },
     { id: '4_panels', label: 'Panels & Inspector (js/panels)', dirs: ['js/panels'] },
     { id: '5_host_managers', label: 'Host Managers (host/modules)', dirs: ['host/modules'] },

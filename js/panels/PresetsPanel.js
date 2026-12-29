@@ -852,10 +852,13 @@ TEXTORO.Panels.Presets = (function() {
             var sAlign = (vals.strokeAlign != null) ? Math.round(Number(vals.strokeAlign)) : 0;
             var effSw = (sAlign === 1) ? Math.min(sw, Math.min(fw, fh)) : sw;
             var shift = (sAlign === 1) ? (-effSw / 2) : ((sAlign === 2) ? (effSw / 2) : 0);
-            var sx = fx - shift;
-            var sy = fy - shift;
-            var swW = Math.max(0, fw + 2 * shift);
-            var swH = Math.max(0, fh + 2 * shift);
+            var allSides = (sT && sR && sB && sL);
+            var sx = fx - ((allSides || sL) ? shift : 0);
+            var sxEnd = fx + fw + ((allSides || sR) ? shift : 0);
+            var sy = fy - ((allSides || sT) ? shift : 0);
+            var syEnd = fy + fh + ((allSides || sB) ? shift : 0);
+            var swW = Math.max(0, sxEnd - sx);
+            var swH = Math.max(0, syEnd - sy);
             var srTL = (rTL > 0) ? Math.max(0, rTL + shift) : 0;
             var srTR = (rTR > 0) ? Math.max(0, rTR + shift) : 0;
             var srBR = (rBR > 0) ? Math.max(0, rBR + shift) : 0;
@@ -1139,23 +1142,23 @@ TEXTORO.Panels.Presets = (function() {
         var fromY = vals.animatePosition ? scalePos(vals.posFromY, 44) : 0;
         var toX = vals.animatePosition ? scalePos(vals.posToX, 90) : 0;
         var toY = vals.animatePosition ? scalePos(vals.posToY, 44) : 0;
-        var posUnlinked = (Number(vals.posLinkMode) === 1);
-        var outFromX = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutFromX, 90) : toX) : 0;
-        var outFromY = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutFromY, 44) : toY) : 0;
-        var outToX = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutToX, 90) : fromX) : 0;
-        var outToY = vals.animatePosition ? (posUnlinked ? scalePos(vals.posOutToY, 44) : fromY) : 0;
+        var posLm = Number(vals.posLinkMode) || 0;
+        var outFromX = vals.animatePosition ? (posLm === 1 ? scalePos(vals.posOutFromX, 90) : toX) : 0;
+        var outFromY = vals.animatePosition ? (posLm === 1 ? scalePos(vals.posOutFromY, 44) : toY) : 0;
+        var outToX = vals.animatePosition ? (posLm === 1 ? scalePos(vals.posOutToX, 90) : (posLm === 2 ? Math.max(-90, Math.min(90, 2 * toX - fromX)) : fromX)) : 0;
+        var outToY = vals.animatePosition ? (posLm === 1 ? scalePos(vals.posOutToY, 44) : (posLm === 2 ? Math.max(-44, Math.min(44, 2 * toY - fromY)) : fromY)) : 0;
 
         var fromScale = vals.animateScale ? ((vals.scaleFrom != null ? Number(vals.scaleFrom) : 100) / 100) : 1;
         var toScale = vals.animateScale ? ((vals.scaleTo != null ? Number(vals.scaleTo) : 100) / 100) : 1;
-        var scaleUnlinked = (Number(vals.scaleLinkMode) === 1);
-        var outFromScale = vals.animateScale ? (scaleUnlinked ? ((vals.scaleOutFrom != null ? Number(vals.scaleOutFrom) : 100) / 100) : toScale) : 1;
-        var outToScale = vals.animateScale ? (scaleUnlinked ? ((vals.scaleOutTo != null ? Number(vals.scaleOutTo) : 100) / 100) : fromScale) : 1;
+        var scaleLm = Number(vals.scaleLinkMode) || 0;
+        var outFromScale = vals.animateScale ? (scaleLm === 1 ? ((vals.scaleOutFrom != null ? Number(vals.scaleOutFrom) : 100) / 100) : toScale) : 1;
+        var outToScale = vals.animateScale ? (scaleLm === 1 ? ((vals.scaleOutTo != null ? Number(vals.scaleOutTo) : 100) / 100) : (scaleLm === 2 ? Math.max(0, 2 * toScale - fromScale) : fromScale)) : 1;
 
         var fromRot = vals.animateRotation ? (Number(vals.rotFrom) || 0) : 0;
         var toRot = vals.animateRotation ? (Number(vals.rotTo) || 0) : 0;
-        var rotUnlinked = (Number(vals.rotLinkMode) === 1);
-        var outFromRot = vals.animateRotation ? (rotUnlinked ? (Number(vals.rotOutFrom) || 0) : toRot) : 0;
-        var outToRot = vals.animateRotation ? (rotUnlinked ? (Number(vals.rotOutTo) || 0) : fromRot) : 0;
+        var rotLm = Number(vals.rotLinkMode) || 0;
+        var outFromRot = vals.animateRotation ? (rotLm === 1 ? (Number(vals.rotOutFrom) || 0) : toRot) : 0;
+        var outToRot = vals.animateRotation ? (rotLm === 1 ? (Number(vals.rotOutTo) || 0) : (rotLm === 2 ? (2 * toRot - fromRot) : fromRot)) : 0;
 
         var fromOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityFrom != null ? Number(vals.opacityFrom) : 0)) / 100) : 1;
         var toOp = vals.animateOpacity ? (Math.max(0, Math.min(100, vals.opacityTo != null ? Number(vals.opacityTo) : 100)) / 100) : 1;

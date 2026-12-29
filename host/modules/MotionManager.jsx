@@ -1079,24 +1079,29 @@ function applyMotionPreset(optsJSON) {
             motionOpts.outEnd = markerTiming.outEnd;
             
             if (mode === 'out') {
+                var pLm = _toFiniteNumber(v.posLinkMode, 0);
                 motionOpts.posLinkMode = 1;
-                motionOpts.posOutFromX = _toFiniteNumber(v.posOutFromX, pToX);
-                motionOpts.posOutFromY = _toFiniteNumber(v.posOutFromY, pToY);
-                motionOpts.posOutToX = _toFiniteNumber(v.posOutToX, pFromX);
-                motionOpts.posOutToY = _toFiniteNumber(v.posOutToY, pFromY);
-                
+                motionOpts.posOutFromX = (pLm === 1) ? _toFiniteNumber(v.posOutFromX, pToX) : pToX;
+                motionOpts.posOutFromY = (pLm === 1) ? _toFiniteNumber(v.posOutFromY, pToY) : pToY;
+                motionOpts.posOutToX = (pLm === 1) ? _toFiniteNumber(v.posOutToX, pFromX) : (pLm === 2 ? (2 * pToX - pFromX) : pFromX);
+                motionOpts.posOutToY = (pLm === 1) ? _toFiniteNumber(v.posOutToY, pFromY) : (pLm === 2 ? (2 * pToY - pFromY) : pFromY);
+
+                var sLm = _toFiniteNumber(v.scaleLinkMode, 0);
                 motionOpts.scaleLinkMode = 1;
-                motionOpts.scaleOutFrom = _toFiniteNumber(v.scaleOutFrom, sTo);
-                motionOpts.scaleOutTo = _toFiniteNumber(v.scaleOutTo, sFrom);
-                
+                motionOpts.scaleOutFrom = (sLm === 1) ? _toFiniteNumber(v.scaleOutFrom, sTo) : sTo;
+                motionOpts.scaleOutTo = (sLm === 1) ? _toFiniteNumber(v.scaleOutTo, sFrom) : (sLm === 2 ? Math.max(0, 2 * sTo - sFrom) : sFrom);
+
+                var rLm = _toFiniteNumber(v.rotLinkMode, 0);
                 motionOpts.rotLinkMode = 1;
-                motionOpts.rotOutFrom = _toFiniteNumber(v.rotOutFrom, rTo);
-                motionOpts.rotOutTo = _toFiniteNumber(v.rotOutTo, rFrom);
-                
+                motionOpts.rotOutFrom = (rLm === 1) ? _toFiniteNumber(v.rotOutFrom, rTo) : rTo;
+                motionOpts.rotOutTo = (rLm === 1) ? _toFiniteNumber(v.rotOutTo, rFrom) : (rLm === 2 ? (2 * rTo - rFrom) : rFrom);
+
+                var oLm = _toFiniteNumber(v.opacityLinkMode, 0);
                 motionOpts.opacityLinkMode = 1;
-                motionOpts.opacityOutFrom = _toFiniteNumber(v.opacityOutFrom, oTo);
-                motionOpts.opacityOutTo = _toFiniteNumber(v.opacityOutTo, oFrom);
+                motionOpts.opacityOutFrom = (oLm === 1) ? _toFiniteNumber(v.opacityOutFrom, oTo) : oTo;
+                motionOpts.opacityOutTo = (oLm === 1) ? _toFiniteNumber(v.opacityOutTo, oFrom) : oFrom;
             } else {
+                if (v.posLinkMode !== undefined) motionOpts.posLinkMode = _toFiniteNumber(v.posLinkMode, 0);
                 if (v.posOutFromX !== undefined || v.posOutToX !== undefined || v.posOutFromY !== undefined || v.posOutToY !== undefined) {
                     motionOpts.posLinkMode = _toFiniteNumber(v.posLinkMode, 1);
                     motionOpts.posOutFromX = _toFiniteNumber(v.posOutFromX, pToX);
@@ -1104,16 +1109,19 @@ function applyMotionPreset(optsJSON) {
                     motionOpts.posOutToX = _toFiniteNumber(v.posOutToX, pFromX);
                     motionOpts.posOutToY = _toFiniteNumber(v.posOutToY, pFromY);
                 }
+                if (v.scaleLinkMode !== undefined) motionOpts.scaleLinkMode = _toFiniteNumber(v.scaleLinkMode, 0);
                 if (v.scaleOutFrom !== undefined || v.scaleOutTo !== undefined) {
                     motionOpts.scaleLinkMode = _toFiniteNumber(v.scaleLinkMode, 1);
                     motionOpts.scaleOutFrom = _toFiniteNumber(v.scaleOutFrom, sTo);
                     motionOpts.scaleOutTo = _toFiniteNumber(v.scaleOutTo, sFrom);
                 }
+                if (v.rotLinkMode !== undefined) motionOpts.rotLinkMode = _toFiniteNumber(v.rotLinkMode, 0);
                 if (v.rotOutFrom !== undefined || v.rotOutTo !== undefined) {
                     motionOpts.rotLinkMode = _toFiniteNumber(v.rotLinkMode, 1);
                     motionOpts.rotOutFrom = _toFiniteNumber(v.rotOutFrom, rTo);
                     motionOpts.rotOutTo = _toFiniteNumber(v.rotOutTo, rFrom);
                 }
+                if (v.opacityLinkMode !== undefined) motionOpts.opacityLinkMode = _toFiniteNumber(v.opacityLinkMode, 0);
                 if (v.opacityOutFrom !== undefined || v.opacityOutTo !== undefined) {
                     motionOpts.opacityLinkMode = _toFiniteNumber(v.opacityLinkMode, 1);
                     motionOpts.opacityOutFrom = _toFiniteNumber(v.opacityOutFrom, oTo);
@@ -1361,6 +1369,10 @@ function applyMotionPresetMulti(optsJSON) {
                 stOutS = -2;
                 stOutE = -2;
             }
+            var pLmM = _toFiniteNumber(v.posLinkMode, hasIndepPos ? 1 : 0);
+            var sLmM = _toFiniteNumber(v.scaleLinkMode, hasIndepScl ? 1 : 0);
+            var rLmM = _toFiniteNumber(v.rotLinkMode, hasIndepRot ? 1 : 0);
+            var oLmM = _toFiniteNumber(v.opacityLinkMode, hasIndepOpa ? 1 : 0);
             var motionOpts = {
                 inStart: (modeMulti === 'out') ? 0 : stInS,
                 inEnd: (modeMulti === 'out') ? 0 : stInE,
@@ -1371,29 +1383,29 @@ function applyMotionPresetMulti(optsJSON) {
                 animatePosition: v.animatePosition || (v.position && v.position.enabled) || false,
                 posFromX: (modeMulti === 'out') ? posToX : posFromX, posFromY: (modeMulti === 'out') ? posToY : posFromY,
                 posToX: posToX, posToY: posToY,
-                posLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.posLinkMode, hasIndepPos ? 1 : 0),
-                posOutFromX: _toFiniteNumber(v.posOutFromX, posToX),
-                posOutFromY: _toFiniteNumber(v.posOutFromY, posToY),
-                posOutToX: _toFiniteNumber(v.posOutToX, posFromX),
-                posOutToY: _toFiniteNumber(v.posOutToY, posFromY),
+                posLinkMode: (modeMulti === 'out') ? 1 : pLmM,
+                posOutFromX: (modeMulti === 'out' && pLmM !== 1) ? posToX : _toFiniteNumber(v.posOutFromX, posToX),
+                posOutFromY: (modeMulti === 'out' && pLmM !== 1) ? posToY : _toFiniteNumber(v.posOutFromY, posToY),
+                posOutToX: (modeMulti === 'out' && pLmM !== 1) ? (pLmM === 2 ? (2 * posToX - posFromX) : posFromX) : _toFiniteNumber(v.posOutToX, posFromX),
+                posOutToY: (modeMulti === 'out' && pLmM !== 1) ? (pLmM === 2 ? (2 * posToY - posFromY) : posFromY) : _toFiniteNumber(v.posOutToY, posFromY),
                 // Scale IN + OUT
                 animateScale: v.animateScale || (v.scale && v.scale.enabled) || false,
                 scaleFrom: (modeMulti === 'out') ? scaleTo : scaleFrom, scaleTo: scaleTo,
-                scaleLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.scaleLinkMode, hasIndepScl ? 1 : 0),
-                scaleOutFrom: _toFiniteNumber(v.scaleOutFrom, scaleTo),
-                scaleOutTo: _toFiniteNumber(v.scaleOutTo, scaleFrom),
+                scaleLinkMode: (modeMulti === 'out') ? 1 : sLmM,
+                scaleOutFrom: (modeMulti === 'out' && sLmM !== 1) ? scaleTo : _toFiniteNumber(v.scaleOutFrom, scaleTo),
+                scaleOutTo: (modeMulti === 'out' && sLmM !== 1) ? (sLmM === 2 ? Math.max(0, 2 * scaleTo - scaleFrom) : scaleFrom) : _toFiniteNumber(v.scaleOutTo, scaleFrom),
                 // Rotation IN + OUT
                 animateRotation: v.animateRotation || (v.rotation && v.rotation.enabled) || false,
                 rotFrom: (modeMulti === 'out') ? rotTo : rotFrom, rotTo: rotTo,
-                rotLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.rotLinkMode, hasIndepRot ? 1 : 0),
-                rotOutFrom: _toFiniteNumber(v.rotOutFrom, rotTo),
-                rotOutTo: _toFiniteNumber(v.rotOutTo, rotFrom),
+                rotLinkMode: (modeMulti === 'out') ? 1 : rLmM,
+                rotOutFrom: (modeMulti === 'out' && rLmM !== 1) ? rotTo : _toFiniteNumber(v.rotOutFrom, rotTo),
+                rotOutTo: (modeMulti === 'out' && rLmM !== 1) ? (rLmM === 2 ? (2 * rotTo - rotFrom) : rotFrom) : _toFiniteNumber(v.rotOutTo, rotFrom),
                 // Opacity IN + OUT
                 animateOpacity: v.animateOpacity || (v.opacity && v.opacity.enabled) || false,
                 opacityFrom: (modeMulti === 'out') ? opacityTo : opacityFrom, opacityTo: opacityTo,
-                opacityLinkMode: (modeMulti === 'out') ? 1 : _toFiniteNumber(v.opacityLinkMode, hasIndepOpa ? 1 : 0),
-                opacityOutFrom: _toFiniteNumber(v.opacityOutFrom, opacityTo),
-                opacityOutTo: _toFiniteNumber(v.opacityOutTo, opacityFrom),
+                opacityLinkMode: (modeMulti === 'out') ? 1 : oLmM,
+                opacityOutFrom: (modeMulti === 'out' && oLmM !== 1) ? opacityTo : _toFiniteNumber(v.opacityOutFrom, opacityTo),
+                opacityOutTo: (modeMulti === 'out' && oLmM !== 1) ? opacityFrom : _toFiniteNumber(v.opacityOutTo, opacityFrom),
                 // Easing & Physics
                 easingType: easingType, easingStrength: easingStrength,
                 springStiffness: _toFiniteNumber(opts.springStiffness, _toFiniteNumber(v.springStiffness, 180)),

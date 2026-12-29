@@ -264,7 +264,8 @@ TEXTORO.Panels.Motion = (function() {
             if (raw.indexOf('slam') !== -1 || raw.indexOf('heavy') !== -1) return 'spring-heavy';
             if (raw.indexOf('fluid') !== -1) return 'spring-fluid';
             if (raw.indexOf('left') !== -1) return 'left';
-            if (raw.indexOf('right') !== -1) return 'right';
+            if (raw.indexOf('right') !== -1 || raw.indexOf('pass') !== -1) return 'right';
+            if (raw.indexOf('whip') !== -1 || raw.indexOf('tilt') !== -1) return 'glide';
             if (raw.indexOf('pop') !== -1) return 'pop';
             if (raw.indexOf('rise') !== -1) return 'rise';
             if (raw.indexOf('spin') !== -1) return 'spin';
@@ -744,23 +745,34 @@ TEXTORO.Panels.Motion = (function() {
             if (v.outStart !== undefined) setValue('motionOutStart', v.outStart);
             if (v.outEnd !== undefined) setValue('motionOutEnd', v.outEnd);
             
-            // OUT: استخدام قيم OUT من الملف أو عكس قيم IN
-            setValue('motionPosOutFromX', v.posOutFromX !== undefined ? v.posOutFromX : v.posToX);
-            setValue('motionPosOutFromY', v.posOutFromY !== undefined ? v.posOutFromY : v.posToY);
-            setValue('motionPosOutToX', v.posOutToX !== undefined ? v.posOutToX : v.posFromX);
-            setValue('motionPosOutToY', v.posOutToY !== undefined ? v.posOutToY : v.posFromY);
+            // OUT: حساب قيم الخروج وفق وضع الربط الحقيقي لكل قناة (0=Mirror, 1=Custom, 2=Continue)
+            var pLmOut = Number(v.posLinkMode) || 0;
+            var pFX = Number(v.posFromX) || 0, pFY = Number(v.posFromY) || 0;
+            var pTX = Number(v.posToX) || 0, pTY = Number(v.posToY) || 0;
+            setValue('motionPosOutFromX', (pLmOut === 1 && v.posOutFromX !== undefined) ? v.posOutFromX : pTX);
+            setValue('motionPosOutFromY', (pLmOut === 1 && v.posOutFromY !== undefined) ? v.posOutFromY : pTY);
+            setValue('motionPosOutToX', (pLmOut === 1 && v.posOutToX !== undefined) ? v.posOutToX : (pLmOut === 2 ? (2 * pTX - pFX) : pFX));
+            setValue('motionPosOutToY', (pLmOut === 1 && v.posOutToY !== undefined) ? v.posOutToY : (pLmOut === 2 ? (2 * pTY - pFY) : pFY));
             if (v.animatePosition) setChecked('motionPosEnable', true);
-            
-            setValue('motionScaleOutFrom', v.scaleOutFrom !== undefined ? v.scaleOutFrom : v.scaleTo);
-            setValue('motionScaleOutTo', v.scaleOutTo !== undefined ? v.scaleOutTo : v.scaleFrom);
+
+            var sLmOut = Number(v.scaleLinkMode) || 0;
+            var sF = (v.scaleFrom !== undefined) ? Number(v.scaleFrom) : 100;
+            var sT = (v.scaleTo !== undefined) ? Number(v.scaleTo) : 100;
+            setValue('motionScaleOutFrom', (sLmOut === 1 && v.scaleOutFrom !== undefined) ? v.scaleOutFrom : sT);
+            setValue('motionScaleOutTo', (sLmOut === 1 && v.scaleOutTo !== undefined) ? v.scaleOutTo : (sLmOut === 2 ? Math.max(0, 2 * sT - sF) : sF));
             if (v.animateScale) setChecked('motionScaleEnable', true);
-            
-            setValue('motionRotOutFrom', v.rotOutFrom !== undefined ? v.rotOutFrom : v.rotTo);
-            setValue('motionRotOutTo', v.rotOutTo !== undefined ? v.rotOutTo : v.rotFrom);
+
+            var rLmOut = Number(v.rotLinkMode) || 0;
+            var rF = Number(v.rotFrom) || 0, rT = Number(v.rotTo) || 0;
+            setValue('motionRotOutFrom', (rLmOut === 1 && v.rotOutFrom !== undefined) ? v.rotOutFrom : rT);
+            setValue('motionRotOutTo', (rLmOut === 1 && v.rotOutTo !== undefined) ? v.rotOutTo : (rLmOut === 2 ? (2 * rT - rF) : rF));
             if (v.animateRotation) setChecked('motionRotEnable', true);
-            
-            setValue('motionOpacityOutFrom', v.opacityOutFrom !== undefined ? v.opacityOutFrom : v.opacityTo);
-            setValue('motionOpacityOutTo', v.opacityOutTo !== undefined ? v.opacityOutTo : v.opacityFrom);
+
+            var oLmOut = Number(v.opacityLinkMode) || 0;
+            var oF = (v.opacityFrom !== undefined) ? Number(v.opacityFrom) : 0;
+            var oT = (v.opacityTo !== undefined) ? Number(v.opacityTo) : 100;
+            setValue('motionOpacityOutFrom', (oLmOut === 1 && v.opacityOutFrom !== undefined) ? v.opacityOutFrom : oT);
+            setValue('motionOpacityOutTo', (oLmOut === 1 && v.opacityOutTo !== undefined) ? v.opacityOutTo : oF);
             if (v.animateOpacity) setChecked('motionOpacityEnable', true);
 
             if (loadOutEasing) {
@@ -795,22 +807,13 @@ TEXTORO.Panels.Motion = (function() {
     }
     
     /**
-     * فك ربط جميع الخصائص
+     * فك ربط جميع الخصائص إلى الوضع المستقل (Custom = 1) مباشرةً
      */
     function unlinkAllProperties() {
-        var linkButtons = [
-            { btn: 'motionPosLink', rows: ['motionPosOutRow1', 'motionPosOutRow2'] },
-            { btn: 'motionScaleLink', rows: ['motionScaleOutRow'] },
-            { btn: 'motionRotLink', rows: ['motionRotOutRow'] },
-            { btn: 'motionOpacityLink', rows: ['motionOpacityOutRow'] }
-        ];
-        
-        linkButtons.forEach(function(item) {
-            var btn = document.getElementById(item.btn);
-            if (btn && btn.classList.contains('linked')) {
-                toggleLink(btn, item.rows);
-            }
-        });
+        setLinkState('Pos', 1);
+        setLinkState('Scale', 1);
+        setLinkState('Rot', 1);
+        setLinkState('Opacity', 1);
     }
     
     /**
@@ -1124,7 +1127,7 @@ TEXTORO.Panels.Motion = (function() {
         setValue('motionPosOutToX', v.posOutToX);
         setValue('motionPosOutToY', v.posOutToY);
         if (v.posLinkMode !== undefined) {
-            setLinkState('Pos', v.posLinkMode === 1);
+            setLinkState('Pos', Number(v.posLinkMode) || 0);
         }
         
         setChecked('motionScaleEnable', v.animateScale);
@@ -1133,7 +1136,7 @@ TEXTORO.Panels.Motion = (function() {
         setValue('motionScaleOutFrom', v.scaleOutFrom);
         setValue('motionScaleOutTo', v.scaleOutTo);
         if (v.scaleLinkMode !== undefined) {
-            setLinkState('Scale', v.scaleLinkMode === 1);
+            setLinkState('Scale', Number(v.scaleLinkMode) || 0);
         }
         
         setChecked('motionRotEnable', v.animateRotation);
@@ -1142,7 +1145,7 @@ TEXTORO.Panels.Motion = (function() {
         setValue('motionRotOutFrom', v.rotOutFrom);
         setValue('motionRotOutTo', v.rotOutTo);
         if (v.rotLinkMode !== undefined) {
-            setLinkState('Rot', v.rotLinkMode === 1);
+            setLinkState('Rot', Number(v.rotLinkMode) || 0);
         }
         
         setChecked('motionOpacityEnable', v.animateOpacity);
@@ -1151,7 +1154,7 @@ TEXTORO.Panels.Motion = (function() {
         setValue('motionOpacityOutFrom', v.opacityOutFrom);
         setValue('motionOpacityOutTo', v.opacityOutTo);
         if (v.opacityLinkMode !== undefined) {
-            setLinkState('Opacity', v.opacityLinkMode === 1);
+            setLinkState('Opacity', Number(v.opacityLinkMode) === 1 ? 1 : 0);
         }
         
         setValue('motionEasingType', v.easingType);

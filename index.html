@@ -752,7 +752,7 @@
         <div class="studio-combo-row" style="gap:5px;">
             <div class="precision-input-box" style="width:82px;" title="Font Size (px)">
                 <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-                <input type="number" id="inspStandaloneFontSize" class="ni" value="60" step="2" min="1" max="2000" title="Font Size (px)">
+                <input type="number" id="inspStandaloneFontSize" class="ni" value="64" step="2" min="1" max="2000" title="Font Size (px)">
                 <span class="unit-tag">px</span>
                 <div class="stepper-actions">
                     <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -825,7 +825,7 @@
         <div class="studio-combo-row mb-6">
             <div class="precision-input-box" style="flex: 1;" title="Font Size (px) — 0 = Layer Default (MOGRT-ready)">
                 <span class="p-label" title="Font Size (px)"><i class="ph-bold ph-text-t"></i></span>
-                <input type="number" id="inspFontSize" class="ni" value="0" step="2" min="0" max="2000">
+                <input type="number" id="inspFontSize" class="ni" value="64" step="2" min="0" max="2000">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -901,7 +901,7 @@
                 <span class="p-label" title="Animation easing curve"><i class="ph-bold ph-wave-sine"></i></span>
                 <select id="inspEasingType" class="sel">
                     <option value="0">Linear</option>
-                    <option value="1">Ease Out</option>
+                    <option value="1" selected>Ease Out</option>
                     <option value="2">Ease In</option>
                     <option value="3">Ease In-Out</option>
                 </select>
@@ -932,7 +932,7 @@
         <div class="metrics-grid-4 mb-6">
             <div class="precision-input-box" title="Left padding (px)">
                 <span class="p-label" title="Left padding (px)"><i class="ph-bold ph-arrow-line-left"></i></span>
-                <input type="number" id="inspPadL" class="ni" value="40" step="5" min="0">
+                <input type="number" id="inspPadL" class="ni" value="45" step="5" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -941,7 +941,7 @@
 </div>
             <div class="precision-input-box" title="Right padding (px)">
                 <span class="p-label" title="Right padding (px)"><i class="ph-bold ph-arrow-line-right"></i></span>
-                <input type="number" id="inspPadR" class="ni" value="40" step="5" min="0">
+                <input type="number" id="inspPadR" class="ni" value="45" step="5" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -973,7 +973,7 @@
         <div class="metrics-grid-4 mb-6" id="insp4CornersRow">
             <div class="precision-input-box" title="Top-Left radius">
                 <span class="p-label" title="Top-Left radius (px)"><i class="ph-bold ph-arrow-up-left"></i></span>
-                <input type="number" id="inspCornerTL" class="ni" value="15" step="1" min="0">
+                <input type="number" id="inspCornerTL" class="ni" value="16" step="1" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -982,7 +982,7 @@
 </div>
             <div class="precision-input-box" title="Top-Right radius">
                 <span class="p-label" title="Top-Right radius (px)"><i class="ph-bold ph-arrow-up-right"></i></span>
-                <input type="number" id="inspCornerTR" class="ni" value="15" step="1" min="0">
+                <input type="number" id="inspCornerTR" class="ni" value="16" step="1" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -991,7 +991,7 @@
 </div>
             <div class="precision-input-box" title="Bottom-Left radius">
                 <span class="p-label" title="Bottom-Left radius (px)"><i class="ph-bold ph-arrow-down-left"></i></span>
-                <input type="number" id="inspCornerBL" class="ni" value="15" step="1" min="0">
+                <input type="number" id="inspCornerBL" class="ni" value="16" step="1" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1000,7 +1000,7 @@
 </div>
             <div class="precision-input-box" title="Bottom-Right radius">
                 <span class="p-label" title="Bottom-Right radius (px)"><i class="ph-bold ph-arrow-down-right"></i></span>
-                <input type="number" id="inspCornerBR" class="ni" value="15" step="1" min="0">
+                <input type="number" id="inspCornerBR" class="ni" value="16" step="1" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1011,7 +1011,7 @@
         <div id="inspSingleCornerRow" class="mb-6" style="display:none">
             <div class="precision-input-box corner-radius-box" id="inspCornerInputWrap" title="Uniform corner radius (px)">
                 <span class="p-label" title="Uniform corner radius (px)"><i class="ph-bold ph-corners-out"></i></span>
-                <input type="number" id="inspCorner" class="ni" value="15" step="1" min="0">
+                <input type="number" id="inspCorner" class="ni" value="16" step="1" min="0">
                 <span class="unit-tag" id="inspCornerUnitTag">px</span>
                 <button type="button" class="inline-pill-btn" id="btnInspCornerFullRound" aria-pressed="false" title="Smart Full Round (Half-Circle / Pill) — keeps full semicircular ends automatically regardless of text size or padding">
                     <svg class="corner-pill-svg" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="9" rx="4.5"/><path d="M6 2v8M14 2v8" stroke-dasharray="1.4 1.4" stroke-opacity="0.5"/></svg>
@@ -1042,7 +1042,7 @@
         <div class="studio-combo-row mb-6">
             <div class="precision-input-box" style="flex: 1;" title="Stroke width (px)">
                 <span class="p-label" title="Stroke width (px)"><i class="ph-bold ph-ruler"></i></span>
-                <input type="number" id="inspStrokeW" class="ni" value="2" step="1" min="0">
+                <input type="number" id="inspStrokeW" class="ni" value="0" step="1" min="0">
                 <span class="unit-tag">px</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1051,7 +1051,7 @@
 </div>
             <div class="precision-input-box" style="flex: 1;" title="Stroke opacity %">
                 <span class="p-label" title="Stroke opacity (%)"><i class="ph-bold ph-drop"></i></span>
-                <input type="number" id="inspStrokeOp" class="ni" value="100" step="5" min="0" max="100">
+                <input type="number" id="inspStrokeOp" class="ni" value="0" step="5" min="0" max="100">
                 <span class="unit-tag">%</span>
     <div class="stepper-actions">
         <button type="button" class="step-arrow step-up" tabindex="-1" title="Increase">▲</button>
@@ -1066,9 +1066,9 @@
         <div class="studio-slider-row mb-6" title="Stroke opacity slider (0-100%)">
             <span class="slider-label">STROKE OP</span>
             <div class="slider-track-wrap">
-                <input type="range" id="rangeInspStrokeOp" class="sl" value="100" min="0" max="100" step="1">
+                <input type="range" id="rangeInspStrokeOp" class="sl" value="0" min="0" max="100" step="1">
             </div>
-            <span class="sv slider-val-badge" id="valInspStrokeOp">100%</span>
+            <span class="sv slider-val-badge" id="valInspStrokeOp">0%</span>
         </div>
         <div class="icon-toggle-strip mb-6" title="Enable / Disable Stroke per Box Side">
             <label class="studio-toggle-chip icon-toggle-chip" title="Toggle Top Stroke" aria-label="Top Stroke">
@@ -1105,12 +1105,12 @@
         </div>
         <div class="stroke-option-row mb-6" title="Stroke Line Cap style">
             <span class="stroke-option-label">CAP</span>
-            <input type="hidden" id="inspStrokeCap" value="1">
+            <input type="hidden" id="inspStrokeCap" value="2">
             <div class="icon-toggle-strip">
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeCap" data-seg-val="1" title="Butt Cap" aria-label="Butt Cap">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H8" stroke="currentColor" stroke-width="6" stroke-linecap="butt" opacity="0.65"/><circle cx="8" cy="7" r="1.4" fill="currentColor"/><line x1="8" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeCap" data-seg-val="2" title="Round Cap" aria-label="Round Cap">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M2 7H7.5" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity="0.65"/><circle cx="7.5" cy="7" r="1.4" fill="currentColor"/><line x1="7.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
                 <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeCap" data-seg-val="3" title="Projecting Cap" aria-label="Projecting Cap">
@@ -1120,12 +1120,12 @@
         </div>
         <div class="stroke-option-row mb-6" title="Stroke Corner Join style">
             <span class="stroke-option-label">CORNER</span>
-            <input type="hidden" id="inspStrokeJoin" value="1">
+            <input type="hidden" id="inspStrokeJoin" value="2">
             <div class="icon-toggle-strip">
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeJoin" data-seg-val="1" title="Miter Join" aria-label="Miter Join">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="miter" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
-                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
+                <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn active" data-seg-target="inspStrokeJoin" data-seg-val="2" title="Round Join" aria-label="Round Join">
                     <span class="chip-inner"><svg class="stroke-seg-svg" viewBox="0 0 14 14" fill="none"><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="5" stroke-linejoin="round" opacity="0.65"/><path d="M4.5 12V4.5H12" stroke="currentColor" stroke-width="1.2"/></svg></span>
                 </button>
                 <button type="button" class="studio-toggle-chip icon-toggle-chip stroke-seg-btn" data-seg-target="inspStrokeJoin" data-seg-val="3" title="Bevel Join" aria-label="Bevel Join">

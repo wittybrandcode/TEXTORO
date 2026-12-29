@@ -1070,15 +1070,18 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
                 if (bx.hasOwnProperty(bk) && bx[bk] !== undefined) mergedBox[bk] = bx[bk];
             }
             mergedBox.use4Corners = (bx.use4Corners !== undefined) ? Boolean(bx.use4Corners) : currently4Corners;
+            if (bx.use4Corners === true && bx.cornerFullRound === undefined) {
+                mergedBox.cornerFullRound = false;
+            }
             if (mergedBox.use4Corners) {
-                var baseR = (currentBox.cornerRadius != null) ? currentBox.cornerRadius : 15;
+                var baseR = (currentBox.cornerRadius != null) ? currentBox.cornerRadius : 16;
                 if (mergedBox.cornerTL == null) mergedBox.cornerTL = baseR;
                 if (mergedBox.cornerTR == null) mergedBox.cornerTR = baseR;
                 if (mergedBox.cornerBR == null) mergedBox.cornerBR = baseR;
                 if (mergedBox.cornerBL == null) mergedBox.cornerBL = baseR;
             } else {
                 if (mergedBox.cornerRadius == null) {
-                    mergedBox.cornerRadius = (currentBox.cornerTL != null) ? currentBox.cornerTL : 15;
+                    mergedBox.cornerRadius = (currentBox.cornerTL != null) ? currentBox.cornerTL : 16;
                 }
             }
             var oldBoxL = null;
@@ -1165,7 +1168,14 @@ function _writeBoxValues(fx, bx, layerRef, compRef) {
         }
     }
     
-    if (bx.strokeWidth !== undefined) _setSliderValue(fx, "Stroke Width", bx.strokeWidth);
+    if (bx.strokeWidth !== undefined) {
+        var prevSW = _getSliderValue(fx, "Stroke Width", 0);
+        var curSO = _getSliderValue(fx, "Stroke Opacity", 0);
+        _setSliderValue(fx, "Stroke Width", bx.strokeWidth);
+        if (bx.strokeWidth > 0 && prevSW <= 0 && bx.strokeOpacity === undefined && curSO <= 0) {
+            _setSliderValue(fx, "Stroke Opacity", 100);
+        }
+    }
     if (bx.strokeOpacity !== undefined) _setSliderValue(fx, "Stroke Opacity", bx.strokeOpacity);
     if (bx.strokeColor !== undefined) _setColorValue(fx, "Stroke Color", bx.strokeColor);
     if (bx.strokeTop !== undefined) _setCheckboxValue(fx, "Stroke Top", bx.strokeTop);

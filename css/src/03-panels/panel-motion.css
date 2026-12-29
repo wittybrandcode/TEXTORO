@@ -354,12 +354,6 @@
     border-color: #10b981 !important;
 }
 
-.preset-emoji {
-    font-size: 11px !important;
-    line-height: 1 !important;
-    display: inline-block !important;
-}
-
 /* ═══════════════════════════════════════════════════════════════
    LIVE HOVER DISC MOTION ANIMATIONS (Exact Kinematic Emulation)
    ═══════════════════════════════════════════════════════════════ */
@@ -555,14 +549,21 @@
     color: #10b981 !important;
 }
 
-/* 3-State Link Mode Continue State (LinkMode == 2) */
-.link-btn.continue {
+/* 3-State Link Mode Continue State (LinkMode == 2, scoped above #panel-motion .link-btn) */
+#panel-motion .link-btn.continue {
     background: rgba(139, 92, 246, 0.18) !important;
     border-color: #8b5cf6 !important;
     color: #c4b5fd !important;
 }
 
-.link-btn.continue:hover {
+#panel-motion .link-btn.continue i.ph-bold {
+    color: #c4b5fd !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+
+#panel-motion .link-btn.continue:hover {
     background: rgba(139, 92, 246, 0.28) !important;
+    border-color: #a78bfa !important;
     color: #ede9fe !important;
 }

@@ -23,7 +23,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 | `host/index.jsx` | ExtendScript host bootstrap | Strict ES3; `#include` load order must preserve dependency DAG. |
 | `host/modules/` | ExtendScript host engines | **Strict ES3 only**; no ES5+ syntax/APIs; every public API allowlisted in `js/core/HostBridge.js`. |
 | `host/expressions/` | Versioned AE expressions (`box`, `typewriter`, `cursor`, `motion`, `shared`) | **Strict ES3 + Dual Engine (`javascript-1.0` & `extendscript`)** with `0` expression errors. |
-| `js/` | CEP panel logic (`core`, `state`, `time`, `panels`, `operations`, `ui`, `legacy`) | Safe DOM construction (`textContent`, never untrusted `innerHTML`); use `HostBridge.run`. |
+| `js/` | CEP panel logic (`core`, `state`, `time`, `panels`, `operations`, `ui`, `generated`) | Safe DOM construction (`textContent`, never untrusted `innerHTML`); use `HostBridge.run`. |
 | `tools/` | Build, codegen (`gen-contracts.js`), smoke QA (`tools/smoke/`), UI E2E (`tools/ui-e2e/`), AE harness (`tools/ae-harness/`) | Never shipped in `dist/TEXTORO/`. |
 | `.agents/` / `.githooks/` | Guardian hooks (4 lifecycle events), 6 skills, `textoro-studio` MCP plugin & local pre-commit hook | Never shipped in `dist/TEXTORO/`. |
 
@@ -57,7 +57,7 @@ Do NOT introduce stray scripts, ad-hoc folders, or duplicate subsystems outside 
 - Adding a new feature controller requires:
   1. Declaring it in `config/controllers/{box,typewriter,motion}.json` (matching discriminated `slider` / `checkbox` / `color` schema in `_schema.json`).
   2. Updating `config/controllers/_registry.json` and regenerating `js/generated/ControllerContracts.js` via `node tools/gen-contracts.js`.
-  3. Consuming identical defaults across Host fallback, `js/state/Defaults.js`, UI panels, and verifying any UI Phosphor icon exists in the 128-icon subset (`css/phosphor/bold/style.css`).
+  3. Consuming identical defaults across Host fallback, `js/state/Defaults.js`, UI panels, and verifying any UI Phosphor icon exists in the 136-icon subset (`css/phosphor/bold/style.css`).
   4. Never recreating retired dead files (`config/defaults.json`, `config/expressions/_registry.json`).
 
 ### Law 5 — Single Canonical Physics Kernel

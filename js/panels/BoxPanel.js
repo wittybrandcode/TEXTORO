@@ -19,6 +19,7 @@ TEXTORO.Panels.Box = (function() {
     var _targetLayerIndex = null;
     var _targetLayerName = null;
     var _multiTextCount = 0;
+    var _lastStrokeWidth = 0;
 
     function cancelPendingUpdates() {
         if (_updateTimer) {
@@ -49,10 +50,14 @@ TEXTORO.Panels.Box = (function() {
                 var singleCornerRow = document.getElementById('singleCornerRow');
                 
                 if (use4Corners) {
+                    if (!_isUpdatingFromHost) {
+                        var chkFull4 = document.getElementById('chkCornerFullRound');
+                        if (chkFull4 && chkFull4.checked) chkFull4.checked = false;
+                    }
                     if (fourCornersRow) fourCornersRow.style.display = '';
                     if (singleCornerRow) singleCornerRow.style.display = 'none';
                     var radiusEl = document.getElementById('numCorner');
-                    var radiusVal = (radiusEl && radiusEl.value !== '') ? radiusEl.value : '15';
+                    var radiusVal = (radiusEl && radiusEl.value !== '') ? radiusEl.value : '16';
                     ['numCornerTL', 'numCornerTR', 'numCornerBL', 'numCornerBR'].forEach(function(id) {
                         var el = document.getElementById(id);
                         if (el) el.value = radiusVal;
@@ -196,12 +201,33 @@ TEXTORO.Panels.Box = (function() {
             TEXTORO.Utils.bindSegmentedGroups(document.getElementById('panel-box') || document);
         }
 
+        var initSwEl = document.getElementById('numStrokeW');
+        _lastStrokeWidth = initSwEl ? (parseFloat(initSwEl.value) || 0) : 0;
+
+        function maybeAutoEnableStrokeOpacity(swInput) {
+            var nextW = parseFloat(swInput.value) || 0;
+            var prevW = _lastStrokeWidth;
+            _lastStrokeWidth = nextW;
+            if (prevW <= 0 && nextW > 0) {
+                var opEl = document.getElementById('numStrokeOp');
+                var curOp = opEl ? (parseFloat(opEl.value) || 0) : 100;
+                if (opEl && curOp <= 0) {
+                    opEl.value = 100;
+                    var rOp = document.getElementById('rangeStrokeOp');
+                    var vOp = document.getElementById('valStrokeOp');
+                    if (rOp) rOp.value = 100;
+                    if (vOp) vOp.textContent = '100%';
+                }
+            }
+        }
+
         liveControlIds.forEach(function(id) {
             var el = document.getElementById(id);
             if (!el) return;
 
             el.addEventListener('input', function() {
                 if (_isUpdatingFromHost) return;
+                if (id === 'numStrokeW') maybeAutoEnableStrokeOpacity(el);
                 debouncedUpdate(150);
                 if (TEXTORO.UI && TEXTORO.UI.SubBar && TEXTORO.UI.SubBar.syncBox) {
                     TEXTORO.UI.SubBar.syncBox();
@@ -210,6 +236,7 @@ TEXTORO.Panels.Box = (function() {
 
             el.addEventListener('change', function() {
                 if (_isUpdatingFromHost) return;
+                if (id === 'numStrokeW') maybeAutoEnableStrokeOpacity(el);
                 debouncedUpdate(50);
                 if (TEXTORO.UI && TEXTORO.UI.SubBar && TEXTORO.UI.SubBar.syncBox) {
                     TEXTORO.UI.SubBar.syncBox();
@@ -296,7 +323,7 @@ TEXTORO.Panels.Box = (function() {
     function getValues() {
         var use4Corners = TEXTORO.Utils.getChecked('chk4Corners', false);
         var cornerFullRound = TEXTORO.Utils.getChecked('chkCornerFullRound', false);
-        var singleRadius = TEXTORO.Utils.getNum('numCorner', 15);
+        var singleRadius = TEXTORO.Utils.getNum('numCorner', 16);
         
         var cornerTL, cornerTR, cornerBL, cornerBR;
         
@@ -306,15 +333,15 @@ TEXTORO.Panels.Box = (function() {
             var blEl = document.getElementById('numCornerBL');
             var brEl = document.getElementById('numCornerBR');
             
-            cornerTL = (tlEl && tlEl.value !== '') ? parseFloat(tlEl.value) : 15;
-            cornerTR = (trEl && trEl.value !== '') ? parseFloat(trEl.value) : 15;
-            cornerBL = (blEl && blEl.value !== '') ? parseFloat(blEl.value) : 15;
-            cornerBR = (brEl && brEl.value !== '') ? parseFloat(brEl.value) : 15;
+            cornerTL = (tlEl && tlEl.value !== '') ? parseFloat(tlEl.value) : 16;
+            cornerTR = (trEl && trEl.value !== '') ? parseFloat(trEl.value) : 16;
+            cornerBL = (blEl && blEl.value !== '') ? parseFloat(blEl.value) : 16;
+            cornerBR = (brEl && brEl.value !== '') ? parseFloat(brEl.value) : 16;
             
-            if (isNaN(cornerTL)) cornerTL = 15;
-            if (isNaN(cornerTR)) cornerTR = 15;
-            if (isNaN(cornerBL)) cornerBL = 15;
-            if (isNaN(cornerBR)) cornerBR = 15;
+            if (isNaN(cornerTL)) cornerTL = 16;
+            if (isNaN(cornerTR)) cornerTR = 16;
+            if (isNaN(cornerBL)) cornerBL = 16;
+            if (isNaN(cornerBR)) cornerBR = 16;
         }
         
         var colorStrokeEl = document.getElementById('colorStroke');
@@ -484,18 +511,19 @@ TEXTORO.Panels.Box = (function() {
                 if (box.use4Corners) {
                     if (fourCornersRow) fourCornersRow.style.display = '';
                     if (singleCornerRow) singleCornerRow.style.display = 'none';
-                    setNum('numCornerTL', box.cornerTL != null ? box.cornerTL : 15);
-                    setNum('numCornerTR', box.cornerTR != null ? box.cornerTR : 15);
-                    setNum('numCornerBL', box.cornerBL != null ? box.cornerBL : 15);
-                    setNum('numCornerBR', box.cornerBR != null ? box.cornerBR : 15);
+                    setNum('numCornerTL', box.cornerTL != null ? box.cornerTL : 16);
+                    setNum('numCornerTR', box.cornerTR != null ? box.cornerTR : 16);
+                    setNum('numCornerBL', box.cornerBL != null ? box.cornerBL : 16);
+                    setNum('numCornerBR', box.cornerBR != null ? box.cornerBR : 16);
                 } else {
                     if (fourCornersRow) fourCornersRow.style.display = 'none';
                     if (singleCornerRow) singleCornerRow.style.display = '';
-                    setNum('numCorner', box.cornerRadius != null ? box.cornerRadius : 15);
+                    setNum('numCorner', box.cornerRadius != null ? box.cornerRadius : 16);
                 }
                 syncCornerPresetsUI();
 
                 setNum('numStrokeW', box.strokeWidth);
+                _lastStrokeWidth = (box.strokeWidth != null) ? (parseFloat(box.strokeWidth) || 0) : 0;
                 setNum('numStrokeOp', box.strokeOpacity);
                 var rStroke = document.getElementById('rangeStrokeOp');
                 var vStroke = document.getElementById('valStrokeOp');
@@ -508,8 +536,8 @@ TEXTORO.Panels.Box = (function() {
                 setChk('chkStrokeLeft', box.strokeLeft !== false);
                 if (TEXTORO.Utils && typeof TEXTORO.Utils.syncSegmentedGroup === 'function') {
                     TEXTORO.Utils.syncSegmentedGroup('numStrokeAlign', (box.strokeAlign != null) ? box.strokeAlign : 0);
-                    TEXTORO.Utils.syncSegmentedGroup('numStrokeCap', (box.strokeCap != null) ? box.strokeCap : 1);
-                    TEXTORO.Utils.syncSegmentedGroup('numStrokeJoin', (box.strokeJoin != null) ? box.strokeJoin : 1);
+                    TEXTORO.Utils.syncSegmentedGroup('numStrokeCap', (box.strokeCap != null) ? box.strokeCap : 2);
+                    TEXTORO.Utils.syncSegmentedGroup('numStrokeJoin', (box.strokeJoin != null) ? box.strokeJoin : 2);
                 }
                 setNum('numStrokeDash', box.strokeDash);
                 setNum('numStrokeGap', box.strokeGap);

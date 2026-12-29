@@ -1778,8 +1778,9 @@ function exportCleanMogrt(argsJson) {
             if (!/\.mogrt$/i.test(destFile.fsName)) {
                 destFile = new File(destFile.fsName + ".mogrt");
             }
-            // Keep Premiere Pro Essential Graphics template display name synced with saved filename
-            var chosenBase = String(destFile.name || "").replace(/\.mogrt$/i, "");
+            // Keep Premiere Pro Essential Graphics template display name synced with decoded OS filename
+            var chosenFileName = (typeof txDecodeFileName === "function") ? txDecodeFileName(destFile) : String(destFile.displayName || destFile.name || "");
+            var chosenBase = chosenFileName.replace(/\.mogrt$/i, "");
             if (chosenBase) {
                 safeBase = _mogrtSanitizeFilename(chosenBase);
                 templateName = chosenBase;
@@ -1933,9 +1934,10 @@ function exportCleanMogrt(argsJson) {
             });
         }
 
-        return success("Exported MOGRT: " + verifyFile.name, {
+        var decodedOutName = (typeof txDecodeFileName === "function") ? txDecodeFileName(verifyFile) : String(verifyFile.displayName || verifyFile.name || "");
+        return success("Exported MOGRT: " + decodedOutName, {
             path: destFsName,
-            fileName: verifyFile.name,
+            fileName: decodedOutName,
             fileSize: fileSize,
             templateName: templateName,
             cleanClone: useCleanClone,

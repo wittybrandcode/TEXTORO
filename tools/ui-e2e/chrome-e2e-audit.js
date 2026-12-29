@@ -826,6 +826,62 @@ async function main() {
     assert(mmUiCheck.simRemoved && mmUiCheck.hiddenOnEaseOut && mmUiCheck.visibleOnSpring && mmUiCheck.heavyStiff === 340 && mmUiCheck.heavyMass === 2.6 && mmUiCheck.heavyBoost === 50,
       `MM-14 UI: Simulation widget removed, Spring drawer isolated to Spring/Elastic, Heavy preset sets k=${mmUiCheck.heavyStiff}/m=${mmUiCheck.heavyMass}/v0=${mmUiCheck.heavyBoost}`);
 
+    // 11. Final Close-Out P0/P1 UI Regressions (Stroke auto-opacity, 4-Corners clears FullRound, Filter contrast, Continue color, PhaseBar hidden)
+    const closeOutUi = await cdp.eval(`(async () => {
+      // P0-4: Raising #numStrokeW from 0 -> 4 auto-promotes #numStrokeOp from 0 -> 100
+      document.querySelector('.studio-tab-btn[data-tab="box"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var sw = document.getElementById('numStrokeW');
+      var sop = document.getElementById('numStrokeOp');
+      sw.value = '0'; sw.dispatchEvent(new Event('change', { bubbles: true }));
+      sop.value = '0'; sop.dispatchEvent(new Event('change', { bubbles: true }));
+      sw.value = '4'; sw.dispatchEvent(new Event('input', { bubbles: true }));
+      var autoStrokeOp = parseFloat(sop.value) || 0;
+
+      // P1-1: Enabling 4-Corners mode clears chkCornerFullRound automatically
+      var chkFull = document.getElementById('chkCornerFullRound');
+      var chk4 = document.getElementById('chk4Corners');
+      chkFull.checked = true;
+      chk4.checked = false;
+      chk4.checked = true;
+      chk4.dispatchEvent(new Event('change', { bubbles: true }));
+      var fullClearedBy4C = !chkFull.checked;
+
+      // P1-2a: Active Presets Type filter icon stays emerald (not dark #07140f)
+      document.querySelector('.studio-tab-btn[data-tab="presets"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var typeFilterBtn = document.querySelector('.filter-btn[data-filter="type"]');
+      if (typeFilterBtn && !typeFilterBtn.classList.contains('active')) typeFilterBtn.click();
+      var typeIconColor = typeFilterBtn ? getComputedStyle(typeFilterBtn.querySelector('i')).color : '';
+
+      // P1-2b: Motion Continue button has violet icon color (rgb(196, 181, 253))
+      document.querySelector('.studio-tab-btn[data-tab="motion"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var posL = document.getElementById('motionPosLink');
+      while (posL && posL.getAttribute('data-link-mode') !== '2') posL.click();
+      var contIconColor = posL ? getComputedStyle(posL.querySelector('i')).color : '';
+
+      // P1-2c: Markers Phase Bar with display:none actually computes to display:none
+      document.querySelector('.studio-tab-btn[data-tab="markers"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      var pBar = document.getElementById('markersPhaseBar');
+      if (pBar) pBar.style.display = 'none';
+      var phaseBarHidden = pBar ? (getComputedStyle(pBar).display === 'none') : false;
+
+      return { autoStrokeOp, fullClearedBy4C, typeIconColor, contIconColor, phaseBarHidden };
+    })()`);
+
+    assert(closeOutUi.autoStrokeOp === 100,
+      `CloseOut P0-4 UI: Raising #numStrokeW 0->4 auto-promotes #numStrokeOp to ${closeOutUi.autoStrokeOp}%`);
+    assert(closeOutUi.fullClearedBy4C,
+      'CloseOut P1-1 UI: Enabling 4-Corners mode automatically disables Auto-Pill (chkCornerFullRound=false)');
+    assert(closeOutUi.typeIconColor === 'rgb(16, 185, 129)',
+      `CloseOut P1-2a UI: Active Presets Type filter icon keeps emerald contrast (${closeOutUi.typeIconColor})`);
+    assert(closeOutUi.contIconColor === 'rgb(196, 181, 253)',
+      `CloseOut P1-2b UI: Motion Continue link button renders violet icon (${closeOutUi.contIconColor})`);
+    assert(closeOutUi.phaseBarHidden,
+      'CloseOut P1-2c UI: Empty #markersPhaseBar computes to display:none cleanly');
+
     assert(consoleErrors.length === 0, `Zero console errors (${consoleErrors.length}: ${consoleErrors.join(' | ')})`);
     assert(runtimeExceptions.length === 0, `Zero uncaught JS exceptions (${runtimeExceptions.length}: ${runtimeExceptions.join(' | ')})`);
 

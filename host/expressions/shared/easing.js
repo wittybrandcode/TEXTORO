@@ -3,7 +3,7 @@
  * النواة الموحدة للتسهيل ومحرك الفيزياء التحليلي (Runtime + CEP Preview Single Source of Truth)
  *
  * Version: 3.0.0
- * Used by: motion/position, motion/scale, motion/rotation, motion/opacity, js/ui/PhysicsVisualizer.js
+ * Used by: motion/position, motion/scale, motion/rotation, motion/opacity, js/panels/PresetsPanel.js
  *
  * Mathematical model: m*x'' + c*x' + k*x = 0 -> y(t) = 1 - x(t), y(0) = 0, y'(0) = v0
  * Velocity Boost unit: normalized progress/sec (e.g. slider 100 => v0 = 1.0 s^-1)

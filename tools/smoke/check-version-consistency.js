@@ -53,6 +53,8 @@ if (!easingBuster) errors.push('index.html: host/expressions/shared/easing.js?v=
 else versions['index.easing-buster'] = easingBuster[1];
 const badge = html.match(/id="verBadge"[^>]*>v([^<]+)</);
 if (badge) versions['verBadge'] = badge[1];
+const aboutVer = html.match(/id="aboutVersion"[^>]*>v([^<]+)</);
+if (aboutVer) versions['aboutVersion'] = aboutVer[1];
 
 // 5. host/index.jsx header version
 const hostIdx = read(path.join('host', 'index.jsx'));

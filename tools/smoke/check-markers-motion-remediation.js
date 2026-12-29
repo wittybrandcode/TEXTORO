@@ -97,6 +97,7 @@ function makeHostCtx(compObj) {
         $: { global: {} },
         CONFIG: { DEBUG: false },
         MarkerValue: MarkerValue,
+        TextLayer: function TextLayer() {},
         app: {
             project: { activeItem: compObj },
             beginUndoGroup: function() {},
@@ -454,6 +455,78 @@ console.log('[SMOKE][markers-motion] Running MM-01..MM-14 behavioral checks...')
     const mpSrc = readText('js/panels/MotionPanel.js');
     assert(mpSrc.includes("drawer.style.display = isPhys ? 'block' : 'none'") && mpSrc.includes('applySpringPreset'),
         'MM-14: MotionPanel isolates Spring drawer to eT 6/7 and handles Spring quick presets directly');
+})();
+
+// ─── Final Close-Out P0/P1 Behavioral Regressions ───
+(function testFinalCloseOutRegressions() {
+    // P0-1 & P0-2: collectTextoroMarkers('{}') & createNewTextLayer() must NEVER throw ReferenceError: opts is undefined
+    const lyr = createRichMockLayer(0, 0.04);
+    lyr.name = 'tx_co1_T';
+    lyr.property('ADBE Marker').setValueAtTime(0.5, { comment: 'IN_START' });
+    lyr.property('ADBE Marker').setValueAtTime(2.0, { comment: 'IN_END' });
+    const createdTexts = [];
+    const comp = {
+        id: 77,
+        name: 'CO_COMP',
+        width: 1920,
+        height: 1080,
+        frameRate: 25,
+        frameDuration: 0.04,
+        duration: 10,
+        time: 1.0,
+        displayStartTime: 0,
+        dropFrame: false,
+        numLayers: 1,
+        selectedLayers: [lyr],
+        layer: () => lyr,
+        layers: {
+            addText: (t) => {
+                const nt = {
+                    name: t,
+                    property: () => ({ property: () => ({ setValue: () => {} }) })
+                };
+                createdTexts.push(nt);
+                return nt;
+            }
+        }
+    };
+    const ctx = makeHostCtx(comp);
+    Object.setPrototypeOf(lyr, ctx.TextLayer.prototype);
+    const colRes = JSON.parse(ctx.collectTextoroMarkers('{}'));
+    assert(colRes.success === true && colRes.data && colRes.data.markers.length === 2 && colRes.data.compId === 77,
+        `CloseOut P0-1: collectTextoroMarkers("{}") succeeds without ReferenceError (count=${colRes.data ? colRes.data.markers.length : -1})`);
+
+    const newLyrRes = JSON.parse(ctx.createNewTextLayer());
+    assert(newLyrRes.success === true && createdTexts.length === 1,
+        `CloseOut P0-2: createNewTextLayer() succeeds without ReferenceError (${newLyrRes.message || newLyrRes.error})`);
+
+    // P1-5d: repairTextoroMarkers when IN_START == 0 & showCursor == 1 never writes negative BLINK_START
+    const lyrZero = createRichMockLayer(0, 0.04);
+    lyrZero.name = 'tx_co2_T';
+    lyrZero.property('ADBE Marker').setValueAtTime(0, { comment: 'IN_START' });
+    lyrZero.property('ADBE Marker').setValueAtTime(1.0, { comment: 'IN_END' });
+    lyrZero._setEffect('Show Cursor', 1);
+    const compZ = Object.assign({}, comp, { layer: () => lyrZero, selectedLayers: [lyrZero] });
+    const ctxZ = makeHostCtx(compZ);
+    const repZ = JSON.parse(ctxZ.repairTextoroMarkers(JSON.stringify({ expectedCompId: 77 })));
+    const mkMapZ = {};
+    for (const item of lyrZero._dump()) mkMapZ[item.comment] = item.time;
+    assert(repZ.success && mkMapZ.BLINK_START >= 0 && mkMapZ.IN_START > mkMapZ.BLINK_START,
+        `CloseOut P1-5d: repairTextoroMarkers keeps BLINK_START >= 0 (bS=${mkMapZ.BLINK_START}, inS=${mkMapZ.IN_START})`);
+
+    // P1-4: txDecodeFileName decodes spaces & Arabic percent-encoding cleanly
+    assert(ctx.txDecodeFileName({ name: 'Studio%20Hero.mogrt' }) === 'Studio Hero.mogrt' &&
+        ctx.txDecodeFileName({ name: '%D8%B9%D9%86%D9%88%D8%A7%D9%86.json' }) === '\u0639\u0646\u0648\u0627\u0646.json',
+        'CloseOut P1-4: txDecodeFileName decodes %20 & Arabic UTF-8 filenames');
+
+    // P0-3: MotionPanel unlinkAllProperties sets Custom (1) directly & PresetsPanel supports Continue (2)
+    const mpSrc = readText('js/panels/MotionPanel.js');
+    const ppSrc = readText('js/panels/PresetsPanel.js');
+    assert(mpSrc.includes("setLinkState('Pos', 1)") && mpSrc.includes("setLinkState('Opacity', 1)") &&
+        mpSrc.includes("setLinkState('Pos', Number(v.posLinkMode) || 0)"),
+        'CloseOut P0-3: MotionPanel unlinkAllProperties forces Custom (1) and applyCustomPreset preserves Continue (2)');
+    assert(ppSrc.includes('posLm === 2 ? Math.max(-90, Math.min(90, 2 * toX - fromX))') && ppSrc.includes('rotLm === 2 ? (2 * toRot - fromRot)'),
+        'CloseOut P1-3: PresetsPanel.getMotionKinematics previews Continue (2) exit direction accurately');
 })();
 
 if (fails > 0) {

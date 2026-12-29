@@ -432,6 +432,7 @@ function _applyMarkerMovesAtomic(markerProp, layerIndex, ops, updatedMarkers, fr
 
 function collectTextoroMarkers(optsJSON) {
     try {
+        var opts = optsJSON ? safeJSONParse(optsJSON, {}) : {};
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
         if (!_validateExpectedComp(comp, opts)) return error("Active composition changed — please refresh Markers");
@@ -1045,13 +1046,16 @@ function repairTextoroMarkers(optsJSON) {
                 var rmT = txReadLayerMarkers(layer, "");
                 var showCur = false;
                 try { if (fx && fx.property("Show Cursor")) showCur = (fx.property("Show Cursor")(1).value == 1); } catch (_eSC) {}
-                var inS = rmT.hasInStart ? rmT.inStart : 0;
+                var inS = Math.max(0, rmT.hasInStart ? rmT.inStart : 0);
+                var bS = 0;
+                if (showCur) {
+                    bS = rmT.hasBlinkStart ? Math.max(0, Math.min(rmT.blinkStart, inS - fd)) : Math.max(0, inS - Math.max(0.5, fd));
+                    if (inS < bS + fd) inS = bS + fd;
+                }
                 var inE = (rmT.hasInEnd && rmT.inEnd >= inS + fd) ? rmT.inEnd : (inS + Math.max(1.0, fd));
                 var hasOutPair = (rmT.hasOutStart || rmT.hasOutEnd);
                 var outS = hasOutPair ? Math.max(inE + fd, rmT.hasOutStart ? rmT.outStart : (inE + 2.0)) : -1;
                 var outE = hasOutPair ? Math.max(outS + fd, (rmT.hasOutEnd && rmT.outEnd > outS) ? rmT.outEnd : (outS + 1.0)) : -1;
-                var bS = showCur ? (rmT.hasBlinkStart ? Math.min(rmT.blinkStart, inS - fd) : Math.max(0, inS - Math.max(0.5, fd))) : 0;
-                if (showCur && bS > inS - fd) bS = inS - fd;
                 var endRef = hasOutPair ? outE : inE;
                 var bE = showCur ? Math.max(endRef + fd, rmT.hasBlinkEnd ? rmT.blinkEnd : (endRef + 1.0)) : 0;
                 txWriteLayerMarkers(layer, {
@@ -1103,12 +1107,13 @@ function repairTextoroMarkers(optsJSON) {
 /**
  * إنشاء طبقة نص جديدة
  */
-function createNewTextLayer() {
+function createNewTextLayer(optsJSON) {
     var undoStarted = false; // F-05
     try {
+        var opts = optsJSON ? safeJSONParse(optsJSON, null) : null;
         var comp = getActiveComp();
         if (!comp) return error("Open a composition first");
-        if (!_validateExpectedComp(comp, opts)) return error("Active composition changed — please refresh Markers");
+        if (opts && !_validateExpectedComp(comp, opts)) return error("Active composition changed");
 
         app.beginUndoGroup("TEXTORO - New Text Layer");
         undoStarted = true;
@@ -1116,6 +1121,17 @@ function createNewTextLayer() {
         var textLayer = comp.layers.addText("TEXTORO");
         textLayer.name = "TEXTORO";
         textLayer.property("ADBE Transform Group").property("ADBE Position").setValue([comp.width/2, comp.height/2]);
+        if (typeof enforceTextDocumentProperties === "function") {
+            var defFs = (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DEFAULTS && CONFIG.DEFAULTS.FONT_SIZE > 0) ? CONFIG.DEFAULTS.FONT_SIZE : 64;
+            enforceTextDocumentProperties(textLayer, {
+                isNewLayer: true,
+                direction: "ltr",
+                enforceJustification: true,
+                fontSize: defFs,
+                applyTextColor: true,
+                textColor: "#ffffff"
+            });
+        }
 
         app.endUndoGroup();
         undoStarted = false;
